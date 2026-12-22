@@ -128,7 +128,8 @@ The phone-sized local environment normally cannot build the APK; use GitHub Acti
 
 - Default compile/build task: `./gradlew :TMessagesProj:assembleLiteArm64Debug`.
 - Full flavor also needs Python 3.11 and builds the exteraGram plugin SDK.
-- Requirements: JDK 17, Android SDK 37, build-tools 36.0.0, NDK 29.0.14206865, CMake 4.0.0+,
+- Requirements: JDK 17, Android SDK platform 37.0, build-tools 36.0.0, NDK 29.0.14206865,
+  CMake 4.0.3 (satisfies `4.0.0+`),
   and initialized submodules.
 - CI uses `.github/workflows/build.yml` (push/PR/dispatch), `release.yml` (`v*` tags or dispatch)
   and `upstream-watch.yml` (weekly/manual).

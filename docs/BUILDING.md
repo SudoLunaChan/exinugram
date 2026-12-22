@@ -43,7 +43,8 @@ Add under `Settings → Secrets and variables → Actions`:
 On a capable Linux/macOS machine (not the phone environment):
 
 - JDK 17
-- Android SDK 37 platform, build-tools `36.0.0`, NDK `29.0.14206865`, CMake `4.0.0+`
+- Android SDK platform `37.0`, build-tools `36.0.0`, NDK `29.0.14206865`, CMake `4.0.3`
+  (the build accepts `4.0.0+`)
 - Python 3.11 (required by the full flavor / exteraGram Python tooling)
 - Git submodules initialized:
   ```bash

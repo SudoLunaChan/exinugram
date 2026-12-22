@@ -11,6 +11,7 @@ import android.widget.TextView
 import com.exteragram.messenger.exinu.security.PasscodeHelper
 import com.exteragram.messenger.preferences.BasePreferencesActivity
 import org.telegram.messenger.ContactsController
+import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
 import org.telegram.messenger.UserConfig
