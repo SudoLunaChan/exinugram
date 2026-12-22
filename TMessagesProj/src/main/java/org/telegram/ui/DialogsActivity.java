@@ -2493,6 +2493,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (waitingForDialogsAnimationEnd(parentPage) || parentLayout != null && parentLayout.isInPreviewMode() || rightSlidingDialogContainer.hasFragment() || communityId != 0) {
                 return 0;
             }
+            if (folderId == 1 && !actionBar.isActionModeShowed(null) && com.exteragram.messenger.exinu.ExInuConfig.getDisableSwipeToUnarchive()) {
+                return 0;
+            }
             if (swipingFolder && swipeFolderBack) {
                 if (viewHolder.itemView instanceof DialogCell) {
                     ((DialogCell) viewHolder.itemView).swipeCanceled = true;

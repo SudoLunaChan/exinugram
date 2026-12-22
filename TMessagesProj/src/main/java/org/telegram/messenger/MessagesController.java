@@ -11046,6 +11046,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 noDialog = true;
             } else if (response instanceof TLRPC.TL_help_promoData) {
                 TLRPC.TL_help_promoData res = (TLRPC.TL_help_promoData) response;
+                com.exteragram.messenger.exinu.helpers.SuggestionFilter.filterPromoData(res);
 
                 if (res.proxy && RemoteUtils.getBooleanConfigValue(RemoteUtils.HIDE_ADS, false)) {
                     noDialog = true;

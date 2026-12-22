@@ -115,9 +115,13 @@ patches:
       - "TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java"
     notes: "ExInuConfig.disableSensitive bypasses local sensitive checks in MessageObject and MessagesController."
   debloat/disable-swipe-to-unarchive.patch:
-    status: pending
+    status: adapted
     title: "disable swipe left gesture to unarchive chats"
     category: debloat
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuConfig.kt"
+      - "TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java"
+    notes: "Adds disableSwipeToUnarchive (default on) and blocks archived-folder swipe-left when no action mode is active."
   feature/multi-account.patch:
     status: pending
     title: "increase account limit to 8, disable premium enforcement"
@@ -247,9 +251,15 @@ patches:
     title: "remove the bouncy animation in ChatAttachAlert"
     category: debloat
   debloat/hide-suggestions.patch:
-    status: pending
+    status: adapted
     title: "hide server-pushed suggestions throughout the app"
     category: debloat
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuConfig.kt"
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/helpers/SuggestionFilter.kt"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/BirthdayController.java"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java"
+    notes: "Adds ExInu SuggestionFilter with the same six Inugram suggestion toggles/defaults and filters promo suggestions plus birthday contacts state."
   feature/double-tap-action.patch:
     status: pending
     title: "double-tap messages actions"

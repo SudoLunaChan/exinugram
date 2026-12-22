@@ -131,6 +131,7 @@ public class BirthdayController {
     }
 
     public boolean contains() {
+        if (com.exteragram.messenger.exinu.ExInuConfig.getHideSuggestionBirthdayContacts()) return false;
         final BirthdayState state = getState();
         return state != null && !state.isTodayEmpty();
     }

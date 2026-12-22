@@ -152,6 +152,55 @@ object ExInuConfig {
         get() = getBoolean("deleteForBothGroups", false)
         set(value) = setBoolean("deleteForBothGroups", value)
 
+    /** Disable swipe-left on archived chats to unarchive them. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var disableSwipeToUnarchive: Boolean
+        get() = getBoolean("disableSwipeToUnarchive", true)
+        set(value) = setBoolean("disableSwipeToUnarchive", value)
+
+    /** Hide server-pushed birthday setup suggestion. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var hideSuggestionBirthdaySetup: Boolean
+        get() = getBoolean("hideSuggestionBirthdaySetup", false)
+        set(value) = setBoolean("hideSuggestionBirthdaySetup", value)
+
+    /** Hide server-pushed birthday contacts suggestion. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var hideSuggestionBirthdayContacts: Boolean
+        get() = getBoolean("hideSuggestionBirthdayContacts", false)
+        set(value) = setBoolean("hideSuggestionBirthdayContacts", value)
+
+    /** Hide password setup/validation suggestions. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var hideSuggestionPassword: Boolean
+        get() = getBoolean("hideSuggestionPassword", false)
+        set(value) = setBoolean("hideSuggestionPassword", value)
+
+    /** Hide phone number suggestions. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var hideSuggestionPhone: Boolean
+        get() = getBoolean("hideSuggestionPhone", false)
+        set(value) = setBoolean("hideSuggestionPhone", value)
+
+    /** Hide Telegram Premium upsell suggestions. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var hideSuggestionPremium: Boolean
+        get() = getBoolean("hideSuggestionPremium", true)
+        set(value) = setBoolean("hideSuggestionPremium", value)
+
+    /** Hide custom server-pushed suggestions. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var hideSuggestionCustom: Boolean
+        get() = getBoolean("hideSuggestionCustom", false)
+        set(value) = setBoolean("hideSuggestionCustom", value)
+
     /** Show messages from blocked users behind a spoiler. */
     @get:JvmStatic
     @set:JvmStatic

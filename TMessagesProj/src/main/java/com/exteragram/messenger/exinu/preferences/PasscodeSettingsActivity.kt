@@ -156,6 +156,13 @@ class PasscodeSettingsActivity : BasePreferencesActivity() {
         items.add(uCheck(DELETE_FOR_BOTH_MESSAGES, getString(R.string.ExinuDeleteForBothMessages), ExInuConfig.deleteForBothMessages))
         items.add(uCheck(DELETE_FOR_BOTH_DMS, getString(R.string.ExinuDeleteForBothDms), ExInuConfig.deleteForBothDms))
         items.add(uCheck(DELETE_FOR_BOTH_GROUPS, getString(R.string.ExinuDeleteForBothGroups), ExInuConfig.deleteForBothGroups))
+        items.add(uCheck(DISABLE_SWIPE_TO_UNARCHIVE, getString(R.string.ExinuDisableSwipeToUnarchive), ExInuConfig.disableSwipeToUnarchive))
+        items.add(uCheck(HIDE_SUGGESTION_BIRTHDAY_SETUP, getString(R.string.ExinuHideSuggestionBirthdaySetup), ExInuConfig.hideSuggestionBirthdaySetup))
+        items.add(uCheck(HIDE_SUGGESTION_BIRTHDAY_CONTACTS, getString(R.string.ExinuHideSuggestionBirthdayContacts), ExInuConfig.hideSuggestionBirthdayContacts))
+        items.add(uCheck(HIDE_SUGGESTION_PASSWORD, getString(R.string.ExinuHideSuggestionPassword), ExInuConfig.hideSuggestionPassword))
+        items.add(uCheck(HIDE_SUGGESTION_PHONE, getString(R.string.ExinuHideSuggestionPhone), ExInuConfig.hideSuggestionPhone))
+        items.add(uCheck(HIDE_SUGGESTION_PREMIUM, getString(R.string.ExinuHideSuggestionPremium), ExInuConfig.hideSuggestionPremium))
+        items.add(uCheck(HIDE_SUGGESTION_CUSTOM, getString(R.string.ExinuHideSuggestionCustom), ExInuConfig.hideSuggestionCustom))
         items.add(uCheck(SPOILER_BLOCKED_MESSAGES, getString(R.string.ExinuSpoilerBlockedMessages), ExInuConfig.spoilerBlockedMessages))
         items.add(uCheck(SPOILER_BLOCKED_REPLIES, getString(R.string.ExinuSpoilerBlockedReplies), ExInuConfig.spoilerBlockedReplies))
         items.add(UItem.asShadow(getString(R.string.ExinuPrivacyInfo)))
@@ -197,6 +204,13 @@ class PasscodeSettingsActivity : BasePreferencesActivity() {
             DELETE_FOR_BOTH_MESSAGES -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.deleteForBothMessages = it }
             DELETE_FOR_BOTH_DMS -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.deleteForBothDms = it }
             DELETE_FOR_BOTH_GROUPS -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.deleteForBothGroups = it }
+            DISABLE_SWIPE_TO_UNARCHIVE -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.disableSwipeToUnarchive = it }
+            HIDE_SUGGESTION_BIRTHDAY_SETUP -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideSuggestionBirthdaySetup = it }
+            HIDE_SUGGESTION_BIRTHDAY_CONTACTS -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideSuggestionBirthdayContacts = it }
+            HIDE_SUGGESTION_PASSWORD -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideSuggestionPassword = it }
+            HIDE_SUGGESTION_PHONE -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideSuggestionPhone = it }
+            HIDE_SUGGESTION_PREMIUM -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideSuggestionPremium = it }
+            HIDE_SUGGESTION_CUSTOM -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideSuggestionCustom = it }
             SPOILER_BLOCKED_MESSAGES -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.spoilerBlockedMessages = it }
             SPOILER_BLOCKED_REPLIES -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.spoilerBlockedReplies = it }
             OPEN_PARANOIA -> presentFragment(ParanoiaActivity())
@@ -279,6 +293,13 @@ class PasscodeSettingsActivity : BasePreferencesActivity() {
         private const val DELETE_FOR_BOTH_MESSAGES = 24
         private const val DELETE_FOR_BOTH_DMS = 25
         private const val DELETE_FOR_BOTH_GROUPS = 26
+        private const val DISABLE_SWIPE_TO_UNARCHIVE = 27
+        private const val HIDE_SUGGESTION_BIRTHDAY_SETUP = 28
+        private const val HIDE_SUGGESTION_BIRTHDAY_CONTACTS = 29
+        private const val HIDE_SUGGESTION_PASSWORD = 30
+        private const val HIDE_SUGGESTION_PHONE = 31
+        private const val HIDE_SUGGESTION_PREMIUM = 32
+        private const val HIDE_SUGGESTION_CUSTOM = 33
         private const val ACCOUNT_ROW_BASE = 10_000
     }
 }

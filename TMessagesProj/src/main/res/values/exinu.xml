@@ -87,6 +87,13 @@
     <string name="ExinuDeleteForBothMessages">Delete for both by default (messages)</string>
     <string name="ExinuDeleteForBothDms">Delete for both by default (private chats)</string>
     <string name="ExinuDeleteForBothGroups">Delete for all by default (groups)</string>
+    <string name="ExinuDisableSwipeToUnarchive">Disable swipe to unarchive</string>
+    <string name="ExinuHideSuggestionBirthdaySetup">Hide birthday setup suggestion</string>
+    <string name="ExinuHideSuggestionBirthdayContacts">Hide birthday contacts suggestion</string>
+    <string name="ExinuHideSuggestionPassword">Hide password suggestions</string>
+    <string name="ExinuHideSuggestionPhone">Hide phone number suggestions</string>
+    <string name="ExinuHideSuggestionPremium">Hide Premium suggestions</string>
+    <string name="ExinuHideSuggestionCustom">Hide custom server suggestions</string>
     <string name="ExinuSpoilerBlockedMessages">Spoiler messages from blocked users</string>
     <string name="ExinuSpoilerBlockedReplies">Also spoiler replies/forwards from them</string>
 </resources>
