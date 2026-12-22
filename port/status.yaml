@@ -171,9 +171,12 @@ patches:
       - "TMessagesProj/src/main/java/org/telegram/messenger/SharedConfig.java"
     notes: "Stores voiceHintShown in ExInu prefs, suppresses showVoiceHint after the first presentation and marks it shown in clearConfig."
   bugfix/recyclerlist-double-tap.patch:
-    status: pending
+    status: adapted
     title: "stock incorrectly handles double-taps in RecyclerListView by not checking if the second tap came from the same view, this patch fixes that"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java"
+    notes: "Ensures double-tap fires only for the same child view and reports double-tap support based on the current listener/view."
   feature/hide-keyboard-on-scroll.patch:
     status: pending
     title: "hide keyboard when scrolling the chat"
