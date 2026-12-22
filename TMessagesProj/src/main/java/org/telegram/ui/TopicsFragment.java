@@ -2844,6 +2844,9 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
         }
         super.onFragmentDestroy();
 
+        if (avatarContainer != null) {
+            avatarContainer.onDestroy();
+        }
         if (parentDialogsActivity != null && parentDialogsActivity.rightSlidingDialogContainer != null) {
             parentDialogsActivity.getActionBar().setSearchAvatarImageView(null);
             parentDialogsActivity.rightSlidingDialogContainer.enabled = true;

@@ -3705,6 +3705,7 @@ public class ChatActivity extends BaseFragment implements
             viewPositionWatcher = null;
         }
         super.onFragmentDestroy();
+        ReactionsEffectOverlay.dismissByFragment(this);
         if (commentsMessagesObserver != null) {
             getNotificationCenter().removeObserver(commentsMessagesObserver, NotificationCenter.messagesDidLoad);
             commentsMessagesObserver = null;
@@ -5264,6 +5265,9 @@ public class ChatActivity extends BaseFragment implements
                 if (quickShareSelectorOverlay != null && quickShareSelectorOverlay.isActive()) {
                     return false;
                 }
+                if (scrimOptionsShown) {
+                    return false;
+                }
                 boolean result = super.onInterceptTouchEvent(e);
                 if (actionBar.isActionModeShowed() || isReport()) {
                     return result;
@@ -5449,6 +5453,9 @@ public class ChatActivity extends BaseFragment implements
 
             @Override
             public boolean onTouchEvent(MotionEvent e) {
+                if (scrimOptionsShown) {
+                    return false;
+                }
                 textSelectionHelper.checkSelectionCancel(e);
                 if (e.getAction() == MotionEvent.ACTION_DOWN) {
                     scrollByTouch = true;
@@ -24917,6 +24924,7 @@ public class ChatActivity extends BaseFragment implements
                 }
                 boolean mediaUpdated = false;
                 boolean updatedForward = false;
+                boolean inu_fwdBecameHidden = false;
                 if (newMsgObj != null) {
                     try {
                         updatedForward = obj.isForwarded() && (obj.messageOwner.reply_markup == null && newMsgObj.reply_markup != null || !obj.messageOwner.message.equals(newMsgObj.message));
@@ -24938,11 +24946,10 @@ public class ChatActivity extends BaseFragment implements
                     obj.messageOwner = newMsgObj;
 
                     // exteraGram: don't overwrite fwdHeader with local one
-
-//                    if (fwdHeader != null && newMsgObj.fwd_from != null && !TextUtils.isEmpty(newMsgObj.fwd_from.from_name)) {
-//                        obj.messageOwner.fwd_from = fwdHeader;
-//                        obj.isOutOwnerCached = null;
-//                    }
+                    if (fwdHeader != null && newMsgObj.fwd_from != null && !TextUtils.isEmpty(newMsgObj.fwd_from.from_name)) {
+                        obj.isOutOwnerCached = null;
+                        inu_fwdBecameHidden = fwdHeader.from_id != null;
+                    }
                     obj.generateThumbs(true);
                     obj.setType();
 
@@ -24957,7 +24964,7 @@ public class ChatActivity extends BaseFragment implements
                 messagesDict[0].put(newMsgId, obj);
                 obj.messageOwner.id = newMsgId;
                 obj.messageOwner.send_state = MessageObject.MESSAGE_SEND_STATE_SENT;
-                obj.forceUpdate = mediaUpdated;
+                obj.forceUpdate = mediaUpdated || inu_fwdBecameHidden;
                 obj.onWidgetMessageSent(msgId);
                 addReplyMessageOwner(obj, msgId);
                 if (args.length >= 6) {
@@ -40419,7 +40426,7 @@ public class ChatActivity extends BaseFragment implements
         if (animatorSearchResultAsListVisibility.getValue()) {
             return false;
         }
-        return swipeBackEnabled && chatActivityEnterView.swipeToBackEnabled() && pullingDownOffset == 0
+        return swipeBackEnabled && !scrimOptionsShown && chatActivityEnterView.swipeToBackEnabled() && pullingDownOffset == 0
             && (quickShareSelectorOverlay == null || !quickShareSelectorOverlay.isActive()) && quickTilesMenu == null;
     }
 
@@ -40434,7 +40441,7 @@ public class ChatActivity extends BaseFragment implements
         if (animatorSearchResultAsListVisibility.getValue()) {
             return false;
         }
-        return swipeBackEnabled && (forwardingPreviewView == null || !forwardingPreviewView.isShowing())
+        return swipeBackEnabled && !scrimOptionsShown && (forwardingPreviewView == null || !forwardingPreviewView.isShowing())
             && (quickShareSelectorOverlay == null || !quickShareSelectorOverlay.isActive()) && quickTilesMenu == null;
     }
 
@@ -48127,6 +48134,23 @@ public class ChatActivity extends BaseFragment implements
         ).setDuration(8000).show(true);
     }
 
+    private boolean scrimOptionsShown;
+
+    private void showScrimOptions(ScrimOptions dialog) {
+        if (chatListView == null) {
+            showDialog(dialog);
+            return;
+        }
+        chatListView.stopScroll();
+        final MotionEvent cancel = MotionEvent.obtain(0, 0, MotionEvent.ACTION_CANCEL, 0, 0, 0);
+        chatListView.onTouchEvent(cancel);
+        cancel.recycle();
+        scrimOptionsShown = true;
+        if (showDialog(dialog, d -> scrimOptionsShown = false) == null) {
+            scrimOptionsShown = false;
+        }
+    }
+
     public void didLongPressLink(ChatMessageCell cell, MessageObject messageObject, CharacterStyle span, String str) {
         final ItemOptions options = ItemOptions.makeOptions(ChatActivity.this, cell, true);
         final ScrimOptions dialog = new ScrimOptions(getContext(), themeDelegate);
@@ -48276,7 +48300,7 @@ public class ChatActivity extends BaseFragment implements
         } else {
             dialog.setScrim(cell, span, null);
         }
-        showDialog(dialog);
+        showScrimOptions(dialog);
     }
 
     public void didLongPressFormattedDate(ChatMessageCell cell, CharacterStyle span, String originalText, TLRPC.TL_messageEntityFormattedDate entity) {
@@ -48356,7 +48380,7 @@ public class ChatActivity extends BaseFragment implements
 
         dialog.setItemOptions(options);
         dialog.setScrim(cell, span, s);
-        showDialog(dialog);
+        showScrimOptions(dialog);
     }
 
 
@@ -48399,7 +48423,7 @@ public class ChatActivity extends BaseFragment implements
             }
             dialog.setItemOptions(options);
             dialog.setScrim(cell, link, null);
-            showDialog(dialog);
+            showScrimOptions(dialog);
         };
         if (valid) {
             final Browser.Progress progress = makeProgressForLink(cell, link);
@@ -48453,7 +48477,7 @@ public class ChatActivity extends BaseFragment implements
 
             dialog.setItemOptions(options);
             dialog.setScrim(cell, link, null);
-            showDialog(dialog);
+            showScrimOptions(dialog);
         }), null, null, 0, getMessagesController().webFileDatacenterId, ConnectionsManager.ConnectionTypeGeneric, true);
         progress.onCancel(() -> getConnectionsManager().cancelRequest(reqId, true));
         progress.init();
@@ -48489,7 +48513,7 @@ public class ChatActivity extends BaseFragment implements
             s.setSpan(link, 0, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             dialog.setItemOptions(options);
             dialog.setScrim(cell, link, s);
-            showDialog(dialog);
+            showScrimOptions(dialog);
         }));
         if (call != null) {
             progress.onCancel(call::cancel);
@@ -48559,7 +48583,7 @@ public class ChatActivity extends BaseFragment implements
 
             dialog.setItemOptions(options);
             dialog.setScrim(cell, link, null);
-            showDialog(dialog);
+            showScrimOptions(dialog);
         };
         if (true || BuildVars.DEBUG_PRIVATE_VERSION) {
             TL_account.checkUsername req2 = new TL_account.checkUsername();
@@ -48792,7 +48816,7 @@ public class ChatActivity extends BaseFragment implements
             } else {
                 dialog.setScrim(cell, link, null);
             }
-            showDialog(dialog);
+            showScrimOptions(dialog);
         };
         if (contact != null) {
             TLRPC.User user = getMessagesController().getUser(contact.user_id);

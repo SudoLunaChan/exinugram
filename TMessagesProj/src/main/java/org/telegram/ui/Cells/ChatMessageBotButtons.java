@@ -107,6 +107,7 @@ class ChatMessageBotButtons {
             oldByPosition = null;
         }
         buttonsByData.clear();
+        buttonsByPosition.clear();
         if (inlineButtons != null) {
             int separatorsHeight = 0;
             for (int row = 0; row < rows; row++) {

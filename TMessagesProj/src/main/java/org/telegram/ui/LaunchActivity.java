@@ -7356,6 +7356,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             unregisterReceiver(debugThemeReceiver);
             debugThemeReceiver = null;
         }
+        if (staticInstanceForAlerts == this) {
+            staticInstanceForAlerts = null;
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             MonetUtils.unregisterReceiver(this);
         }
@@ -7473,6 +7476,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     @Override
     protected void onResume() {
         super.onResume();
+        getWindow().getDecorView().setVisibility(View.VISIBLE);
         WidgetMedia.onAppPaused(false);
         isResumed = true;
         PipCoordinator.getInstance().onActivityResume(this);

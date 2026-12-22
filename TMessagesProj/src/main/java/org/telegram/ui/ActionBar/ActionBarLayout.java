@@ -1476,7 +1476,16 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     private void onSlideAnimationEnd(final boolean backAnimation) {
         if (!backAnimation) {
             if (fragmentsStack.size() < 2) {
+                // racing closeLastFragment drained the stack mid-animation;
+                // must reset state below, else animationInProgress / startedTracking lock nav
                 checkBlackScreen("onSlideAnimationEnd exit");
+                containerViewBack.setVisibility(View.INVISIBLE);
+                startedTracking = false;
+                animationInProgress = false;
+                containerView.setTranslationX(0);
+                containerViewBack.setTranslationX(0);
+                containerView.setLayerType(LAYER_TYPE_NONE, null);
+                setInnerTranslationX(0);
                 return;
             }
             BaseFragment lastFragment = fragmentsStack.get(fragmentsStack.size() - 1);
@@ -2654,7 +2663,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         boolean preview = params.preview;
         ActionBarPopupWindow.ActionBarPopupWindowLayout menu = params.menuView;
 
-        if (fragment == null || transitionBlocksNavigation() || delegate != null && check && !delegate.needPresentFragment(this, params) || !fragment.onFragmentCreate()) {
+        if (fragment == null || transitionBlocksNavigation() || animationInProgress || startedTracking || delegate != null && check && !delegate.needPresentFragment(this, params) || !fragment.onFragmentCreate()) {
             return false;
         }
         final EdgeToEdgeSupportMode edgeToEdgeSupportMode = fragment.getEdgeToEdgeSupportMode();
@@ -3338,7 +3347,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         if (fragment != null && fragment.closeLastFragment()) {
             return;
         }
-        if (delegate != null && !delegate.needCloseLastFragment(this) || onCloseAnimationEndRunnable != null && checkTransitionAnimation() || transitionBlocksNavigation() || fragmentsStack.isEmpty()) {
+        if (delegate != null && !delegate.needCloseLastFragment(this) || onCloseAnimationEndRunnable != null && checkTransitionAnimation() || transitionBlocksNavigation() || animationInProgress || startedTracking || fragmentsStack.isEmpty()) {
             return;
         }
         if (parentActivity.getCurrentFocus() != null) {

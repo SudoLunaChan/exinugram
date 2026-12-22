@@ -123,6 +123,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     private Integer overrideSubtitleColor;
 
     private SharedMediaLayout.SharedMediaPreloader sharedMediaPreloader;
+    private BaseFragment sharedMediaPreloaderOwner;
     private Theme.ResourcesProvider resourcesProvider;
 
     public boolean allowShorterStatus = false;
@@ -257,6 +258,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (baseFragment instanceof ChatActivity || baseFragment instanceof TopicsFragment) {
             if (parentFragment == null || (parentFragment.getChatMode() != ChatActivity.MODE_QUICK_REPLIES && parentFragment.getChatMode() != ChatActivity.MODE_WELCOME_MESSAGES && parentFragment.getChatMode() != ChatActivity.MODE_EDIT_BUSINESS_LINK) && parentFragment.getChatMode() != ChatActivity.MODE_SUGGESTIONS && !parentFragment.isInBotForumMode()) {
                 sharedMediaPreloader = new SharedMediaLayout.SharedMediaPreloader(baseFragment);
+                sharedMediaPreloaderOwner = baseFragment;
             }
             avatarImageIsHidden = parentFragment != null && (
                 parentFragment.isThreadChat() && !parentFragment.isReplyChatComment() ||
@@ -1164,8 +1166,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     public void onDestroy(boolean force) {
         removeNotificationObservers();
         if (sharedMediaPreloader != null) {
-            sharedMediaPreloader.onDestroy(parentFragment, force);
+            sharedMediaPreloader.onDestroy(sharedMediaPreloaderOwner != null ? sharedMediaPreloaderOwner : parentFragment, force);
             sharedMediaPreloader = null;
+            sharedMediaPreloaderOwner = null;
         }
         parentFragment = null;
     }

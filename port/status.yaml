@@ -55,9 +55,14 @@ patches:
       - "TMessagesProj/src/main/java/com/exteragram/messenger/preferences/GeneralPreferencesActivity.kt"
     notes: "ExInuGram uses exteraGram BasePreferencesActivity screens; passcode/panic/hidden-account UI is added inside General preferences rather than rewriting the whole settings UI."
   misc/defaults.patch:
-    status: pending
+    status: partial
     title: "improved opinionated defaults"
     category: misc
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/messenger/LiteMode.java"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/SharedConfig.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java"
+    notes: "Applied Inugram performance/quality defaults (LiteMode presets, suggestAnimatedEmoji=false, photoHighQualityDefault=true); fork already defaults syncContacts=false; skipped enabling the test backend on production builds."
   debloat/hide-trending-stickers.patch:
     status: adapted
     title: "hide trending stickers and emoji packs in egs"
@@ -430,9 +435,12 @@ patches:
     title: "hooks for the app loader: our own ApplicationLoaderImpl, and the boot point at the tail of postInitApplication"
     category: hooks
   bugfix/nav-stack-lockup.patch:
-    status: pending
+    status: adapted
     title: "hopefully fix nav stack sometimes locking up after rapid back swipes"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java"
+    notes: "Resets transition state when the stack drains mid-animation and blocks present/close while animationInProgress or startedTracking."
   feature/static-pinned-reactions.patch:
     status: pending
     title: "cusomizable static pinned reactions for the reaction bar"
@@ -911,9 +919,13 @@ patches:
     title: "outlined text style for painter + toggle word-wrap for text layers"
     category: feature
   bugfix/reaction-overlay-fragment-leak.patch:
-    status: pending
+    status: adapted
     title: "dismiss reaction effect overlays on chat destroy"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/Reactions/ReactionsEffectOverlay.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java"
+    notes: "Tracks active reaction overlays and dismisses overlays belonging to a destroyed chat fragment."
   bugfix/photo-viewer-leaks.patch:
     status: adapted
     title: "various memory leaks fixes in PhotoViewer"
@@ -1052,9 +1064,13 @@ patches:
     title: "Fix pinned reorder glitching when background list diffing is enabled"
     category: bugfix
   bugfix/optimistic-hidden-forwards.patch:
-    status: pending
+    status: adapted
     title: "optimistically handle hidden forwards + properly update bubble on miss"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java"
+    notes: "Optimistically uses private_forward_name for hidden forwards and force-updates the bubble when a server forward becomes hidden; fork already keeps the server fwd header."
   bugfix/file-load-cancel-stuck.patch:
     status: pending
     title: "hopefully fix stuck stickers"
@@ -1144,9 +1160,12 @@ patches:
     title: "Fix revealed album caption spoilers re-hiding after scroll"
     category: bugfix
   bugfix/story-privacy-hint-npe.patch:
-    status: pending
+    status: adapted
     title: "Fix crash tapping the story privacy badge when the poster has no first name"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/Stories/PeerStoriesView.java"
+    notes: "Uses UserObject.getForcedFirstName for the story privacy hint."
   bugfix/preview-rotation-black-screen.patch:
     status: pending
     title: "Fix black screen when rotating the screen with a chat preview open"
@@ -1188,9 +1207,13 @@ patches:
     title: "fix webm stickers playback speed"
     category: bugfix
   bugfix/call-end-lockscreen-flash.patch:
-    status: pending
+    status: adapted
     title: "Dont flash the dialogs list over the lockscreen after ending a call"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/voip/VoIPWindowView.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java"
+    notes: "Hides the activity decor under a locked keyguard when a VoIP window ends and restores visibility in LaunchActivity.onResume."
   bugfix/reply-preview-shared-emoji-spans.patch:
     status: pending
     title: "Fix big emoji glitching and sizing when shown in reply previews"
@@ -1389,9 +1412,12 @@ patches:
     title: "fix link long-tap scrim being drawn 2dp left of the link"
     category: bugfix
   bugfix/scrim-touch-lock.patch:
-    status: pending
+    status: adapted
     title: "lock scroll/swipes when long-tap scrim is rendered in ChatActivity"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java"
+    notes: "Locks chat list intercept/touch and swipe-back while a link/date ScrimOptions is shown, dispatching a cancel to stop scrolling."
   feature/md3-sliders.patch:
     status: pending
     title: "Material 3 style sliders"
@@ -1464,9 +1490,12 @@ patches:
     title: "fix sender avatar tap opening forward source"
     category: bugfix
   bugfix/search-highlight-block-offset.patch:
-    status: pending
+    status: adapted
     title: "fix search highlight offset in messages with quotes/code blocks"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java"
+    notes: "Uses block-relative character offsets and clamps selection ranges across text/caption blocks for search highlights."
   bugfix/video-no-thumb-placeholder.patch:
     status: pending
     title: "black placeholder blinking on videos without thumbs"
@@ -1692,17 +1721,23 @@ patches:
     title: "fix editing rich messages with hashtags and mentions"
     category: bugfix
   bugfix/slowmode-blocks-media-edit.patch:
-    status: pending
+    status: adapted
     title: "allow adding or replacing message media while slow mode is active"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java"
+    notes: "getSlowModeTimer returns null while editing a message so media can be replaced during slow mode."
   bugfix/slowmode-edit-record-button.patch:
     status: pending
     title: "fix voice button staying invisible after editing a message during slow mode"
     category: bugfix
   bugfix/chat-hint-runnable-leak.patch:
-    status: pending
+    status: upstream
     title: "fix chat hint timers leaking closed chats"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java"
+    notes: "Fork already stores the three hint runnables and cancels them in onFragmentDestroy."
   bugfix/detached-cell-emoji-leak.patch:
     status: pending
     title: "fix detached message cells leaking chats through animated emoji"
@@ -1716,9 +1751,12 @@ patches:
     title: "fix personal channel post in profile stuck on an older cached message"
     category: bugfix
   bugfix/hidden-members-self.patch:
-    status: pending
+    status: adapted
     title: "show own account in members list when members are hidden"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java"
+    notes: "Loads and inserts the current account in hidden member lists once participants finish loading."
   bugfix/profile-member-tap-mismatch.patch:
     status: pending
     title: "fix member long-taps hitting wrong user while list refreshes"
@@ -1900,9 +1938,12 @@ patches:
     title: "fix connecting to ipv6 proxies"
     category: bugfix
   bugfix/profile-media-undock-rows-hidden.patch:
-    status: pending
+    status: adapted
     title: "fix profile rows hidden while media undock"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java"
+    notes: "Checks overscan rows above undocked media every pre-draw and only raises the overscan when the media overlap the header."
   bugfix/widget-resize-at-chat-bottom.patch:
     status: pending
     title: "keep chat pinned to bottom when the last widget resizes"
@@ -1960,9 +2001,12 @@ patches:
     title: "fit non-square lottie animations instead of stretching them"
     category: bugfix
   bugfix/dialogs-switch-account-after-search.patch:
-    status: pending
+    status: upstream
     title: "show account switcher again after closing dialogs search"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java"
+    notes: "Fork already restores switchItem visibility in canCollapseSearch."
   bugfix/album-caption-quotes.patch:
     status: pending
     title: "fix caption quotes in albums: width, clipping, touch, press animation"
@@ -2240,17 +2284,36 @@ patches:
     title: "fix: HD chip staying on photos after deselecting them in the attach menu"
     category: bugfix
   bugfix/shared-media-leaks.patch:
-    status: pending
+    status: adapted
     title: "destroy SharedMediaLayout and owned SharedMediaPreloader instances on fragment destroy"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/LocationActivity.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/TopicsFragment.java"
+    notes: "Destroys SharedMediaLayout/preloaders on fragment destroy; fork already cleaned HashtagActivity/MediaActivity and lacks the removed animator fields."
   bugfix/activity-and-sheet-leaks.patch:
-    status: pending
+    status: partial
     title: "clear static LaunchActivity alerts ref, destroy PhotoViewer captions, and destroy showAsSheet child fragments"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/ActionBar/BaseFragment.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java"
+    notes: "Clears staticInstanceForAlerts and destroys child fragments when showAsSheet dismisses; fork PhotoViewer has no playerCaptions fields."
   bugfix/ui-emoji-and-spoiler-leaks.patch:
-    status: pending
+    status: adapted
     title: "fix detached emoji, avatar span, and paused SpoilerEffect2 thread leaks"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/AvatarSpan.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageBotButtons.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageTransitionParams.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/spoilers/SpoilerEffect2.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/spoilers/SpoilersTextView.java"
+    notes: "Guards null parent in AvatarSpan, detaches bot-button emoji holders on cell detach (fork already uses a shared cell holder), releases transition emoji spans and dialog avatar spans, fixes SpoilerEffect2 instance/thread teardown and waiting paused threads, clears emoji state on SpoilersTextView detach."
   bugfix/storage-cursor-leaks.patch:
     status: pending
     title: "fix SQLite statement, cursor, NativeByteBuffer, and RandomAccessFile leaks"

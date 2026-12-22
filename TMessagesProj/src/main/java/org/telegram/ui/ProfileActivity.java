@@ -570,6 +570,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private boolean loadingUsers;
     private LongSparseArray<TLRPC.ChatParticipant> participantsMap = new LongSparseArray<>();
     private boolean usersEndReached;
+    private boolean inu_loadingSelfParticipant;
 
     private long banFromGroup;
     private float backwardTransitionFromExtraHeight;
@@ -3729,6 +3730,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
 
             private final ViewTreeObserver.OnPreDrawListener headerBlurListener = () -> {
+                checkPagesVisibleOverscan();
                 updateHeaderBlurHeight();
                 updateHeaderBlurViews();
                 return true;
@@ -8358,7 +8360,53 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             loadingUsers = false;
             saveScrollPosition();
             updateListAnimated(true);
+            if (usersEndReached) {
+                inu_ensureSelfParticipant();
+            }
         }), delay));
+        getConnectionsManager().bindRequestToGuid(reqId, classGuid);
+    }
+
+    private void inu_ensureSelfParticipant() {
+        if (participantsMap == null || chatInfo == null || chatInfo.participants == null || !chatInfo.participants_hidden || ChatObject.isNotInChat(currentChat)) {
+            return;
+        }
+        final long selfId = getUserConfig().getClientUserId();
+        for (int a = 0; a < chatInfo.participants.participants.size(); a++) {
+            if (chatInfo.participants.participants.get(a).user_id == selfId) {
+                return;
+            }
+        }
+        final TLRPC.ChatParticipant loaded = participantsMap.get(selfId);
+        if (loaded != null) {
+            chatInfo.participants.participants.add(loaded);
+            saveScrollPosition();
+            updateListAnimated(true);
+            return;
+        }
+        if (loadingUsers || inu_loadingSelfParticipant) {
+            return;
+        }
+        inu_loadingSelfParticipant = true;
+        final TLRPC.TL_channels_getParticipant req = new TLRPC.TL_channels_getParticipant();
+        req.channel = getMessagesController().getInputChannel(chatId);
+        req.participant = getMessagesController().getInputPeer(selfId);
+        final int reqId = getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+            inu_loadingSelfParticipant = false;
+            if (!(response instanceof TLRPC.TL_channels_channelParticipant) || participantsMap == null) {
+                return;
+            }
+            final TLRPC.TL_channels_channelParticipant res = (TLRPC.TL_channels_channelParticipant) response;
+            getMessagesController().putUsers(res.users, false);
+            getMessagesController().putChats(res.chats, false);
+            final TLRPC.TL_chatChannelParticipant participant = new TLRPC.TL_chatChannelParticipant();
+            participant.channelParticipant = res.participant;
+            participant.inviter_id = res.participant.inviter_id;
+            participant.user_id = selfId;
+            participant.date = res.participant.date;
+            participantsMap.put(selfId, participant);
+            inu_ensureSelfParticipant();
+        }));
         getConnectionsManager().bindRequestToGuid(reqId, classGuid);
     }
 
@@ -8683,7 +8731,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private void checkPagesVisibleOverscan() {
         if (sharedMediaLayout != null) {
             // until the header has grown back over them: the header draws its color only above (1 - progress) of its height
-            sharedMediaLayout.setPagesVisibleOverscanTop(mediaHeaderVisible || mediaHeaderAnimationProgress > 0 ? Integer.MAX_VALUE : 0);
+            final int inu_headerHeight = ActionBar.getCurrentActionBarHeight() + (actionBar != null && actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
+            final boolean inu_rowsAboveMedia = sharedMediaLayout.getParent() == listView && listView.getY() + sharedMediaLayout.getY() > inu_headerHeight;
+            sharedMediaLayout.setPagesVisibleOverscanTop(mediaHeaderVisible || mediaHeaderAnimationProgress > 0 && !inu_rowsAboveMedia ? Integer.MAX_VALUE : 0);
         }
     }
 
@@ -9927,6 +9977,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (currentChat.megagroup && (loadChannelParticipants || !byChannelUsers)) {
                     getChannelParticipants(true);
                 }
+                inu_ensureSelfParticipant();
 
                 updateAutoDeleteItem();
                 updateTtlIcon();
