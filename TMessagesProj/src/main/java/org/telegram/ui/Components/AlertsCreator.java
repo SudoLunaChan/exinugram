@@ -2839,6 +2839,9 @@ public class AlertsCreator {
             if (forceDeleteForAll) {
                 cell[0].setChecked(deleteForAll[0] = true, false);
                 updateText.run();
+            } else if (deleteChatForAll ? com.exteragram.messenger.exinu.ExInuConfig.getDeleteForBothGroups() : com.exteragram.messenger.exinu.ExInuConfig.getDeleteForBothDms()) {
+                cell[0].setChecked(deleteForAll[0] = true, false);
+                updateText.run();
             }
         }
 
@@ -8163,6 +8166,9 @@ public class AlertsCreator {
 
                 deleteForAll[0] = true;
                 cell.setChecked(deleteForAll[0], true);
+                if (!com.exteragram.messenger.exinu.ExInuConfig.getDeleteForBothMessages()) {
+                    cell.setChecked(deleteForAll[0] = false, false);
+                }
 
                 cell.setOnClickListener(v -> {
                     CheckBoxCell cell12 = (CheckBoxCell) v;
@@ -8226,6 +8232,9 @@ public class AlertsCreator {
 
                 deleteForAll[0] = true;
                 cell.setChecked(deleteForAll[0], true);
+                if (!com.exteragram.messenger.exinu.ExInuConfig.getDeleteForBothMessages()) {
+                    cell.setChecked(deleteForAll[0] = false, false);
+                }
 
                 cell.setOnClickListener(v -> {
                     CheckBoxCell cell1 = (CheckBoxCell) v;

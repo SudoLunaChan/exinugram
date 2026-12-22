@@ -131,6 +131,27 @@ object ExInuConfig {
         get() = getBoolean("hideRepostToStory", true)
         set(value) = setBoolean("hideRepostToStory", value)
 
+    /** Pre-check "delete for both sides" when deleting own messages. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var deleteForBothMessages: Boolean
+        get() = getBoolean("deleteForBothMessages", true)
+        set(value) = setBoolean("deleteForBothMessages", value)
+
+    /** Pre-check delete-for-both when clearing/deleting private chats. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var deleteForBothDms: Boolean
+        get() = getBoolean("deleteForBothDms", false)
+        set(value) = setBoolean("deleteForBothDms", value)
+
+    /** Pre-check delete-for-all when clearing/deleting groups. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var deleteForBothGroups: Boolean
+        get() = getBoolean("deleteForBothGroups", false)
+        set(value) = setBoolean("deleteForBothGroups", value)
+
     /** Show messages from blocked users behind a spoiler. */
     @get:JvmStatic
     @set:JvmStatic

@@ -138,9 +138,14 @@ patches:
     title: "fix for a bug causing images pasted from gboard to be sent directly, without PhotoViewer"
     category: bugfix
   feature/default-delete-for-both.patch:
-    status: pending
+    status: adapted
     title: "configurable defaults for \"delete for both/all\" checkboxes"
     category: feature
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuConfig.kt"
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/preferences/PasscodeSettingsActivity.kt"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/AlertsCreator.java"
+    notes: "Adds deleteForBothMessages/Dms/Groups options (messages default on) and applies them to clear/delete and message-delete dialogs."
   debloat/hide-paid-reaction-upsell.patch:
     status: pending
     title: "hide paid reactions upsell (particles, not showing when empty, reactions menu gradient)"

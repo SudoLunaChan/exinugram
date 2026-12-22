@@ -84,6 +84,9 @@
     <string name="ExinuHideMessageSummary">Hide AI message summary</string>
     <string name="ExinuHideAiEditor">Hide AI compose buttons</string>
     <string name="ExinuHideRepostToStory">Hide repost to story</string>
+    <string name="ExinuDeleteForBothMessages">Delete for both by default (messages)</string>
+    <string name="ExinuDeleteForBothDms">Delete for both by default (private chats)</string>
+    <string name="ExinuDeleteForBothGroups">Delete for all by default (groups)</string>
     <string name="ExinuSpoilerBlockedMessages">Spoiler messages from blocked users</string>
     <string name="ExinuSpoilerBlockedReplies">Also spoiler replies/forwards from them</string>
 </resources>

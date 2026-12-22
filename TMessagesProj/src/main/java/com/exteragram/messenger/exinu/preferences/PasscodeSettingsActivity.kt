@@ -153,6 +153,9 @@ class PasscodeSettingsActivity : BasePreferencesActivity() {
         items.add(uCheck(HIDE_MESSAGE_SUMMARY, getString(R.string.ExinuHideMessageSummary), ExInuConfig.hideMessageSummary))
         items.add(uCheck(HIDE_AI_EDITOR, getString(R.string.ExinuHideAiEditor), ExInuConfig.hideAiEditor))
         items.add(uCheck(HIDE_REPOST_TO_STORY, getString(R.string.ExinuHideRepostToStory), ExInuConfig.hideRepostToStory))
+        items.add(uCheck(DELETE_FOR_BOTH_MESSAGES, getString(R.string.ExinuDeleteForBothMessages), ExInuConfig.deleteForBothMessages))
+        items.add(uCheck(DELETE_FOR_BOTH_DMS, getString(R.string.ExinuDeleteForBothDms), ExInuConfig.deleteForBothDms))
+        items.add(uCheck(DELETE_FOR_BOTH_GROUPS, getString(R.string.ExinuDeleteForBothGroups), ExInuConfig.deleteForBothGroups))
         items.add(uCheck(SPOILER_BLOCKED_MESSAGES, getString(R.string.ExinuSpoilerBlockedMessages), ExInuConfig.spoilerBlockedMessages))
         items.add(uCheck(SPOILER_BLOCKED_REPLIES, getString(R.string.ExinuSpoilerBlockedReplies), ExInuConfig.spoilerBlockedReplies))
         items.add(UItem.asShadow(getString(R.string.ExinuPrivacyInfo)))
@@ -191,6 +194,9 @@ class PasscodeSettingsActivity : BasePreferencesActivity() {
             HIDE_MESSAGE_SUMMARY -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideMessageSummary = it }
             HIDE_AI_EDITOR -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideAiEditor = it }
             HIDE_REPOST_TO_STORY -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideRepostToStory = it }
+            DELETE_FOR_BOTH_MESSAGES -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.deleteForBothMessages = it }
+            DELETE_FOR_BOTH_DMS -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.deleteForBothDms = it }
+            DELETE_FOR_BOTH_GROUPS -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.deleteForBothGroups = it }
             SPOILER_BLOCKED_MESSAGES -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.spoilerBlockedMessages = it }
             SPOILER_BLOCKED_REPLIES -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.spoilerBlockedReplies = it }
             OPEN_PARANOIA -> presentFragment(ParanoiaActivity())
@@ -270,6 +276,9 @@ class PasscodeSettingsActivity : BasePreferencesActivity() {
         private const val SPOILER_BLOCKED_MESSAGES = 21
         private const val SPOILER_BLOCKED_REPLIES = 22
         private const val HIDE_AI_EDITOR = 23
+        private const val DELETE_FOR_BOTH_MESSAGES = 24
+        private const val DELETE_FOR_BOTH_DMS = 25
+        private const val DELETE_FOR_BOTH_GROUPS = 26
         private const val ACCOUNT_ROW_BASE = 10_000
     }
 }
