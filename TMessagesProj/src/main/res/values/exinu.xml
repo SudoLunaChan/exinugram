@@ -88,6 +88,7 @@
     <string name="ExinuDeleteForBothDms">Delete for both by default (private chats)</string>
     <string name="ExinuDeleteForBothGroups">Delete for all by default (groups)</string>
     <string name="ExinuDisableSwipeToUnarchive">Disable swipe to unarchive</string>
+    <string name="ExinuHidePaidReactionUpsell">Hide paid reaction upsell</string>
     <string name="ExinuHideSuggestionBirthdaySetup">Hide birthday setup suggestion</string>
     <string name="ExinuHideSuggestionBirthdayContacts">Hide birthday contacts suggestion</string>
     <string name="ExinuHideSuggestionPassword">Hide password suggestions</string>

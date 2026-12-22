@@ -212,7 +212,7 @@ public class ReactionsLayoutInBubble {
                             }
                         }
                     }
-                    if (!hasPaidReaction) {
+                    if (!hasPaidReaction && !com.exteragram.messenger.exinu.ExInuConfig.getHidePaidReactionUpsell()) {
                         includeEmptyStarButton = true;
                     }
                 }

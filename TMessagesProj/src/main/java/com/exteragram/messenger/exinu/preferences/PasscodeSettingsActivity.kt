@@ -157,6 +157,7 @@ class PasscodeSettingsActivity : BasePreferencesActivity() {
         items.add(uCheck(DELETE_FOR_BOTH_DMS, getString(R.string.ExinuDeleteForBothDms), ExInuConfig.deleteForBothDms))
         items.add(uCheck(DELETE_FOR_BOTH_GROUPS, getString(R.string.ExinuDeleteForBothGroups), ExInuConfig.deleteForBothGroups))
         items.add(uCheck(DISABLE_SWIPE_TO_UNARCHIVE, getString(R.string.ExinuDisableSwipeToUnarchive), ExInuConfig.disableSwipeToUnarchive))
+        items.add(uCheck(HIDE_PAID_REACTION_UPSELL, getString(R.string.ExinuHidePaidReactionUpsell), ExInuConfig.hidePaidReactionUpsell))
         items.add(uCheck(HIDE_SUGGESTION_BIRTHDAY_SETUP, getString(R.string.ExinuHideSuggestionBirthdaySetup), ExInuConfig.hideSuggestionBirthdaySetup))
         items.add(uCheck(HIDE_SUGGESTION_BIRTHDAY_CONTACTS, getString(R.string.ExinuHideSuggestionBirthdayContacts), ExInuConfig.hideSuggestionBirthdayContacts))
         items.add(uCheck(HIDE_SUGGESTION_PASSWORD, getString(R.string.ExinuHideSuggestionPassword), ExInuConfig.hideSuggestionPassword))
@@ -205,6 +206,7 @@ class PasscodeSettingsActivity : BasePreferencesActivity() {
             DELETE_FOR_BOTH_DMS -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.deleteForBothDms = it }
             DELETE_FOR_BOTH_GROUPS -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.deleteForBothGroups = it }
             DISABLE_SWIPE_TO_UNARCHIVE -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.disableSwipeToUnarchive = it }
+            HIDE_PAID_REACTION_UPSELL -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hidePaidReactionUpsell = it }
             HIDE_SUGGESTION_BIRTHDAY_SETUP -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideSuggestionBirthdaySetup = it }
             HIDE_SUGGESTION_BIRTHDAY_CONTACTS -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideSuggestionBirthdayContacts = it }
             HIDE_SUGGESTION_PASSWORD -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideSuggestionPassword = it }
@@ -300,6 +302,7 @@ class PasscodeSettingsActivity : BasePreferencesActivity() {
         private const val HIDE_SUGGESTION_PHONE = 31
         private const val HIDE_SUGGESTION_PREMIUM = 32
         private const val HIDE_SUGGESTION_CUSTOM = 33
+        private const val HIDE_PAID_REACTION_UPSELL = 34
         private const val ACCOUNT_ROW_BASE = 10_000
     }
 }

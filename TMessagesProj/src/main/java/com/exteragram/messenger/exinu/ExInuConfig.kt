@@ -152,6 +152,13 @@ object ExInuConfig {
         get() = getBoolean("deleteForBothGroups", false)
         set(value) = setBoolean("deleteForBothGroups", value)
 
+    /** Hide paid-reaction upsell buttons, gradients and star particles. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var hidePaidReactionUpsell: Boolean
+        get() = getBoolean("hidePaidReactionUpsell", true)
+        set(value) = setBoolean("hidePaidReactionUpsell", value)
+
     /** Disable swipe-left on archived chats to unarchive them. */
     @get:JvmStatic
     @set:JvmStatic

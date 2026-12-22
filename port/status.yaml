@@ -154,9 +154,14 @@ patches:
       - "TMessagesProj/src/main/java/org/telegram/ui/Components/AlertsCreator.java"
     notes: "Adds deleteForBothMessages/Dms/Groups options (messages default on) and applies them to clear/delete and message-delete dialogs."
   debloat/hide-paid-reaction-upsell.patch:
-    status: pending
+    status: adapted
     title: "hide paid reactions upsell (particles, not showing when empty, reactions menu gradient)"
     category: debloat
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuConfig.kt"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/Reactions/ReactionsLayoutInBubble.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/ReactionsContainerLayout.java"
+    notes: "Adds hidePaidReactionUpsell (default on) suppressing empty star buttons, reactions-menu star gradient and star particle effects."
   misc/database.patch:
     status: pending
     title: "fork-specific database migration hook"
@@ -178,9 +183,12 @@ patches:
       - "TMessagesProj/src/main/java/org/telegram/ui/Components/RecyclerListView.java"
     notes: "Ensures double-tap fires only for the same child view and reports double-tap support based on the current listener/view."
   feature/hide-keyboard-on-scroll.patch:
-    status: pending
+    status: upstream
     title: "hide keyboard when scrolling the chat"
     category: feature
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java"
+    notes: "Fork already hides keyboard/popup on chat scroll drag behind ExteraConfig.getHideKeyboardOnScroll."
   hooks/photo-viewer-menu.patch:
     status: pending
     title: "\"copy photo\" in photo viewer"

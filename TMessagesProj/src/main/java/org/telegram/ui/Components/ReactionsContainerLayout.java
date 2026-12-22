@@ -722,7 +722,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
                 canvas.drawRoundRect(rect, radius, radius, bgPaint);
             }
 
-            if (hasStar) {
+            if (hasStar && !com.exteragram.messenger.exinu.ExInuConfig.getHidePaidReactionUpsell()) {
                 boolean isStarSelected = false;
                 for (ReactionsLayoutInBubble.VisibleReaction r : selectedReactions) {
                     if (r.isStar) {
@@ -2299,7 +2299,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
                     loopImageView.animatedEmojiDrawable.getImageReceiver().setRoundRadius(selected ? dp(6) : 0);
                 }
             }
-            if (currentReaction != null && currentReaction.isStar && particles != null && LiteMode.isEnabled(LiteMode.FLAG_ANIMATED_EMOJI_REACTIONS) && LiteMode.isEnabled(LiteMode.FLAG_PARTICLES)) {
+            if (currentReaction != null && currentReaction.isStar && particles != null && !com.exteragram.messenger.exinu.ExInuConfig.getHidePaidReactionUpsell() && LiteMode.isEnabled(LiteMode.FLAG_ANIMATED_EMOJI_REACTIONS) && LiteMode.isEnabled(LiteMode.FLAG_PARTICLES)) {
                 final int sz = (int) (getHeight() * .7f);
                 AndroidUtilities.rectTmp.set(getWidth() / 2f - sz / 2f, getHeight() / 2f - sz / 2f, getWidth() / 2f + sz / 2f, getHeight() / 2f + sz / 2f);
                 RLottieDrawable lottieDrawable = enterImageView.getImageReceiver().getLottieAnimation();
