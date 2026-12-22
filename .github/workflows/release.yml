@@ -68,6 +68,9 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          # Gradle 9.4.1's wrapper jar is not yet in setup-gradle's validation database.
+          validate-wrappers: false
 
       - name: Require Telegram API credentials
         env:
