@@ -72,9 +72,12 @@ patches:
       - "TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java"
     notes: "ExInuConfig.hideTrendingStickers (default on) empties featured sticker/emoji lists and skips loading them."
   feature/show-seconds.patch:
-    status: pending
+    status: upstream
     title: "show seconds in timestamps"
     category: feature
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/messenger/LocaleController.java"
+    notes: "Fork already ships ExteraConfig format-time-with-seconds support wired into getFormatterDay/getFormatterDayWithSeconds."
   debloat/disable-rounding.patch:
     status: pending
     title: "disable number rounding"
@@ -159,9 +162,14 @@ patches:
     title: "fork-specific database migration hook"
     category: misc
   debloat/hide-voice-hint.patch:
-    status: pending
+    status: adapted
     title: "show voice/video button hint only once"
     category: debloat
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuConfig.kt"
+      - "TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/SharedConfig.java"
+    notes: "Stores voiceHintShown in ExInu prefs, suppresses showVoiceHint after the first presentation and marks it shown in clearConfig."
   bugfix/recyclerlist-double-tap.patch:
     status: pending
     title: "stock incorrectly handles double-taps in RecyclerListView by not checking if the second tap came from the same view, this patch fixes that"

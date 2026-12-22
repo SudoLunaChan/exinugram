@@ -876,6 +876,7 @@ public class SharedConfig {
         dayNightThemeSwitchHintCount = 3;
         stealthModeSendMessageConfirm = 2;
         dayNightWallpaperSwitchHint = 0;
+        com.exteragram.messenger.exinu.ExInuConfig.setVoiceHintShown(true);
         saveConfig();
     }
 

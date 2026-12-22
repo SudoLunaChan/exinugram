@@ -14241,6 +14241,7 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void showVoiceHint(boolean hide, boolean video) {
+        if (com.exteragram.messenger.exinu.ExInuConfig.getVoiceHintShown()) return;
         if (getParentActivity() == null || fragmentView == null || hide && voiceHintTextView == null || chatMode != 0 || chatActivityEnterView == null  || chatActivityEnterView.getAudioVideoButtonContainer() == null || chatActivityEnterView.getAudioVideoButtonContainer().getVisibility() != View.VISIBLE || isInPreviewMode()) {
             return;
         }
@@ -14276,6 +14277,7 @@ public class ChatActivity extends BaseFragment implements
             hint.increment();
         }
         voiceHintTextView.showForView(chatActivityEnterView.getAudioVideoButtonContainer(), true);
+        com.exteragram.messenger.exinu.ExInuConfig.setVoiceHintShown(true);
     }
 
     public boolean checkSlowMode(View view) {

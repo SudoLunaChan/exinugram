@@ -159,6 +159,13 @@ object ExInuConfig {
         get() = getBoolean("disableSwipeToUnarchive", true)
         set(value) = setBoolean("disableSwipeToUnarchive", value)
 
+    /** Internal flag: whether the voice/video button hint has been shown once. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var voiceHintShown: Boolean
+        get() = getBoolean("voiceHintShown", false)
+        set(value) = setBoolean("voiceHintShown", value)
+
     /** Hide server-pushed birthday setup suggestion. */
     @get:JvmStatic
     @set:JvmStatic
