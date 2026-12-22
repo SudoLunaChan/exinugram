@@ -1113,7 +1113,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
                 onPasscodeError();
                 return;
             }
-            if (!SharedConfig.checkPasscode(password)) {
+            if (!com.exteragram.messenger.exinu.security.PasscodeHelper.check(AndroidUtilities.findActivity(getContext()), password)) {
                 SharedConfig.increaseBadPasscodeTries();
                 if (SharedConfig.passcodeRetryInMs > 0) {
                     checkRetryTextView();
@@ -1386,7 +1386,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
 
     protected void checkFingerprint() {
         if (dismissing) return;
-        if (Build.VERSION.SDK_INT < 23) {
+        if (Build.VERSION.SDK_INT < 23 || !SharedConfig.appLocked) {
             return;
         }
         Activity parentActivity = AndroidUtilities.findActivity(getContext());

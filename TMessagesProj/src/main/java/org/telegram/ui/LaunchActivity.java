@@ -1434,7 +1434,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     private void switchToAvailableAccountOrLogout() {
         int account = -1;
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (UserConfig.getInstance(a).isClientActivated()) {
+            if (UserConfig.getInstance(a).isClientActivated() && !com.exteragram.messenger.exinu.security.PasscodeHelper.isAccountHiddenByPasscode(a)) {
                 account = a;
                 break;
             }
@@ -1453,6 +1453,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 rightActionBarLayout.rebuildLogout();
             }
             presentFragment(new IntroActivity().setOnLogout());
+            if (com.exteragram.messenger.exinu.security.PasscodeHelper.lockIfHiddenAccountsLeft()) {
+                showPasscodeActivity(false, false, -1, -1, null, null);
+            }
         }
     }
 
@@ -1727,6 +1730,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     @SuppressLint("Range")
     private boolean handleIntent(Intent intent, boolean isNew, boolean restore, boolean fromPassword, Browser.Progress progress, boolean rebuildFragments, boolean openedTelegram) {
+        if (com.exteragram.messenger.exinu.ExInuHooks.handleIntent(this, intent)) {
+            return true;
+        }
         if (GiftInfoBottomSheet.handleIntent(intent, progress)) {
             return true;
         }

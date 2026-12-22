@@ -176,6 +176,9 @@ public class PasscodeActivity extends BaseFragment implements NotificationCenter
         this.type = type;
     }
 
+    /** ExInuGram: target account for per-account passcodes, or -1 for the stock flow. */
+    public int exinu_account = -1;
+
     @Override
     public boolean onFragmentCreate() {
         super.onFragmentCreate();
@@ -313,6 +316,7 @@ public class PasscodeActivity extends BaseFragment implements NotificationCenter
                                 .setMessage(LocaleController.getString(R.string.DisablePasscodeConfirmMessage))
                                 .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
                                 .setPositiveButton(LocaleController.getString(R.string.DisablePasscodeTurnOff), (dialog, which) -> {
+                                    com.exteragram.messenger.exinu.security.PasscodeHelper.clearAll();
                                     SharedConfig.passcodeHash = "";
                                     SharedConfig.appLocked = false;
                                     SharedConfig.saveConfig();
@@ -1015,6 +1019,7 @@ public class PasscodeActivity extends BaseFragment implements NotificationCenter
                 return;
             }
 
+            if (com.exteragram.messenger.exinu.security.PasscodeHelper.handleSetupSubmit(this, firstPassword)) return;
             boolean isFirst = SharedConfig.passcodeHash.isEmpty();
             try {
                 SharedConfig.passcodeSalt = new byte[16];
@@ -1068,7 +1073,7 @@ public class PasscodeActivity extends BaseFragment implements NotificationCenter
                 onPasscodeError();
                 return;
             }
-            if (!SharedConfig.checkPasscode(password)) {
+            if (!com.exteragram.messenger.exinu.security.PasscodeHelper.check(getParentActivity(), password)) {
                 SharedConfig.increaseBadPasscodeTries();
                 passwordEditText.setText("");
                 for (CodeNumberField f : codeFieldContainer.codeField) {

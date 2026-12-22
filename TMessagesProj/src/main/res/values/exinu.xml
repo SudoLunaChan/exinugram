@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ExInuGram-specific strings. Ported from Inugram (MIT, Copyright 2026 alina sireneva). -->
+<resources>
+    <string name="ExinuBasedOn">Based on exteraGram</string>
+    <string name="ExinuPasscode">Passcode &amp; Security</string>
+    <string name="ExinuPasscodeNeeded">Set up a Telegram passcode first to use per-account passcodes and hidden accounts.</string>
+    <string name="ExinuPasscodeSetStock">Set up Telegram passcode</string>
+    <string name="ExinuPasscodeShowInSettings">Show in ExInuGram settings</string>
+    <string name="ExinuPasscodeShowInSettingsInfo">When off, this page can only be opened via the link below. Save it now — it does not change once generated.</string>
+    <string name="ExinuPasscodeAccountsInfo">Each account can have its own passcode. Entering it on the lock screen unlocks the app and switches to that account.</string>
+    <string name="ExinuPasscodeStateNone">Not configured</string>
+    <string name="ExinuPasscodeStateSet">Passcode set</string>
+    <string name="ExinuPasscodeStateHidden">Hidden</string>
+    <string name="ExinuPasscodeSet">Set passcode</string>
+    <string name="ExinuPasscodeEdit">Change passcode</string>
+    <string name="ExinuPasscodeRemove">Remove passcode</string>
+    <string name="ExinuPasscodeRemoveConfirm">Remove the passcode for this account?</string>
+    <string name="ExinuPasscodeOpenStockSettings">Stock passcode settings</string>
+    <string name="ExinuPasscodeHideAccount">Hide account</string>
+    <string name="ExinuPasscodeHideAccountInfo">Hidden accounts do not appear in the account switcher. Reveal them by entering this account\'s passcode at the lock screen.</string>
+    <string name="ExinuPasscodeAllowPanic">Log out with panic code</string>
+    <string name="ExinuPasscodeAllowPanicInfo">When the panic code is entered, this account will be logged out.</string>
+    <string name="ExinuPasscodePanic">Panic code</string>
+    <string name="ExinuPasscodePanicSet">Set panic code</string>
+    <string name="ExinuPasscodePanicEdit">Change panic code</string>
+    <string name="ExinuPasscodePanicRemove">Remove panic code</string>
+    <string name="ExinuPasscodePanicRemoveConfirm">Remove the panic code?</string>
+    <string name="ExinuPasscodePanicInfo">When typed at the lock screen, the panic code logs out all opted-in accounts and leaves the app locked.</string>
+    <string name="ExinuPasscodeSection">Security</string>
+</resources>

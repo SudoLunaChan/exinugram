@@ -1,0 +1,55 @@
+name: Upstream Watch
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compare fork baseline with exteraGram
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_REPO: exteraSquad/exteraGram
+        run: |
+          set -euo pipefail
+          baseline="$(tr -d '[:space:]' < .github/upstream-commit)"
+          latest="$(gh api "repos/${UPSTREAM_REPO}/commits/main" --jq '.sha')"
+          {
+            echo "### Upstream check"
+            echo ""
+            echo "- Tracked exteraGram baseline: \`$baseline\`"
+            echo "- Current exteraGram main: \`$latest\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ -z "$baseline" || "$baseline" == "$latest" ]]; then
+            echo "ExInuGram is synced with exteraGram main."
+            exit 0
+          fi
+          title="Upstream exteraGram update available"
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
+          body="$(printf '%s\n' \
+            "A new exteraGram upstream commit is available." \
+            "" \
+            "- Tracked baseline: \`$baseline\`" \
+            "- New upstream head: \`$latest\`" \
+            "- Compare: https://github.com/${UPSTREAM_REPO}/compare/${baseline}...${latest}" \
+            "" \
+            "Follow \`docs/UPSTREAM.md\` to merge upstream, resolve ExInuGram hooks/branding," \
+            "run CI, and update \`.github/upstream-commit\` after the merge succeeds.")"
+          if [[ -n "$existing" ]]; then
+            gh issue edit "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
+            echo "Updated existing issue #$existing"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi

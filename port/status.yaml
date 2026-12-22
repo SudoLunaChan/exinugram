@@ -1,0 +1,2157 @@
+# ExInuGram <-> Inugram port ledger.
+# Generated/maintained by scripts/port_ledger.py; edit status/target/exinu/notes in place.
+# Run `python3 scripts/port_ledger.py validate` after editing.
+
+schema: 1
+upstream_extera_commit: "b4d852f48f2734a0bee1a74a0939be621612262a"
+inugram_repo: "https://github.com/teidesu/inugram"
+inugram_commit: "4a379d80cb78e65a090f17e041c540ffe8161b06"
+inugram_series_sha256: "00f7a4572e0db47eb2794cb0fa1da83e3797cd62e84fb5e3e8ae6c36768a78cd"
+inugram_series_count: 526
+
+status_values:
+  - ported
+  - partial
+  - adapted
+  - upstream
+  - skipped
+  - pending
+
+patches:
+  bugfix/photo-viewer-crop.patch:
+    status: pending
+    title: "fix glitch when quickly dismissing editor after cropping + persist crop when rotating the image in PhotoViewer"
+    category: bugfix
+  misc/build-support.patch:
+    status: adapted
+    title: "build support stuff for fork-specific code: - added kotlin - bumped min sdk to 26, removed desugaring - versioning"
+    category: misc
+    target:
+      - "TMessagesProj/build.gradle"
+      - ".github/workflows/build.yml"
+      - "scripts/ci_prepare_build.sh"
+    notes: "ExInuGram keeps exteraGram's Gradle/AGP/NDK build instead of Inugram's build-system changes; added ExInuGram APK naming and CI build/release scaffolding."
+  misc/branding.patch:
+    status: adapted
+    title: "change app name to Inugram"
+    category: misc
+    target:
+      - "TMessagesProj/src/main/res/values/exinu.xml"
+      - "TMessagesProj/src/main/res/values/extera.xml"
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/preferences/components/HeaderSettingsCell.java"
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/preferences/MainPreferencesActivity.kt"
+    notes: "Branded as ExInuGram instead of Inugram, keeping the required 'Based on exteraGram' upstream attribution link and fork source-code link."
+  misc/remove-play.patch:
+    status: pending
+    title: "remove play services stuff only available for official apps"
+    category: misc
+  misc/settings-ui.patch:
+    status: partial
+    title: "settings ui"
+    category: misc
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/preferences/PasscodeSettingsActivity.kt"
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/preferences/PasscodeAccountSettingsActivity.kt"
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/preferences/GeneralPreferencesActivity.kt"
+    notes: "ExInuGram uses exteraGram BasePreferencesActivity screens; passcode/panic/hidden-account UI is added inside General preferences rather than rewriting the whole settings UI."
+  misc/defaults.patch:
+    status: pending
+    title: "improved opinionated defaults"
+    category: misc
+  debloat/hide-trending-stickers.patch:
+    status: pending
+    title: "hide trending stickers and emoji packs in egs"
+    category: debloat
+  feature/show-seconds.patch:
+    status: pending
+    title: "show seconds in timestamps"
+    category: feature
+  debloat/disable-rounding.patch:
+    status: pending
+    title: "disable number rounding"
+    category: debloat
+  feature/all-recent-stickers.patch:
+    status: pending
+    title: "show all recent stickers"
+    category: feature
+  feature/minimize-sticker-creator.patch:
+    status: pending
+    title: "toggle minimizing of the sticker creator button in recent stickers"
+    category: feature
+  debloat/hide-ai-features.patch:
+    status: pending
+    title: "hide ai features"
+    category: debloat
+  feature/stickers.patch:
+    status: pending
+    title: "customizable sticker size + hide sticker time overlay"
+    category: feature
+  debloat/disable-sensitive.patch:
+    status: pending
+    title: "disable local sensitive filtering"
+    category: debloat
+  debloat/disable-swipe-to-unarchive.patch:
+    status: pending
+    title: "disable swipe left gesture to unarchive chats"
+    category: debloat
+  feature/multi-account.patch:
+    status: pending
+    title: "increase account limit to 8, disable premium enforcement"
+    category: feature
+  feature/autofill-hints.patch:
+    status: pending
+    title: "add password autofill hints for password managers"
+    category: feature
+  bugfix/keyboard-image-paste.patch:
+    status: pending
+    title: "fix for a bug causing images pasted from gboard to be sent directly, without PhotoViewer"
+    category: bugfix
+  feature/default-delete-for-both.patch:
+    status: pending
+    title: "configurable defaults for \"delete for both/all\" checkboxes"
+    category: feature
+  debloat/hide-paid-reaction-upsell.patch:
+    status: pending
+    title: "hide paid reactions upsell (particles, not showing when empty, reactions menu gradient)"
+    category: debloat
+  misc/database.patch:
+    status: pending
+    title: "fork-specific database migration hook"
+    category: misc
+  debloat/hide-voice-hint.patch:
+    status: pending
+    title: "show voice/video button hint only once"
+    category: debloat
+  bugfix/recyclerlist-double-tap.patch:
+    status: pending
+    title: "stock incorrectly handles double-taps in RecyclerListView by not checking if the second tap came from the same view, this patch fixes that"
+    category: bugfix
+  feature/hide-keyboard-on-scroll.patch:
+    status: pending
+    title: "hide keyboard when scrolling the chat"
+    category: feature
+  hooks/photo-viewer-menu.patch:
+    status: pending
+    title: "\"copy photo\" in photo viewer"
+    category: hooks
+  debloat/hide-bot-elements.patch:
+    status: pending
+    title: "hide bot commands menu button and webview button"
+    category: debloat
+  feature/call-confirmation.patch:
+    status: pending
+    title: "confirmation before calling"
+    category: feature
+  feature/double-tap-delay.patch:
+    status: pending
+    title: "customizable double-tap delay"
+    category: feature
+  feature/mutual-contact-icon.patch:
+    status: pending
+    title: "show an icon for mutual contacts in contacts view"
+    category: feature
+  hooks/chat-activity.patch:
+    status: pending
+    title: "hooks into various places inside ChatActivity"
+    category: hooks
+  hooks/send-preview.patch:
+    status: pending
+    title: "hook for fork rows in the send preview sheet"
+    category: hooks
+  feature/message-menu.patch:
+    status: pending
+    title: "visual tweaks for the message menu"
+    category: feature
+  debloat/disable-pull-to-next.patch:
+    status: pending
+    title: "disable pull to next channel"
+    category: debloat
+  debloat/always-show-go-to-down.patch:
+    status: pending
+    title: "disable the \"only show go to bottom button when scrolling up\" behavior in chat"
+    category: debloat
+  bugfix/web-preview-refetch.patch:
+    status: pending
+    title: "prevent web preview from refetching the same link when typing"
+    category: bugfix
+  feature/web-preview.patch:
+    status: pending
+    title: "replacements for web previews + menu option to refetch web preview in message input"
+    category: feature
+  feature/jump-to-discussion.patch:
+    status: pending
+    title: "a button to jump from comments to discussion group"
+    category: feature
+  debloat/intro-sticker.patch:
+    status: pending
+    title: "hide default random greeting suggestion + make the custom intro sticker non-clickable"
+    category: debloat
+  debloat/hide-fade-views.patch:
+    status: pending
+    title: "hide fade views"
+    category: debloat
+  debloat/hide-stories.patch:
+    status: pending
+    title: "hide stories"
+    category: debloat
+  bugfix/dialogs-list-scrolling.patch:
+    status: pending
+    title: "fix some glitches with the pull-to-reveal-archive mode in dialogs list"
+    category: bugfix
+  bugfix/shared-media-player.patch:
+    status: pending
+    title: "fixed a few visual glitches with the media player inside the shared media view"
+    category: bugfix
+  debloat/hide-reactions-entry.patch:
+    status: pending
+    title: "hide animation when sending a reaction"
+    category: debloat
+  debloat/simple-attachalert-anim.patch:
+    status: pending
+    title: "remove the bouncy animation in ChatAttachAlert"
+    category: debloat
+  debloat/hide-suggestions.patch:
+    status: pending
+    title: "hide server-pushed suggestions throughout the app"
+    category: debloat
+  feature/double-tap-action.patch:
+    status: pending
+    title: "double-tap messages actions"
+    category: feature
+  debloat/disable-chat-title-phone.patch:
+    status: pending
+    title: "disable showing phone number instead of the display name in chat title"
+    category: debloat
+  feature/id-in-profile.patch:
+    status: pending
+    title: "show peer id in profile"
+    category: feature
+  feature/hide-spoiler-pending.patch:
+    status: pending
+    title: "add \"hide with spoiler\" action to toggle spoiler inside photo viewer"
+    category: feature
+  bugfix/paid-reaction-animation.patch:
+    status: pending
+    title: "disable paid reaction animation via LiteMode flag"
+    category: bugfix
+  feature/folders-display-mode.patch:
+    status: pending
+    title: "dialog folders display mode customizations"
+    category: feature
+  hooks/profile-menu.patch:
+    status: pending
+    title: "hook into profile action menu"
+    category: hooks
+  debloat/disable-chat-themes.patch:
+    status: pending
+    title: "disable per-chat backgrounds and themes"
+    category: debloat
+  bugfix/attach-panel-perf.patch:
+    status: pending
+    title: "improve attach sheet performance"
+    category: bugfix
+  feature/remember-all-replies.patch:
+    status: pending
+    title: "remember all clicked replies when jumping back via the down button in chat"
+    category: feature
+  feature/max-chat-input-lines.patch:
+    status: pending
+    title: "customizable max chat input lines (+ bumped default)"
+    category: feature
+  hooks/launch-activity.patch:
+    status: pending
+    title: "hooks inside LaunchActivity"
+    category: hooks
+  feature/monet-theme.patch:
+    status: pending
+    title: "monet theme, almost directly ported from NagramX"
+    category: feature
+  feature/ios-menu-gesture.patch:
+    status: pending
+    title: "improved ios-style release-to-activate gestures: plain backgrounds, gesture detection"
+    category: feature
+  feature/old-mention-indicator.patch:
+    status: pending
+    title: "forward-port of the old (pre-12.6) mention and reaction indicators"
+    category: feature
+  feature/dialogs-fab.patch:
+    status: pending
+    title: "tweaks for the dialogs list fab"
+    category: feature
+  feature/non-island-ui.patch:
+    status: pending
+    title: "non-island ui in various parts of the app"
+    category: feature
+  feature/customize-text-classifier.patch:
+    status: pending
+    title: "customizable TextClassifier used by the input fields, primarily to reduce false positive expansions"
+    category: feature
+  bugfix/message-send-ime-jump.patch:
+    status: pending
+    title: "fix bubble jump when ime height changes while send animation is pending"
+    category: bugfix
+  hooks/popup-swipeback.patch:
+    status: pending
+    title: "Expose foreground translation and unified touch coords on swipeback popup"
+    category: hooks
+  bugfix/formatting-regular.patch:
+    status: pending
+    title: "fix for \"Regular\" option in formatting popup not properly handling cases when the selection does not match one specific span"
+    category: bugfix
+  feature/custom-formatting-ui.patch:
+    status: pending
+    title: "custom formatting ui for rich text fields with better ux"
+    category: feature
+  bugfix/photo-viewer-blur.patch:
+    status: pending
+    title: "photo viewer ui elements not respecting LiteMode blur"
+    category: bugfix
+  bugfix/lazy-photoviewer-init.patch:
+    status: pending
+    title: "avoid running face detect eagerly for every photo, instead do that right when the filters tab is opened, to avoid overhead for the most common case + lazy chromecast init in photoviewer"
+    category: bugfix
+  debloat/recyclerview-instant-tap.patch:
+    status: pending
+    title: "enable \"instant tap\" mode in recyclerlistview by default"
+    category: debloat
+  debloat/motion-photos.patch:
+    status: pending
+    title: "disable \"motion photos\" throughout the app, both sending and rendering"
+    category: debloat
+  feature/long-press-reply-in-replies.patch:
+    status: pending
+    title: "Long-press reply panel in \"Replies\" chat opens discussion group instead of thread"
+    category: feature
+  feature/animation-multiplier.patch:
+    status: pending
+    title: "customizable animation speed multiplier for most animations"
+    category: feature
+  feature/predictive-back.patch:
+    status: pending
+    title: "disable predictive back, or opt into material3-style one"
+    category: feature
+  debloat/disable-bg-parallax.patch:
+    status: pending
+    title: "Add a toggle to disable wallpaper parallax (gyro-driven background motion)"
+    category: debloat
+  feature/no-join-discuss.patch:
+    status: pending
+    title: "allow sending message to discussion group without joining"
+    category: feature
+  feature/voice-recorder.patch:
+    status: pending
+    title: "move the voice record button into attachments drawer"
+    category: feature
+  hooks/admin-logs.patch:
+    status: pending
+    title: "hooks inside admin logs activity"
+    category: hooks
+  bugfix/admin-logs-scroll.patch:
+    status: pending
+    title: "fix scroll positioning when admin log entries load"
+    category: bugfix
+  feature/hide-pinned-panel.patch:
+    status: pending
+    title: "hiding pinned panel from the chat"
+    category: feature
+  bugfix/missing-replace-emoji.patch:
+    status: pending
+    title: "added some missing Emoji.replaceEmoji calls in various places"
+    category: bugfix
+  debloat/cloud-drafts.patch:
+    status: pending
+    title: "disable uploading drafts to cloud"
+    category: debloat
+  bugfix/media-loading-perf.patch:
+    status: pending
+    title: "a very experimental patch that might actually break a lot and might not actually be that much worth it, but theoretically should reduce background cpu usage"
+    category: bugfix
+  feature/hide-my-phone.patch:
+    status: pending
+    title: "hide the current user's phone number from the ui"
+    category: feature
+  feature/interactive-chat-preview.patch:
+    status: pending
+    title: "prevent tapping the chat preview from expanding it to avoid accidentally opening it, and also make the bubbles interactive while we're at it"
+    category: feature
+  bugfix/photo-spoiler-power-saving.patch:
+    status: pending
+    title: "disabling animated spoiler in power settings doesn't apply to photos"
+    category: bugfix
+  bugfix/shared-media-spoiler.patch:
+    status: pending
+    title: "fix spoiler positioning in shared media tab"
+    category: bugfix
+  debloat/notification-bubbles.patch:
+    status: pending
+    title: "disable notification bubbling"
+    category: debloat
+  hooks/app-loader.patch:
+    status: pending
+    title: "hooks for the app loader: our own ApplicationLoaderImpl, and the boot point at the tail of postInitApplication"
+    category: hooks
+  bugfix/nav-stack-lockup.patch:
+    status: pending
+    title: "hopefully fix nav stack sometimes locking up after rapid back swipes"
+    category: bugfix
+  feature/static-pinned-reactions.patch:
+    status: pending
+    title: "cusomizable static pinned reactions for the reaction bar"
+    category: feature
+  hooks/icon-replacement.patch:
+    status: pending
+    title: "add custom resource loader for icon replacement"
+    category: hooks
+  debloat/chat-hide-bottom-bar.patch:
+    status: pending
+    title: "disable channel bottom bar (mute and join buttons)"
+    category: debloat
+  feature/jump-to-beginning.patch:
+    status: pending
+    title: "\"jump to the beginning\" button in calendar popup"
+    category: feature
+  feature/chat-editor.patch:
+    status: pending
+    title: "chat editor improvements: - make it available for everyone (as a read-only view) - split media restrictions for stickers/gifs/games/inline"
+    category: feature
+  bugfix/web-preview-all-lines.patch:
+    status: pending
+    title: "prevent web preview from being limited to 6 lines for twitter-like websites"
+    category: bugfix
+  feature/chats-long-tap-folders.patch:
+    status: pending
+    title: "show folders as a menu when long-tapping the \"Chats\" tab in the main page"
+    category: feature
+  debloat/disable-scrim-blur.patch:
+    status: pending
+    title: "option to disable scrim blur throughout the app"
+    category: debloat
+  debloat/profile-scroll-snap.patch:
+    status: pending
+    title: "disable scroll snapping in profile"
+    category: debloat
+  feature/deeplink-in-search.patch:
+    status: pending
+    title: "quickly open deeplinks or usernames from the global search"
+    category: feature
+  feature/main-tabs-double-tap.patch:
+    status: pending
+    title: "double-tap the account tab to quickly switch account to the next one"
+    category: feature
+  feature/reorder-accounts.patch:
+    status: pending
+    title: "customizable accounts order in settings and quick account switcher"
+    category: feature
+  feature/create-as-supergroup.patch:
+    status: pending
+    title: "\"create as supergroup\" toggle when creating a group"
+    category: feature
+  bugfix/profile-scroll-jump.patch:
+    status: pending
+    title: "fix profile scroll position jumping when opening uncached user"
+    category: bugfix
+  hooks/loginactivity.patch:
+    status: pending
+    title: "hooks inside LoginActivity"
+    category: hooks
+  feature/login-options.patch:
+    status: pending
+    title: "support patch for passkey and qr login"
+    category: feature
+  feature/dialogs-pull-down.patch:
+    status: pending
+    title: "customizable dialogs list pull down action"
+    category: feature
+  hooks/messagescontroller.patch:
+    status: pending
+    title: "hook to access MessageController instances as they are created"
+    category: hooks
+  feature/maps.patch:
+    status: pending
+    title: "our own google maps token + support for maplibre"
+    category: feature
+  feature/translator.patch:
+    status: pending
+    title: "translator-related features"
+    category: feature
+  feature/global-from-user-search.patch:
+    status: pending
+    title: "also use global contacts.search for \"from user\" picker in search"
+    category: feature
+  feature/forwarded-time.patch:
+    status: pending
+    title: "tweaks for the forwarded header: show time + compact one-line mode"
+    category: feature
+  debloat/profile-photo-blur.patch:
+    status: pending
+    title: "disable profile photo blur, replacing it with a simple fade gradient"
+    category: debloat
+  bugfix/reaction-sending-race.patch:
+    status: pending
+    title: "fix reactions silently disappearing right after being sent"
+    category: bugfix
+  feature/custom-emoji-after-regular.patch:
+    status: pending
+    title: "show custom emoji after regular in :shortcode emoji suggestion popup"
+    category: feature
+  feature/custom-font.patch:
+    status: pending
+    title: "force system font for ui"
+    category: feature
+  feature/profile-reduce-motion.patch:
+    status: pending
+    title: "reduce motion in profile"
+    category: feature
+  bugfix/profile-black-bar.patch:
+    status: pending
+    title: "fix black bar glitch in profiles with peercolor"
+    category: bugfix
+  feature/prefer-media-tab.patch:
+    status: pending
+    title: "prefer media tab in profile shared media"
+    category: feature
+  feature/hide-send-as.patch:
+    status: pending
+    title: "hide \"send as\" behind long-tapping the stickers button"
+    category: feature
+  feature/hide-call-action.patch:
+    status: pending
+    title: "hide the \"call\" button from the chat header"
+    category: feature
+  bugfix/top-peers-unread-counter.patch:
+    status: pending
+    title: "fix top peers unread counter from going stale"
+    category: bugfix
+  bugfix/stale-unread-mention.patch:
+    status: pending
+    title: "fix stale unread mention from breaking \"jump to mention\" button"
+    category: bugfix
+  feature/forward-options.patch:
+    status: pending
+    title: "Long-tap forward in message menu to forward without sender or caption"
+    category: feature
+  debloat/hashtag-suggestions.patch:
+    status: pending
+    title: "disable hashtag suggestions in message input"
+    category: debloat
+  feature/faster-file-load.patch:
+    status: pending
+    title: "faster upload&download by tweaking chunk size params"
+    category: feature
+  bugfix/faster-gallery.patch:
+    status: pending
+    title: "faster gallery handling in attach sheet"
+    category: bugfix
+  bugfix/sticker-over-side-controls.patch:
+    status: pending
+    title: "fix sticker send animation drawing on top of the side controls"
+    category: bugfix
+  feature/cycle-forward-mode.patch:
+    status: pending
+    title: "cycle forward mode by long-tapping the bar (similar to rmb in tdesktop)"
+    category: feature
+  feature/long-tap-mention-name.patch:
+    status: pending
+    title: "long-tap user in mentions suggestions for a custom name-mention"
+    category: feature
+  bugfix/search-emoji-size.patch:
+    status: pending
+    title: "Fix emoji-only message size in search results"
+    category: bugfix
+  bugfix/motion-photo-with-caption.patch:
+    status: pending
+    title: "correctly handle sending motion photos with caption"
+    category: bugfix
+  feature/strip-tracking.patch:
+    status: pending
+    title: "strip tracking parameters from urls"
+    category: feature
+  feature/two-finger-select.patch:
+    status: pending
+    title: "swipe with two fingers to select messages"
+    category: feature
+  debloat/reduce-menu-motion.patch:
+    status: pending
+    title: "reduce menu motion (disable stagger in some menus, simplify chat context menu animation)"
+    category: debloat
+  feature/md3-components.patch:
+    status: pending
+    title: "support patch for material 3 stylized switches and fabs"
+    category: feature
+  feature/clickable-web-preview-photos.patch:
+    status: pending
+    title: "click to open photos in webpage preview"
+    category: feature
+  debloat/volume-keys-videos.patch:
+    status: pending
+    title: "prevent videos from playing with sound when pressing volume keys"
+    category: debloat
+  bugfix/chat-preview-reactions-read.patch:
+    status: pending
+    title: "fix reactions/poll votes being read when in chat preview"
+    category: bugfix
+  feature/better-spoilers.patch:
+    status: pending
+    title: "Configurable text + media spoiler styles, with line-extension toggle"
+    category: feature
+  feature/old-layout-nav.patch:
+    status: pending
+    title: "Restore hamburger side drawer for old layout mode"
+    category: feature
+  feature/round-recorder.patch:
+    status: pending
+    title: "improvements to the round recorder"
+    category: feature
+  bugfix/cross-peer-reply-stale-quote.patch:
+    status: pending
+    title: "hopefully fix stale state issue with cross-chat replies after cross-chat quote replies"
+    category: bugfix
+  bugfix/phantom-photo-seekbar.patch:
+    status: pending
+    title: "hopefully fix phantom video seekbar on photos"
+    category: bugfix
+  bugfix/phantom-peek-dialogs.patch:
+    status: pending
+    title: "hopefully fix phantom non-joined chats (from channels/comments) appearing in the dialogs list"
+    category: bugfix
+  hooks/notifications-controller.patch:
+    status: pending
+    title: "hooks inside NotificationsController"
+    category: hooks
+  feature/passcode.patch:
+    status: partial
+    title: "passcode-related features (per-account pin, panic pin, hidden accounts)"
+    category: feature
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/security/PasscodeHelper.kt"
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/security/SecretHash.kt"
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuHooks.kt"
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/preferences/PasscodeSettingsActivity.kt"
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/preferences/PasscodeAccountSettingsActivity.kt"
+      - "TMessagesProj/src/main/java/org/telegram/ui/PasscodeActivity.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java"
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/utils/ui/AccountsUiHelper.kt"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/AlertsCreator.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/UserInfoActivity.java"
+    notes: "Per-account passcode setup/check, panic code logout, hidden-account filtering, logout/lock cleanup, login cleanup, deep-link settings and ExInuGram UI are implemented. Remaining: extend isAccountHidden with Inugram paranoia hidesOtherAccounts once paranoia is ported; verify direct account switch paths beyond AccountsUiHelper."
+  feature/paranoia.patch:
+    status: pending
+    title: "paranoia mode (hide chats, accounts, disguise as stock app)"
+    category: feature
+  bugfix/expand-emoji-tabs.patch:
+    status: pending
+    title: "expand emoji tabs when there's enough space to fit without scrolling"
+    category: bugfix
+  bugfix/spoiler-reveal-keep.patch:
+    status: pending
+    title: "keep spoiler reveal for new replies and message edits"
+    category: bugfix
+  feature/reaction-confirm-non-member.patch:
+    status: pending
+    title: "confirm sending reactions when not a member"
+    category: feature
+  feature/confirm-internal-links.patch:
+    status: pending
+    title: "confirm internal links"
+    category: feature
+  feature/no-selection-cap.patch:
+    status: pending
+    title: "remove 100 messages selection cap + add 100-batching when deleting messages"
+    category: feature
+  feature/seekable-gifs.patch:
+    status: pending
+    title: "add seekbar to gifs"
+    category: feature
+  feature/disable-browser-collapse.patch:
+    status: pending
+    title: "disable swipe-to-collapse in the in-app browser."
+    category: feature
+  bugfix/pause-on-media-transient.patch:
+    status: pending
+    title: "use AUDIOFOCUS_GAIN_TRANSIENT for voice/round when \"pause music on media\" is set"
+    category: bugfix
+  feature/md3-sections.patch:
+    status: pending
+    title: "md3-style sections redesign"
+    category: feature
+  debloat/quick-share.patch:
+    status: pending
+    title: "disable channels quick share on long tap"
+    category: debloat
+  bugfix/apply-style-overlapping-spans.patch:
+    status: pending
+    title: "fix formatting over overlapping different entities spilling the last one"
+    category: bugfix
+  bugfix/painter-pan-bounds.patch:
+    status: pending
+    title: "fix pan bounds when zoomed-in in painter"
+    category: bugfix
+  feature/linked-channel-in-profile.patch:
+    status: pending
+    title: "show linked channel in discussion group profile similar to personal channel"
+    category: feature
+  bugfix/statistics-shared-message-text.patch:
+    status: pending
+    title: "large emoji shrinking after opening message statistics"
+    category: bugfix
+  feature/keep-search-peer-select.patch:
+    status: pending
+    title: "keep search in peer selection screen (GroupCreateActivity)"
+    category: feature
+  bugfix/sheet-bg-bottom-gap.patch:
+    status: pending
+    title: "fix bottom transparent gap in some bottom sheets"
+    category: bugfix
+  bugfix/theme-tint.patch:
+    status: pending
+    title: "fix hardcoded usage of white color instead of theme colors"
+    category: bugfix
+  bugfix/message-persist-transient.patch:
+    status: pending
+    title: "persist transient state on the message so that revealed quotes stay"
+    category: bugfix
+  bugfix/audio-alert-search.patch:
+    status: pending
+    title: "fix back button overlapping search field in audio player"
+    category: bugfix
+  bugfix/photo-viewer-apply-caption.patch:
+    status: pending
+    title: "apply caption in sendPressed to avoid losing it"
+    category: bugfix
+  feature/hide-blocked-messages.patch:
+    status: pending
+    title: "hiding messages from blocked users (with a spoiler or completely)"
+    category: feature
+  feature/show-deleted-replies.patch:
+    status: pending
+    title: "show deleted replies like tdesktop + click to go near"
+    category: feature
+  bugfix/reply-name-end-padding.patch:
+    status: pending
+    title: "fix not enough padding at the end of reply layout when title is longer than subtitle"
+    category: bugfix
+  bugfix/image-loader-leak.patch:
+    status: pending
+    title: "hopefully fix memory leak in ImageLoader"
+    category: bugfix
+  bugfix/chat-avatar-leak.patch:
+    status: pending
+    title: "hopefully fix chat avatar listener leak (causing a ChatActivity memory leak)"
+    category: bugfix
+  bugfix/launch-activity-leaks.patch:
+    status: pending
+    title: "fix various memory leaks in LaunchActivity"
+    category: bugfix
+  bugfix/chat-attach-alert-adapter-leak.patch:
+    status: pending
+    title: "add missing mentionContainer.getAdapter().onDestroy() in ChatAttachAlert's onDestroy to prevent leaking resourceProvider (and the ChatActivity along with it)"
+    category: bugfix
+  debloat/sponsored-data-saver.patch:
+    status: pending
+    title: "make sponsored messages respect data saver. this is likely the intended stock behavior, but downloading a 15mb ad video while roaming sucks."
+    category: debloat
+  feature/original-video-quality.patch:
+    status: pending
+    title: "\"original\" toggle in video quality selector to skip re-encoding"
+    category: feature
+  bugfix/correct-folder-pin-count.patch:
+    status: pending
+    title: "fix being unable to pin chats in a folder when there are >100 chats manually added"
+    category: bugfix
+  bugfix/photo-crop-not-applied-on-send.patch:
+    status: pending
+    title: "hopefully fix cropping not saving sometimes in PhotoViewer"
+    category: bugfix
+  bugfix/media-cancel-race.patch:
+    status: pending
+    title: "hopefully fix cancelling sending media"
+    category: bugfix
+  debloat/keep-bot-drafts-at-bottom.patch:
+    status: pending
+    title: "keep bot drafts (streaming) at the bottom of the dialog"
+    category: debloat
+  bugfix/channel-history-stuck-forward.patch:
+    status: pending
+    title: "fix non-joined channels history getting stuck in the past"
+    category: bugfix
+  bugfix/zoom-reset-on-edit.patch:
+    status: pending
+    title: "fix photo zoom/video progress resetting on message edit"
+    category: bugfix
+  bugfix/pip-empty-snapshot.patch:
+    status: pending
+    title: "hopefully fix pip opening with failed red snapshot"
+    category: bugfix
+  bugfix/search-list-background-blur.patch:
+    status: pending
+    title: "fix \"show as list\" in search not respecting litemode"
+    category: bugfix
+  bugfix/photo-viewer-keyboard-dismiss.patch:
+    status: pending
+    title: "fix photo viewer dismissing keyboard (and also breaking close animation target), by essentially reverting to its pre-12.8 behavior"
+    category: bugfix
+  bugfix/owner-admin-check-npe.patch:
+    status: pending
+    title: "fix rare NPE in MessageController.isAdmin/isOwner"
+    category: bugfix
+  bugfix/restore-comments-thread.patch:
+    status: pending
+    title: "Fix comments/topic thread restored as plain discussion group/chat after recreation"
+    category: bugfix
+  bugfix/deeplink-album-member-anchor.patch:
+    status: pending
+    title: "fix deeplinking to a non-primary album member sometimes mis-anchoring"
+    category: bugfix
+  feature/biometric-confirmation.patch:
+    status: pending
+    title: "client-side biometric confirmation in various places"
+    category: feature
+  feature/painter-text.patch:
+    status: pending
+    title: "outlined text style for painter + toggle word-wrap for text layers"
+    category: feature
+  bugfix/reaction-overlay-fragment-leak.patch:
+    status: pending
+    title: "dismiss reaction effect overlays on chat destroy"
+    category: bugfix
+  bugfix/photo-viewer-leaks.patch:
+    status: pending
+    title: "various memory leaks fixes in PhotoViewer"
+    category: bugfix
+  bugfix/notification-center-leaks.patch:
+    status: pending
+    title: "various leaks related to NotificationCenter delegates not being unregistered"
+    category: bugfix
+  feature/high-quality-crop.patch:
+    status: pending
+    title: "high-quality photo cropping in PhotoViewer (crop *before* downscaling)"
+    category: feature
+  bugfix/notification-channel-id.patch:
+    status: pending
+    title: "correctly handle notification channels on android 16+, fixes heads-up notifications when there are multiple unread chats"
+    category: bugfix
+  bugfix/reply-longpress-cancel.patch:
+    status: pending
+    title: "cancel pending long press when reply touch is cancelled"
+    category: bugfix
+  bugfix/open-in-preview.patch:
+    status: pending
+    title: "correctly handle \"Open in...\" in ChatAttachAlert: open editor before sending + support multi-attach"
+    category: bugfix
+  bugfix/topic-separator-avatar-hitbox.patch:
+    status: pending
+    title: "fix avatar hit area on messages below a topic separator"
+    category: bugfix
+  bugfix/expandable-switch-badge-overlap.patch:
+    status: pending
+    title: "fix expandable switch counter badge overlapping the switch on long titles"
+    category: bugfix
+  bugfix/image-filter-downsample.patch:
+    status: pending
+    title: "fix blurry filtered images decoded below the requested size"
+    category: bugfix
+  feature/hq-sticker-previews.patch:
+    status: pending
+    title: "full-quality sticker previews"
+    category: feature
+  bugfix/lingering-media-session.patch:
+    status: pending
+    title: "fix lingering system media session after playback ends."
+    category: bugfix
+  bugfix/catch-shared-media-swipe.patch:
+    status: pending
+    title: "properly handle swipes while switching tabs in shared media panel"
+    category: bugfix
+  bugfix/recyclerlist-ripple.patch:
+    status: pending
+    title: "improved ripple handling in RecyclerListView"
+    category: bugfix
+  bugfix/popup-drag-select-high-ids.patch:
+    status: pending
+    title: "drop the 100 id ceilling for action bar drag-to-select"
+    category: bugfix
+  feature/web-preview-spoiler.patch:
+    status: pending
+    title: "spoilers for web previews (when the link is covered with a spoiler)"
+    category: feature
+  bugfix/edit-cover-null-frame.patch:
+    status: pending
+    title: "fix crash when video cover frame fails to decode"
+    category: bugfix
+  bugfix/profile-note-npe.patch:
+    status: pending
+    title: "fix crash when opening a profile whose note was removed server-side"
+    category: bugfix
+  bugfix/webm-sticker-precache-centering.patch:
+    status: pending
+    title: "fix non-square webm stickers rendering off-center in the emoji panel"
+    category: bugfix
+  bugfix/stale-notifications.patch:
+    status: pending
+    title: "hopefully fix stale notifications for chats read on another device"
+    category: bugfix
+  bugfix/profile-photo-location-dc-id.patch:
+    status: pending
+    title: "correctly handle TL_fileLocationToBeDeprecated dc_id"
+    category: bugfix
+  bugfix/chat-activity-scroll.patch:
+    status: pending
+    title: "fix various scroll-related issues in ChatActivity"
+    category: bugfix
+  bugfix/universal-adapter-reorder-npe.patch:
+    status: pending
+    title: "Fix NPE binding reorder state on cached holders in UniversalAdapter"
+    category: bugfix
+  bugfix/sticker-maker-recycled-bitmap.patch:
+    status: pending
+    title: "Fix crash drawing recycled source bitmap during sticker segmentation"
+    category: bugfix
+  debloat/community-dialogs.patch:
+    status: pending
+    title: "display options for communities in chat list"
+    category: debloat
+  feature/profile-copy-name.patch:
+    status: pending
+    title: "copy name by long-tapping it in the profile"
+    category: feature
+  feature/join-request-member-count.patch:
+    status: pending
+    title: "show member count on the join request sheet"
+    category: feature
+  bugfix/folder-pins-missing-dialogs.patch:
+    status: pending
+    title: "Fix folder pins missing when the pinned dialog is not in the local cache"
+    category: bugfix
+  feature/select-all-dialogs.patch:
+    status: pending
+    title: "\"select all\" in dialogs list"
+    category: feature
+  bugfix/forward-bar-stale-count.patch:
+    status: pending
+    title: "Update forward bar count after deselecting messages in forward options"
+    category: bugfix
+  bugfix/video-audio-focus.patch:
+    status: pending
+    title: "system-level transient audio focus when playing videos"
+    category: bugfix
+  bugfix/reorder-sync-dispatch.patch:
+    status: pending
+    title: "Fix pinned reorder glitching when background list diffing is enabled"
+    category: bugfix
+  bugfix/optimistic-hidden-forwards.patch:
+    status: pending
+    title: "optimistically handle hidden forwards + properly update bubble on miss"
+    category: bugfix
+  bugfix/file-load-cancel-stuck.patch:
+    status: pending
+    title: "hopefully fix stuck stickers"
+    category: bugfix
+  feature/hide-bubble-tails.patch:
+    status: pending
+    title: "an option to hide bubble tails"
+    category: feature
+  bugfix/ime-insets-animation-desync.patch:
+    status: pending
+    title: "Fix chat permanently not following keyboard during predictive back"
+    category: bugfix
+  debloat/disable-swipe-to-hide-general-topic.patch:
+    status: pending
+    title: "disable swipe to hide the General topic"
+    category: debloat
+  bugfix/list-row-dead-zones.patch:
+    status: pending
+    title: "fix dead zones in list rows from hidden clickable children."
+    category: bugfix
+  bugfix/storage-usage-nested-scroll.patch:
+    status: pending
+    title: "hopefully fix storage usage nested scroll"
+    category: bugfix
+  bugfix/preserve-download-filename.patch:
+    status: pending
+    title: "preserve filenames when saving to downloads"
+    category: bugfix
+  feature/send-mp4-as-video.patch:
+    status: pending
+    title: "send mp4 from Files as a proper video"
+    category: feature
+  bugfix/admin-sort-overflow.patch:
+    status: pending
+    title: "fix crash after transferring channel ownership"
+    category: bugfix
+  bugfix/reaction-animation-alignment.patch:
+    status: pending
+    title: "fix reaction alignment after move animation"
+    category: bugfix
+  bugfix/dialog-preview-code-color.patch:
+    status: pending
+    title: "strip mono from DialogCell preview"
+    category: bugfix
+  bugfix/recyclerview-null-holder.patch:
+    status: pending
+    title: "Avoid crash when recycling stale RecyclerView children"
+    category: bugfix
+  bugfix/sticky-date-jump.patch:
+    status: pending
+    title: "fix sticky date pill in chat jumping when sticking"
+    category: bugfix
+  bugfix/attach-preview-caption-reorder.patch:
+    status: pending
+    title: "fix attach caption handling when reordering photos in preview"
+    category: bugfix
+  feature/md3-profile-actions.patch:
+    status: pending
+    title: "md3-style actions in profile"
+    category: feature
+  bugfix/message-cache-fallback.patch:
+    status: pending
+    title: "Fetch messages when cached history is unusable"
+    category: bugfix
+  bugfix/sections-adapter-first-diff.patch:
+    status: pending
+    title: "fix hashes crash in RecyclerListView.SectionsAdapter"
+    category: bugfix
+  feature/refresh-sticker-set.patch:
+    status: pending
+    title: "refresh sticker/emoji sets"
+    category: feature
+  bugfix/profile-menu-duplicate-actions.patch:
+    status: pending
+    title: "duplicate edit-info and profile-photo actions in the standalone self-profile overflow menu"
+    category: bugfix
+  bugfix/album-caption-link-ripple.patch:
+    status: pending
+    title: "fix link ripple in album captions"
+    category: bugfix
+  bugfix/recyclerview-prelayout-space-change.patch:
+    status: pending
+    title: "Fix chat list drifting off the input when hiding keyboard during a message animation"
+    category: bugfix
+  bugfix/album-caption-spoiler-reset.patch:
+    status: pending
+    title: "Fix revealed album caption spoilers re-hiding after scroll"
+    category: bugfix
+  bugfix/story-privacy-hint-npe.patch:
+    status: pending
+    title: "Fix crash tapping the story privacy badge when the poster has no first name"
+    category: bugfix
+  bugfix/preview-rotation-black-screen.patch:
+    status: pending
+    title: "Fix black screen when rotating the screen with a chat preview open"
+    category: bugfix
+  bugfix/community-admin-list-spam.patch:
+    status: pending
+    title: "Don't request the admin list for communities where we're not an admin"
+    category: bugfix
+  feature/unified-video-rewind.patch:
+    status: pending
+    title: "Always use the modern rewind UI in the video player."
+    category: feature
+  feature/user-deeplink.patch:
+    status: pending
+    title: "support for tg://user deeplinks"
+    category: feature
+  bugfix/community-picker-avatar-npe.patch:
+    status: pending
+    title: "Fix crash updating the community avatar in the forward picker"
+    category: bugfix
+  feature/remember-poll-settings.patch:
+    status: pending
+    title: "remember last used poll creation settings + reasonable defaults"
+    category: feature
+  bugfix/reply-bar-revealed-spoiler.patch:
+    status: pending
+    title: "Don't re-spoiler revealed spoilers in the reply bar."
+    category: bugfix
+  feature/override-forum-mode.patch:
+    status: pending
+    title: "local overrides for forum topics view"
+    category: feature
+  bugfix/edge-to-edge-iv.patch:
+    status: pending
+    title: "proper edge-to-edge for instant view"
+    category: bugfix
+  bugfix/webm-sticker-speed.patch:
+    status: pending
+    title: "fix webm stickers playback speed"
+    category: bugfix
+  bugfix/call-end-lockscreen-flash.patch:
+    status: pending
+    title: "Dont flash the dialogs list over the lockscreen after ending a call"
+    category: bugfix
+  bugfix/reply-preview-shared-emoji-spans.patch:
+    status: pending
+    title: "Fix big emoji glitching and sizing when shown in reply previews"
+    category: bugfix
+  bugfix/video-stream-cancel-restart.patch:
+    status: pending
+    title: "Fix cancelled video downloads restarting forever after streaming"
+    category: bugfix
+  feature/hd-bluetooth-call-audio.patch:
+    status: pending
+    title: "Play call audio as media on Bluetooth to avoid the low-quality HFP profile"
+    category: feature
+  bugfix/video-bubble-progress.patch:
+    status: pending
+    title: "make the video bubble progress bar follow inline playback"
+    category: bugfix
+  bugfix/glass-panel-keyboard-tint.patch:
+    status: pending
+    title: "Fix out-of-bubble panel tint jumping when the keyboard opens"
+    category: bugfix
+  feature/bot-stop-without-delete.patch:
+    status: pending
+    title: "stop the bot instead of deleting the chat from the profile Stop button."
+    category: feature
+  feature/long-tap-chip-profile.patch:
+    status: pending
+    title: "open profile by long tapping a selected user chip"
+    category: feature
+  bugfix/custom-emoji-reaction-litemode.patch:
+    status: pending
+    title: "respect lite mode for the custom emoji reaction burst"
+    category: bugfix
+  bugfix/qr-scanner-corner-points.patch:
+    status: pending
+    title: "fix crash when QR scanner returns less than 4 corner points"
+    category: bugfix
+  bugfix/music-session-album.patch:
+    status: pending
+    title: "publish album name in media session metadata for streamed music"
+    category: bugfix
+  bugfix/stale-emoji-suggestions.patch:
+    status: pending
+    title: "ignore late emoji suggestion results after input changed"
+    category: bugfix
+  bugfix/recycler-stale-longpress-position.patch:
+    status: pending
+    title: "fix crash on long tapping a dialog while the list is changing"
+    category: bugfix
+  bugfix/message-drawable-oom-cache.patch:
+    status: pending
+    title: "rebuild bubble drawables after a failed bitmap allocation."
+    category: bugfix
+  feature/switch-account-shortcut.patch:
+    status: pending
+    title: "support patch for \"switch account from launcher\" feature"
+    category: feature
+  bugfix/native-byte-buffer-pool.patch:
+    status: pending
+    title: "bounded NativeByteBuffer wrapper pool"
+    category: bugfix
+  bugfix/chat-reply-line-leak.patch:
+    status: pending
+    title: "detach reply line sticker emoji"
+    category: bugfix
+  bugfix/bot-location-context.patch:
+    status: pending
+    title: "dont cache activity context in BotLocation"
+    category: bugfix
+  bugfix/story-viewer-leaks.patch:
+    status: pending
+    title: "destroy story input views on release"
+    category: bugfix
+  bugfix/video-speed-artifacts.patch:
+    status: pending
+    title: "use low-latency audio stack to avoid crackling artifacts when changing video speed"
+    category: bugfix
+  feature/hashtag-default-tab.patch:
+    status: pending
+    title: "default to \"this channel\" when tapping hashtag"
+    category: feature
+  bugfix/forward-hide-caption-strips-text.patch:
+    status: pending
+    title: "fix forwarding without captions blanking text-only messages sometimes"
+    category: bugfix
+  debloat/hide-rich-editor-button.patch:
+    status: pending
+    title: "option to hide rich input button in composer"
+    category: debloat
+  bugfix/playback-progress-on-message-replace.patch:
+    status: pending
+    title: "persist playback position when message object is replaced (e.g. first reaction)"
+    category: bugfix
+  bugfix/action-bar-overlay-animation.patch:
+    status: pending
+    title: "prevent connection status title from getting stuck"
+    category: bugfix
+  feature/hdr-images.patch:
+    status: pending
+    title: "Display Ultra HDR images on supported screens"
+    category: feature
+  feature/sort-albums-by-size.patch:
+    status: pending
+    title: "sort attach panel albums by photo count"
+    category: feature
+  misc/debug-stale-reactions.patch:
+    status: pending
+    title: "temporary patch with extra debug logs for reactions"
+    category: misc
+  misc/debug-notifications.patch:
+    status: pending
+    title: "temporary patch with extra debug logs for various notifications-related issues"
+    category: misc
+  misc/debug-mentions.patch:
+    status: pending
+    title: "temporary patch with extra debug logs for mentions"
+    category: misc
+  bugfix/share-alert-search-dead-zone.patch:
+    status: pending
+    title: "Fix unclickable share sheet search results"
+    category: bugfix
+  misc/debug-media-upload.patch:
+    status: pending
+    title: "temporary patch adding debug logs for some intermittent large video upload failure"
+    category: misc
+  bugfix/sections-scroll-view-alpha.patch:
+    status: pending
+    title: "respect container alpha when drawing section backgrounds"
+    category: bugfix
+  bugfix/channel-reactions-toggle.patch:
+    status: pending
+    title: "fix channel reaction configuration page - all->off and vice versa"
+    category: bugfix
+  bugfix/group-call-record-timer.patch:
+    status: pending
+    title: "fix nonsense group call recording timer before the start date arrives"
+    category: bugfix
+  feature/download-stickers.patch:
+    status: pending
+    title: "download stickers from the previewer"
+    category: feature
+  bugfix/chat-preview-scroll-persist.patch:
+    status: pending
+    title: "dont persist scroll position from a chat preview"
+    category: bugfix
+  bugfix/nomedia-media-cache.patch:
+    status: pending
+    title: "hide media cache from system gallery"
+    category: bugfix
+  bugfix/reaction-tag-text-baseline.patch:
+    status: pending
+    title: "fix saved messages tag text alignment"
+    category: bugfix
+  bugfix/image-cache-large-heap.patch:
+    status: pending
+    title: "size the image memory cache against the large heap, to avoid too many evictions in shared media"
+    category: bugfix
+  bugfix/shared-media-photo-transition-offset.patch:
+    status: pending
+    title: "fix shared media photo transition offset by the grid spacing"
+    category: bugfix
+  bugfix/shared-media-blank-cells.patch:
+    status: pending
+    title: "fix blank cells in shared media grid after opening a photo"
+    category: bugfix
+  bugfix/stale-cross-chat-reply-quote.patch:
+    status: pending
+    title: "fix stale quote leaking into reply-in-another-chat via swipe"
+    category: bugfix
+  feature/instant-camera-mode.patch:
+    status: pending
+    title: "customizable instant camera in attach alert (stock/static/fab/tab)"
+    category: feature
+  feature/minimize-attach-panel.patch:
+    status: pending
+    title: "allow minimizing the attach panel without discarding the selection"
+    category: feature
+  bugfix/link-scrim-offset.patch:
+    status: pending
+    title: "fix link long-tap scrim being drawn 2dp left of the link"
+    category: bugfix
+  bugfix/scrim-touch-lock.patch:
+    status: pending
+    title: "lock scroll/swipes when long-tap scrim is rendered in ChatActivity"
+    category: bugfix
+  feature/md3-sliders.patch:
+    status: pending
+    title: "Material 3 style sliders"
+    category: feature
+  feature/explicit-biometric-confirmation.patch:
+    status: pending
+    title: "Allow configuring explicit biometric confirmation"
+    category: feature
+  feature/cross-account-forward.patch:
+    status: pending
+    title: "cross-account forwards: forward messages to another account's chat via the accounts' private chat"
+    category: feature
+  feature/edit-pending-messages.patch:
+    status: pending
+    title: "edit text messages that are still sending"
+    category: feature
+  feature/select-failed-messages.patch:
+    status: pending
+    title: "allow long-tap selecting messages that failed to send"
+    category: feature
+  feature/plugins.patch:
+    status: skipped
+    title: "Add the QuickJS plugin engine (hooks, action rows)"
+    category: feature
+    notes: "ExInuGram intentionally keeps exteraGram's Python plugin engine; Inugram's Rust/QuickJS native engine and SDK are not ported."
+  bugfix/settings-activity-bulletin.patch:
+    status: pending
+    title: "fix placement for bulletins in SettingsActivity"
+    category: bugfix
+  bugfix/table-spans.patch:
+    status: pending
+    title: "fix crash on tables with oversized spans or rows wider than the first"
+    category: bugfix
+  bugfix/avatar-preview-file-ref.patch:
+    status: pending
+    title: "fix avatar long-press preview stuck on blurred placeholder"
+    category: bugfix
+  bugfix/article-selection-null-text.patch:
+    status: pending
+    title: "fix crash copying multi-block article selection with empty blocks"
+    category: bugfix
+  bugfix/chat-keyboard-transition-gap.patch:
+    status: pending
+    title: "fix blank area where keyboard was when leaving chat"
+    category: bugfix
+  bugfix/keyboard-transition-delay.patch:
+    status: pending
+    title: "don't wait for keyboard to hide before screen transitions"
+    category: bugfix
+  bugfix/rich_preview_entities.patch:
+    status: pending
+    title: "fix hashtags and custom emoji missing from rich message previews"
+    category: bugfix
+  bugfix/reactions-cull-during-change.patch:
+    status: pending
+    title: "fix reactions flicker during message change animation"
+    category: bugfix
+  feature/bot-description-media-viewer.patch:
+    status: pending
+    title: "open bot description photo/video in photo viewer"
+    category: feature
+  bugfix/forward-sender-avatar.patch:
+    status: pending
+    title: "fix sender avatar tap opening forward source"
+    category: bugfix
+  bugfix/search-highlight-block-offset.patch:
+    status: pending
+    title: "fix search highlight offset in messages with quotes/code blocks"
+    category: bugfix
+  bugfix/video-no-thumb-placeholder.patch:
+    status: pending
+    title: "black placeholder blinking on videos without thumbs"
+    category: bugfix
+  feature/proxy-batch-import.patch:
+    status: pending
+    title: "batch import proxies from clipboard"
+    category: feature
+  bugfix/channel-updates-queue-pts.patch:
+    status: pending
+    title: "fix channel update queue replaying same update after pts advances"
+    category: bugfix
+  misc/debug-webm-stickers.patch:
+    status: pending
+    title: "temporary patch with extra debug logs for stuck webm stickers"
+    category: misc
+  feature/keep-chats-in-stack.patch:
+    status: pending
+    title: "keep nav stack when opening another chat"
+    category: feature
+  feature/attachment-preview-resolution.patch:
+    status: pending
+    title: "Open attachment photos at up to 1920px"
+    category: feature
+  feature/optimized-attachment-menu.patch:
+    status: pending
+    title: "Optimize attachment photo and video opening"
+    category: feature
+  bugfix/sticker-mask-alpha.patch:
+    status: pending
+    title: "Preserve image quality across sticker cutout edits"
+    category: bugfix
+  misc/debug-photo-crop.patch:
+    status: pending
+    title: "temporary patch adding debug logs for black screen when opening crop in PhotoViewer"
+    category: misc
+  bugfix/sent-message-server-entities.patch:
+    status: pending
+    title: "correctly update server-detected links in sent messages"
+    category: bugfix
+  bugfix/tgnet-session-reset.patch:
+    status: pending
+    title: "fix tgnet clock offset and stale requests after session reset"
+    category: bugfix
+  bugfix/background-pending-requests.patch:
+    status: pending
+    title: "keep tgnet awake for pending requests in background"
+    category: bugfix
+  bugfix/emoji-status-tabs.patch:
+    status: pending
+    title: "fix emoji status tabs without gifts"
+    category: bugfix
+  bugfix/case-insensitive-settings-search.patch:
+    status: pending
+    title: "make settings search case-insensitive"
+    category: bugfix
+  feature/edited-message-date.patch:
+    status: pending
+    title: "customizable edit date mode (send date vs edit date)"
+    category: feature
+  bugfix/photo-viewer-selection-crash.patch:
+    status: pending
+    title: "hopefully fix PhotoViewer crash when scheduling"
+    category: bugfix
+  bugfix/forum-cache-race.patch:
+    status: pending
+    title: "serialize forum type cache access"
+    category: bugfix
+  bugfix/edit-stale-message-object.patch:
+    status: pending
+    title: "keep edited message object in sync with replacements"
+    category: bugfix
+  bugfix/reaction-read-sync.patch:
+    status: pending
+    title: "various fixes for stale unread reactions"
+    category: bugfix
+  hooks/code-highlight-spans.patch:
+    status: pending
+    title: "expose code highlight service and syntax font span"
+    category: hooks
+  feature/shared-media-selection-menu.patch:
+    status: pending
+    title: "add three-dot menu to shared media selection"
+    category: feature
+  bugfix/extended-grid-layout-cache.patch:
+    status: pending
+    title: "fix extended grid layout cache invalidation"
+    category: bugfix
+  bugfix/forum-bot-menu-layering.patch:
+    status: pending
+    title: "fix forum bot command menu layering"
+    category: bugfix
+  bugfix/deleted-bot-bottom-overlay.patch:
+    status: pending
+    title: "fix deleted bot bottom overlay"
+    category: bugfix
+  bugfix/emoji-panel-blur.patch:
+    status: pending
+    title: "Respect Power Saving blur setting in the emoji panel"
+    category: bugfix
+  bugfix/rich-message-state.patch:
+    status: pending
+    title: "preserve rich message state on message object replace"
+    category: bugfix
+  bugfix/optimistic-saved-forward-ownership.patch:
+    status: pending
+    title: "fix Saved Messages forward ownership before server confirmation (fixes album layout)"
+    category: bugfix
+  bugfix/photo-editor-blur-outline.patch:
+    status: pending
+    title: "fix blur outlines after reopening photo editor"
+    category: bugfix
+  bugfix/notification-avatar-reload.patch:
+    status: pending
+    title: "download missing notification avatars and update the notification once loaded"
+    category: bugfix
+  bugfix/profile-post-button-flicker.patch:
+    status: pending
+    title: "Prevent Add post from flashing when opening your profile"
+    category: bugfix
+  bugfix/sticker-pack-edit.patch:
+    status: pending
+    title: "Fix ignored taps on sticker pack Edit buttons"
+    category: bugfix
+  bugfix/forum-title-overlay.patch:
+    status: pending
+    title: "Fix connection title over forum header"
+    category: bugfix
+  bugfix/story-reactions-window-keyboard.patch:
+    status: pending
+    title: "fix story reactions window staying open after keyboard is hidden"
+    category: bugfix
+  bugfix/folder-slot-stolen-by-picker.patch:
+    status: pending
+    title: "fix folder showing all chats after forward picker switched folders"
+    category: bugfix
+  bugfix/transcription-on-message-replace.patch:
+    status: pending
+    title: "keep voice transcription when message object is replaced"
+    category: bugfix
+  bugfix/sheet-dialog-dismiss.patch:
+    status: pending
+    title: "pass dismiss listener to attached sheets showing a dialog"
+    category: bugfix
+  bugfix/item-options-touch-through.patch:
+    status: pending
+    title: "block touches behind context menu until its window takes input"
+    category: bugfix
+  feature/join-request-open-profile.patch:
+    status: pending
+    title: "add Open Profile to join request preview menu"
+    category: feature
+  feature/join-request-open-page.patch:
+    status: pending
+    title: "open full \"join requests\" page on long tap"
+    category: feature
+  feature/chat-search-filters.patch:
+    status: pending
+    title: "support sender + media filters and \"show only matches\" in chat search"
+    category: feature
+  bugfix/adaptive-shortcut-icons.patch:
+    status: pending
+    title: "use adaptive icons for launcher shortcuts"
+    category: bugfix
+  bugfix/photo-viewer-reparent.patch:
+    status: pending
+    title: "hopefully fix crop, captions and pip breaking randomly"
+    category: bugfix
+  bugfix/pin-unloaded-dialog.patch:
+    status: pending
+    title: "fix pinning chats found in search"
+    category: bugfix
+  bugfix/storage-query-plans.patch:
+    status: pending
+    title: "fix sqlite picking slow plans on some storage queries"
+    category: bugfix
+  bugfix/keep-history-on-channel-too-long.patch:
+    status: pending
+    title: "keep cached channel history on updateChannelDifferenceTooLong and drop messages missing from loaded history"
+    category: bugfix
+  bugfix/keep-channel-queue-during-diff.patch:
+    status: pending
+    title: "keep queued channel updates while channel difference is in flight"
+    category: bugfix
+  feature/app-icon-splash.patch:
+    status: pending
+    title: "match splash screen to the selected app icon and monet theme"
+    category: feature
+  feature/profile-gift-button.patch:
+    status: pending
+    title: "show send gift in profile menu, toggle for header gift action"
+    category: feature
+  bugfix/expanded-dark-theme.patch:
+    status: pending
+    title: "opt out of android 16 expanded dark theme"
+    category: bugfix
+  bugfix/no-quick-ack-sent-state.patch:
+    status: pending
+    title: "don't mark messages as sent on transport quick ack"
+    category: bugfix
+  bugfix/sent-message-server-order.patch:
+    status: pending
+    title: "reorder media bubbles locally after they are sent to match server-side order"
+    category: bugfix
+  bugfix/settings-camera-button-clip.patch:
+    status: pending
+    title: "fix settings camera button clipping on fractional density"
+    category: bugfix
+  bugfix/settings-header-avatar.patch:
+    status: pending
+    title: "fix settings avatar resolution"
+    category: bugfix
+  feature/animated-avatars.patch:
+    status: pending
+    title: "add animated avatar controls to power saving"
+    category: feature
+  bugfix/suggest-photo-notification.patch:
+    status: pending
+    title: "fix empty notification for suggested profile photo"
+    category: bugfix
+  bugfix/rich-message-auto-entities.patch:
+    status: pending
+    title: "fix editing rich messages with hashtags and mentions"
+    category: bugfix
+  bugfix/slowmode-blocks-media-edit.patch:
+    status: pending
+    title: "allow adding or replacing message media while slow mode is active"
+    category: bugfix
+  bugfix/slowmode-edit-record-button.patch:
+    status: pending
+    title: "fix voice button staying invisible after editing a message during slow mode"
+    category: bugfix
+  bugfix/chat-hint-runnable-leak.patch:
+    status: pending
+    title: "fix chat hint timers leaking closed chats"
+    category: bugfix
+  bugfix/detached-cell-emoji-leak.patch:
+    status: pending
+    title: "fix detached message cells leaking chats through animated emoji"
+    category: bugfix
+  bugfix/article-sheet-observers-leak.patch:
+    status: pending
+    title: "fix instant view sheets never unregistering observers"
+    category: bugfix
+  bugfix/profile-channel-stale-post.patch:
+    status: pending
+    title: "fix personal channel post in profile stuck on an older cached message"
+    category: bugfix
+  bugfix/hidden-members-self.patch:
+    status: pending
+    title: "show own account in members list when members are hidden"
+    category: bugfix
+  bugfix/profile-member-tap-mismatch.patch:
+    status: pending
+    title: "fix member long-taps hitting wrong user while list refreshes"
+    category: bugfix
+  bugfix/tgnet-msg-id-checks.patch:
+    status: pending
+    title: "check incoming msg_ids like tdlib so requests don't hang after reconnect"
+    category: bugfix
+  misc/tgnet-msg-id-binary-search.patch:
+    status: pending
+    title: "look up processed msg_ids with binary search"
+    category: misc
+  bugfix/hashtag-search.patch:
+    status: pending
+    title: "fix hashtag search layout, preview shifting and reaction long-tap"
+    category: bugfix
+  bugfix/transcribe-icon-stuck.patch:
+    status: pending
+    title: "fix voice transcribe icon animation getting stuck midway"
+    category: bugfix
+  bugfix/file-load-resume-holes.patch:
+    status: pending
+    title: "fix interrupted downloads resuming with unfilled gaps"
+    category: bugfix
+  bugfix/caption-clip-reactions-appear.patch:
+    status: pending
+    title: "fix media caption hiding when reactions first appear"
+    category: bugfix
+  bugfix/scheduled-self-delete.patch:
+    status: pending
+    title: "fix newly scheduled messages disappearing until reload"
+    category: bugfix
+  bugfix/link-preview-above-audio-height.patch:
+    status: pending
+    title: "fix text overflowing bubble with audio link preview above text"
+    category: bugfix
+  bugfix/saved-music-play-order.patch:
+    status: pending
+    title: "play saved music top to bottom"
+    category: bugfix
+  bugfix/saved-music-dont-restart.patch:
+    status: pending
+    title: "dont restart saved music playlist when re-opening from profile"
+    category: bugfix
+  bugfix/audio-player-cover-source.patch:
+    status: pending
+    title: "show embedded audio cover in player playlist, matching the player"
+    category: bugfix
+  bugfix/frozen-overlay-search.patch:
+    status: pending
+    title: "fix frozen account bar overlapping message search"
+    category: bugfix
+  bugfix/rich-table-emoji-height.patch:
+    status: pending
+    title: "fix emoji-only table cells stretching row height to column width"
+    category: bugfix
+  misc/adaptive-action-bar-shadow.patch:
+    status: pending
+    title: "reduce action bar shadow"
+    category: misc
+  bugfix/search-all-chats-crash.patch:
+    status: pending
+    title: "fix crash on 'search in all chats' after empty filtered search"
+    category: bugfix
+  bugfix/private-reply-multiline.patch:
+    status: pending
+    title: "show full text of replies to inaccessible chats"
+    category: bugfix
+  bugfix/reaction-order.patch:
+    status: pending
+    title: "order tied reactions deterministically so they don't swap"
+    category: bugfix
+  feature/selection-process-text.patch:
+    status: pending
+    title: "actions from other apps in message text selection menu"
+    category: feature
+  bugfix/emoji-pager-fake-drag-crash.patch:
+    status: pending
+    title: "fix crash when emoji panel touch is cancelled during tab strip fake drag"
+    category: bugfix
+  bugfix/secret-media-viewer-hd-photo.patch:
+    status: pending
+    title: "fix disappearing hd photos showing thumbnail in secret chats"
+    category: bugfix
+  bugfix/sticker-bottom-padding.patch:
+    status: pending
+    title: "remove extra bottom padding under stickers"
+    category: bugfix
+  bugfix/signature-profiles-own-post.patch:
+    status: pending
+    title: "fix own channel post showing signature with author profiles enabled"
+    category: bugfix
+  bugfix/message-preview-open-anim.patch:
+    status: pending
+    title: "fix height animation when opening reply/forward options"
+    category: bugfix
+  bugfix/video-codec-support.patch:
+    status: pending
+    title: "Enable video editing when Android provides a decoder"
+    category: bugfix
+  misc/wallet-engine-source-build.patch:
+    status: pending
+    title: "build patched wallet-engine from source"
+    category: misc
+  bugfix/alert-dialog-vertical-buttons.patch:
+    status: pending
+    title: "fix alert dialog buttons overflowing instead of stacking vertically"
+    category: bugfix
+  feature/wallet-private-key.patch:
+    status: pending
+    title: "import wallets from a private key and replace it with 12 words"
+    category: feature
+  bugfix/preview-status-bar-color.patch:
+    status: pending
+    title: "fix status bar icon color when expanding or closing chat preview"
+    category: bugfix
+  feature/dialogs-title-folder-name.patch:
+    status: pending
+    title: "show active folder name in dialogs title"
+    category: feature
+  bugfix/time-format-system-locale.patch:
+    status: pending
+    title: "fix 12/24h time format following telegram language instead of system locale"
+    category: bugfix
+  bugfix/forum-topics-transition.patch:
+    status: pending
+    title: "fix dialog list jumping when opening and closing forum topics"
+    category: bugfix
+  bugfix/paint-density-scale.patch:
+    status: pending
+    title: "fix drawings on HD photos shrinking into a corner on low-end devices"
+    category: bugfix
+  bugfix/file-ref-stale-cache-stall.patch:
+    status: pending
+    title: "fix downloads stalling forever after a repeated file reference expiry"
+    category: bugfix
+  bugfix/inline-restriction-check.patch:
+    status: pending
+    title: "check the inline bot permission instead of the stickers one"
+    category: bugfix
+  feature/inline-send-without-via.patch:
+    status: pending
+    title: "send inline bot results as regular messages"
+    category: feature
+  feature/send-sticker-without-pack.patch:
+    status: pending
+    title: "send stickers without their sticker pack"
+    category: feature
+  feature/send-server-error-bulletin.patch:
+    status: pending
+    title: "show a bulletin when the server keeps failing to deliver a message"
+    category: feature
+  bugfix/video-auto-quality.patch:
+    status: pending
+    title: "fix auto video quality sticking to the lowest track"
+    category: bugfix
+  bugfix/video-auto-quality-label.patch:
+    status: pending
+    title: "show the playing quality next to auto in the video quality menu"
+    category: bugfix
+  bugfix/video-quality-menu-check-color.patch:
+    status: pending
+    title: "fix black checkmark in the video quality menu on light themes"
+    category: bugfix
+  bugfix/glass-lite-mode-blur.patch:
+    status: pending
+    title: "respect lite mode blur setting in glass panels"
+    category: bugfix
+  feature/dont-autoplay-widgets.patch:
+    status: pending
+    title: "add option to not autoplay widgets"
+    category: feature
+  feature/compact-mode-per-chat-type.patch:
+    status: pending
+    title: "add per chat type compact mode"
+    category: feature
+  bugfix/ipv6-proxy.patch:
+    status: pending
+    title: "fix connecting to ipv6 proxies"
+    category: bugfix
+  bugfix/profile-media-undock-rows-hidden.patch:
+    status: pending
+    title: "fix profile rows hidden while media undock"
+    category: bugfix
+  bugfix/widget-resize-at-chat-bottom.patch:
+    status: pending
+    title: "keep chat pinned to bottom when the last widget resizes"
+    category: bugfix
+  bugfix/stale-wallpaper-load.patch:
+    status: pending
+    title: "drop stale async wallpaper loads that overwrite a newer theme's wallpaper"
+    category: bugfix
+  feature/wallet_explorer_links.patch:
+    status: pending
+    title: "wallet: view address in explorer from profile card and My Money menu"
+    category: feature
+  bugfix/non-selected-account-media.patch:
+    status: pending
+    title: "load media and search through the owning account on a non-selected account"
+    category: bugfix
+  hooks/fragment-lifecycle.patch:
+    status: pending
+    title: "fragment resume/pause hooks"
+    category: hooks
+  feature/cross-account-chats.patch:
+    status: pending
+    title: "cross-account chats: show a chat from another account in the chat list"
+    category: feature
+  bugfix/bottom-bar-ripple-origin.patch:
+    status: pending
+    title: "fix chat bottom bar button ripple starting off-center instead of at the touch point"
+    category: bugfix
+  bugfix/share-alert-keyboard.patch:
+    status: pending
+    title: "share alert: fix emoji panel stuck after switching to keyboard, caption lagging behind keyboard, chat behind moving with keyboard"
+    category: bugfix
+  bugfix/ime-insets-animation-count.patch:
+    status: pending
+    title: "fix chat not following keyboard after a cancelled ime animation on android 17"
+    category: bugfix
+  feature/qr_scan_from_gallery.patch:
+    status: pending
+    title: "qr scanner: scan from gallery"
+    category: feature
+  bugfix/webm-stream-lost-wakeup.patch:
+    status: pending
+    title: "fix animated sticker stream hanging forever on missed wakeup or cancelled load"
+    category: bugfix
+  bugfix/xml-referenced-strings.patch:
+    status: pending
+    title: "keep stock strings referenced from resource xml (widget descriptions, account settings) in release builds"
+    category: bugfix
+  bugfix/dialogs-select-scroll.patch:
+    status: pending
+    title: "fix dialogs list not scrolling when dragging right after long-tap select"
+    category: bugfix
+  bugfix/lottie-aspect-fit.patch:
+    status: pending
+    title: "fit non-square lottie animations instead of stretching them"
+    category: bugfix
+  bugfix/dialogs-switch-account-after-search.patch:
+    status: pending
+    title: "show account switcher again after closing dialogs search"
+    category: bugfix
+  bugfix/album-caption-quotes.patch:
+    status: pending
+    title: "fix caption quotes in albums: width, clipping, touch, press animation"
+    category: bugfix
+  bugfix/widget-png-bounds.patch:
+    status: pending
+    title: "bound widget PNG decoding against hostile chunk lengths and deflate bombs"
+    category: bugfix
+  bugfix/zalgo-cap.patch:
+    status: pending
+    title: "cap combining marks at 2 per character like desktop"
+    category: bugfix
+  bugfix/paste-image-caption.patch:
+    status: pending
+    title: "keep input text as caption when pasting an image"
+    category: bugfix
+  bugfix/network-state-latch.patch:
+    status: pending
+    title: "re-check network on default network callback so accounts don't stay waiting for network"
+    category: bugfix
+  bugfix/search-unread-counter.patch:
+    status: pending
+    title: "fix unread counter alignment in search results"
+    category: bugfix
+  bugfix/rich-audio-layout.patch:
+    status: pending
+    title: "bugfix: rich message audio looks like a regular music message"
+    category: bugfix
+  bugfix/scrim-double-service.patch:
+    status: pending
+    title: "Fix service panels snapping back after the message menu closes"
+    category: bugfix
+  bugfix/forward-ripple-hotspot.patch:
+    status: pending
+    title: "Start forward header ripple from the touch point"
+    category: bugfix
+  bugfix/about-link-collapsed-ripple.patch:
+    status: pending
+    title: "Fix link highlight position in collapsed profile description"
+    category: bugfix
+  bugfix/unsent-message-date-cursor.patch:
+    status: pending
+    title: "fix unsent messages bunching and skipping history after jumping to a message"
+    category: bugfix
+  feature/suggest-folder-after-join.patch:
+    status: pending
+    title: "Suggest adding newly joined chats to folders"
+    category: feature
+  bugfix/photo-viewer-close-ripple.patch:
+    status: pending
+    title: "Fix photo viewer back arrow ripple stalling the close animation"
+    category: bugfix
+  feature/voice-dust-litemode.patch:
+    status: pending
+    title: "respect lite mode dust deletion effect in voice recorder"
+    category: feature
+  bugfix/preview-stale-insets.patch:
+    status: pending
+    title: "fix extra bottom space in chat preview on first open"
+    category: bugfix
+  bugfix/spoiler-emoji-reveal.patch:
+    status: pending
+    title: "fix custom emoji not showing when revealing a spoiler"
+    category: bugfix
+  bugfix/iv-emoji-loaded.patch:
+    status: pending
+    title: "fix emoji staying as placeholders in instant view"
+    category: bugfix
+  bugfix/folder-limit-config.patch:
+    status: pending
+    title: "use the configured folder limit instead of a hardcoded 10"
+    category: bugfix
+  debloat/hide-profile-balance.patch:
+    status: pending
+    title: "hide wallet balance chip in profile"
+    category: debloat
+  bugfix/compact-sticker-name-status.patch:
+    status: pending
+    title: "fix emoji status and topic chip position on stickers in compact mode"
+    category: bugfix
+  feature/bottom-tabs.patch:
+    status: pending
+    title: "bottom tabs tweaks: compact mode, custom tab order and set, hiding it completely"
+    category: feature
+  feature/md3-navbar.patch:
+    status: pending
+    title: "md3-styled bottom navigation bar"
+    category: feature
+  feature/folder-tabs-bottom.patch:
+    status: pending
+    title: "add option to move folder tabs to the bottom"
+    category: feature
+  feature/bottom-tabs-hide-on-scroll.patch:
+    status: pending
+    title: "add option to hide bottom tabs on scroll"
+    category: feature
+  bugfix/star-gift-upgrade-peer.patch:
+    status: pending
+    title: "fix prepaid gift upgrade failing with STARGIFT_PEER_INVALID"
+    category: bugfix
+  bugfix/tag-editor-compact-mode.patch:
+    status: pending
+    title: "fix member tag editor preview in compact mode"
+    category: bugfix
+  bugfix/call-background-rotation-gap.patch:
+    status: pending
+    title: "fix black corners showing while the call background rotates"
+    category: bugfix
+  bugfix/reconnect-on-foreground.patch:
+    status: pending
+    title: "fix long connecting state after returning to the app"
+    category: bugfix
+  bugfix/profile-photo-counter-overlap.patch:
+    status: pending
+    title: "fix photo counter overlapping the edit button in the expanded profile photo"
+    category: bugfix
+  bugfix/profile-shared-media-recycle-crash.patch:
+    status: pending
+    title: "fix crash when the shared media row is removed and re-added before the profile list lays out"
+    category: bugfix
+  misc/debug-dialogs-list.patch:
+    status: pending
+    title: "debug logs for dialogs list contents on folder tab switches"
+    category: misc
+  bugfix/emoji-comment-button-over-reply.patch:
+    status: pending
+    title: "fix comment button overlapping the reply panel on emoji-only channel posts"
+    category: bugfix
+  feature/save-uncached-media.patch:
+    status: pending
+    title: "Save not yet downloaded media to Gallery and Downloads"
+    category: feature
+  feature/news-standalone.patch:
+    status: pending
+    title: "feat: news as a standalone page from the drawer"
+    category: feature
+  bugfix/news-feed-offthread-messages.patch:
+    status: pending
+    title: "fix: build news feed messages off the main thread"
+    category: bugfix
+  bugfix/news-post-text-redraw.patch:
+    status: pending
+    title: "fix: animated emoji redrawing whole news posts every frame"
+    category: bugfix
+  debloat/disable-telemetry.patch:
+    status: pending
+    title: "disable telemetry: read metrics and feed events"
+    category: debloat
+  feature/news-hide-tabs-on-scroll.patch:
+    status: pending
+    title: "feat: hide bottom tabs on news feed scroll"
+    category: feature
+  feature/news-post-footer.patch:
+    status: pending
+    title: "feat: reactions and comments under expanded news posts"
+    category: feature
+  bugfix/news-text-action-ripple.patch:
+    status: pending
+    title: "fix: tapping links or spoilers in news posts lights up the whole row"
+    category: bugfix
+  bugfix/vector-long-response.patch:
+    status: pending
+    title: "fix: vector<long> rpc responses parsed as ints"
+    category: bugfix
+  feature/tablet-mode.patch:
+    status: pending
+    title: "feat: tablet mode override"
+    category: feature
+  bugfix/forum-mark-as-read.patch:
+    status: pending
+    title: "fix missing mark as read for forums with unread topics"
+    category: bugfix
+  bugfix/gift-sheet-swipe-dismiss.patch:
+    status: pending
+    title: "fix gift sheet closing mid-swipe on sideways drift"
+    category: bugfix
+  bugfix/photo-paint-quality.patch:
+    status: pending
+    title: "fix blurry drawings and text on photos sent in HD"
+    category: bugfix
+  bugfix/emoji-suggestion-icons.patch:
+    status: pending
+    title: "fix missing emoji icons in : suggestions"
+    category: bugfix
+  bugfix/about-ripple-origin.patch:
+    status: pending
+    title: "fix profile bio ripple starting from the middle instead of the touch point"
+    category: bugfix
+  bugfix/scheduled-overwrites-history.patch:
+    status: pending
+    title: "fix scheduled messages and quick replies overwriting cached history"
+    category: bugfix
+  bugfix/story-search-pager-crash.patch:
+    status: pending
+    title: "fix: story viewer crash when more search results load"
+    category: bugfix
+  bugfix/cross-chat-reply-draft-loss.patch:
+    status: pending
+    title: "fix: reply in another chat erasing the target chat's draft"
+    category: bugfix
+  bugfix/video-play-icon-streaming-off.patch:
+    status: pending
+    title: "fix: play icon on videos that only download when streaming is disabled"
+    category: bugfix
+  bugfix/forwarded-music-reactions-offset.patch:
+    status: pending
+    title: "fix: reactions sticking out of the bubble on own forwarded music with a caption"
+    category: bugfix
+  debloat/profile-music-autoplay.patch:
+    status: pending
+    title: "Dont auto-play music when opening the profile music player"
+    category: debloat
+  bugfix/profile-music-sheet-layout.patch:
+    status: pending
+    title: "music sheet bugfixes"
+    category: bugfix
+  bugfix/live-captions-codec-crash.patch:
+    status: pending
+    title: "fix: native crash in live captions when quickly swiping through videos"
+    category: bugfix
+  bugfix/lost-notification-alerts.patch:
+    status: pending
+    title: "fix: messages arriving without a heads-up after a reaction or when another chat is read"
+    category: bugfix
+  bugfix/sent-message-read-race.patch:
+    status: pending
+    title: "fix: sent message staying unread when it was read before the send was confirmed"
+    category: bugfix
+  bugfix/restored-chat-animations.patch:
+    status: pending
+    title: "fix: no message animations in a chat restored after activity recreation"
+    category: bugfix
+  bugfix/search-bulletin-keyboard.patch:
+    status: pending
+    title: "fix: bulletins on the chats screen showing behind the keyboard"
+    category: bugfix
+  bugfix/search-selection-keyboard.patch:
+    status: pending
+    title: "fix: keyboard closing when selecting chats in search results"
+    category: bugfix
+  bugfix/alert-dialog-dim-flash.patch:
+    status: pending
+    title: "fix: alert dialog backdrop flashing darker while opening and closing on Android 17"
+    category: bugfix
+  feature/classic-channel-bottom-bar.patch:
+    status: pending
+    title: "feat: classic channel bottom bar"
+    category: feature
+  bugfix/round-video-overscroll.patch:
+    status: pending
+    title: "fix: playing round video not following the overscroll stretch"
+    category: bugfix
+  bugfix/round-video-black.patch:
+    status: pending
+    title: "fix: round video playing as a black circle after the floating player closes"
+    category: bugfix
+  bugfix/converted-video-upload.patch:
+    status: pending
+    title: "fix converted videos failing to upload when they come out larger than estimated"
+    category: bugfix
+  bugfix/video-size-estimate.patch:
+    status: pending
+    title: "include audio in the estimated size of converted videos"
+    category: bugfix
+  bugfix/archived-secret-chats-in-folders.patch:
+    status: pending
+    title: "hide archived secret chats from folders that exclude archived chats"
+    category: bugfix
+  bugfix/attach-hd-chip-deselect.patch:
+    status: pending
+    title: "fix: HD chip staying on photos after deselecting them in the attach menu"
+    category: bugfix
+  bugfix/shared-media-leaks.patch:
+    status: pending
+    title: "destroy SharedMediaLayout and owned SharedMediaPreloader instances on fragment destroy"
+    category: bugfix
+  bugfix/activity-and-sheet-leaks.patch:
+    status: pending
+    title: "clear static LaunchActivity alerts ref, destroy PhotoViewer captions, and destroy showAsSheet child fragments"
+    category: bugfix
+  bugfix/ui-emoji-and-spoiler-leaks.patch:
+    status: pending
+    title: "fix detached emoji, avatar span, and paused SpoilerEffect2 thread leaks"
+    category: bugfix
+  bugfix/storage-cursor-leaks.patch:
+    status: pending
+    title: "fix SQLite statement, cursor, NativeByteBuffer, and RandomAccessFile leaks"
+    category: bugfix
+  bugfix/file-loader-leaks.patch:
+    status: pending
+    title: "fix parentObjectReferences, DownloadController observer, file stream, and upload buffer leaks"
+    category: bugfix
+  bugfix/image-loader-fd-and-progress-leak.patch:
+    status: pending
+    title: "close RandomAccessFile in fillPhotoSizeWithBytes and clear HttpFileTask fileProgresses"
+    category: bugfix
+  bugfix/dictation-and-pkpass-leaks.patch:
+    status: pending
+    title: "fix DictationController listener, DictationModels/PkPassParser stream, and LiveCaptions speaker leaks"
+    category: bugfix
+  bugfix/mediacodec-video-leaks.patch:
+    status: pending
+    title: "release MediaCodec, AudioRecoder, MediaMuxer, OutputSurface SurfaceTexture, and CameraView write queue"
+    category: bugfix
+  bugfix/animated-file-drawable-leak.patch:
+    status: pending
+    title: "release AnimatedFileDrawable decoder, buffers, and queue when recycled mid-decode"
+    category: bugfix
+  bugfix/story-leaks.patch:
+    status: pending
+    title: "fix StoryWaveEffectView GL/SurfaceTexture/window and StoryCaptions stream/codec leaks"
+    category: bugfix
+  bugfix/tgnet-native-leaks.patch:
+    status: pending
+    title: "fix tgnet native buffer and handshake leaks"
+    category: bugfix
+  bugfix/jni-native-leaks.patch:
+    status: pending
+    title: "fix native JNI resource, bitmap lock, and local ref leaks"
+    category: bugfix
+  bugfix/webm-encoder-leaks.patch:
+    status: pending
+    title: "fix WebmEncoder native FFmpeg and FrameDrawer resource leaks"
+    category: bugfix

@@ -111,7 +111,9 @@ public class HeaderSettingsCell extends LinearLayout implements CustomPreference
         if (info != null) {
             sb.append(" (").append(PackageInfoCompat.getLongVersionCode(info)).append(")");
         }
+        sb.append("\n").append(LocaleController.getString(R.string.ExinuBasedOn));
         subtitleTextView.setText(sb);
+        subtitleTextView.setOnClickListener(v -> org.telegram.messenger.browser.Browser.openUrl(v.getContext(), "https://github.com/exteraSquad/exteraGram"));
         subtitleTextView.setGravity(Gravity.CENTER);
         subtitleTextView.setLines(0);
         subtitleTextView.setMaxLines(0);

@@ -35,6 +35,11 @@ API_KEYS*
 
 # Debug / share artifacts
 **.patch
+# The read-only Inugram reference snapshot keeps its patch files tracked.
+!third_party/inugram/patches/
+!third_party/inugram/patches/**
+!third_party/inugram/patches-native/
+!third_party/inugram/patches-native/**
 **.sqlite
 *.db
 *-shm

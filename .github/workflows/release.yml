@@ -1,0 +1,145 @@
+name: Release APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to create or update (for example v0.1.0)'
+        required: true
+        type: string
+      variant:
+        description: 'Gradle variant to build'
+        type: choice
+        default: liteAfatRelease
+        options:
+          - liteAfatRelease
+          - liteArm64Release
+          - fullAfatRelease
+          - fullArm64Release
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release ${{ inputs.variant || 'liteAfatRelease' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /usr/local/lib/android/sdk/ndk \
+            /usr/local/lib/android/sdk/system-images \
+            /usr/local/lib/android/sdk/emulator \
+            /usr/local/lib/android/sdk/sources
+          df -h /
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-37 build-tools;36.0.0 platform-tools ndk;29.0.14206865 cmake;4.0.0'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Require Telegram API credentials
+        env:
+          TELEGRAM_APP_ID: ${{ secrets.TELEGRAM_APP_ID }}
+          TELEGRAM_APP_HASH: ${{ secrets.TELEGRAM_APP_HASH }}
+        run: |
+          if [[ -z "${TELEGRAM_APP_ID:-}" || -z "${TELEGRAM_APP_HASH:-}" ]]; then
+            echo "::error::Set TELEGRAM_APP_ID and TELEGRAM_APP_HASH repository secrets before creating releases."
+            exit 1
+          fi
+
+      - name: Prepare API keys and signing keystore
+        env:
+          TELEGRAM_APP_ID: ${{ secrets.TELEGRAM_APP_ID }}
+          TELEGRAM_APP_HASH: ${{ secrets.TELEGRAM_APP_HASH }}
+          MAPS_V2_API: ${{ secrets.MAPS_V2_API }}
+          EXINUGRAM_KEYSTORE_BASE64: ${{ secrets.EXINUGRAM_KEYSTORE_BASE64 }}
+          EXINUGRAM_KEYSTORE_PASSWORD: ${{ secrets.EXINUGRAM_KEYSTORE_PASSWORD }}
+          EXINUGRAM_KEY_ALIAS: ${{ secrets.EXINUGRAM_KEY_ALIAS }}
+          EXINUGRAM_KEY_PASSWORD: ${{ secrets.EXINUGRAM_KEY_PASSWORD }}
+        run: bash scripts/ci_prepare_build.sh
+
+      - name: Select Gradle task
+        env:
+          REQUESTED_VARIANT: ${{ inputs.variant || 'liteAfatRelease' }}
+        run: |
+          set -euo pipefail
+          case "$REQUESTED_VARIANT" in
+            liteAfatRelease)  task="assembleLiteAfatRelease" ;;
+            liteArm64Release) task="assembleLiteArm64Release" ;;
+            fullAfatRelease)  task="assembleFullAfatRelease" ;;
+            fullArm64Release) task="assembleFullArm64Release" ;;
+            *)
+              echo "::error::Unsupported variant: $REQUESTED_VARIANT"
+              exit 1
+              ;;
+          esac
+          echo "VARIANT_NAME=$REQUESTED_VARIANT" >> "$GITHUB_ENV"
+          echo "GRADLE_TASK=:TMessagesProj:$task" >> "$GITHUB_ENV"
+
+      - name: Build release APK
+        run: ./gradlew "$GRADLE_TASK" --stacktrace --console=plain
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+          VARIANT_NAME: ${{ env.VARIANT_NAME }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob globstar
+          apks=(TMessagesProj/build/outputs/apk/**/*.apk)
+          if [[ ${#apks[@]} -eq 0 ]]; then
+            echo "::error::No APK was produced"
+            exit 1
+          fi
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "ExInuGram $TAG" --generate-notes
+          fi
+          for apk in "${apks[@]}"; do
+            base="$(basename "$apk")"
+            if [[ "$base" != ExInuGram-* ]]; then
+              base="ExInuGram-${VARIANT_NAME}-${base}"
+            fi
+            gh release upload "$TAG" "$apk#${base}" --clobber
+          done
+
+      - name: Upload workflow artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ExInuGram-release-${{ inputs.variant || 'liteAfatRelease' }}-${{ github.run_number }}
+          path: TMessagesProj/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 30

@@ -16374,6 +16374,7 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         getUserConfig().clearConfig();
         SharedPrefsHelper.cleanupAccount(currentAccount);
+        com.exteragram.messenger.exinu.security.PasscodeHelper.removeForAccount(currentAccount);
 
         boolean shouldHandle = true;
         ArrayList<NotificationCenter.NotificationCenterDelegate> observers = getNotificationCenter().getObservers(NotificationCenter.appDidLogout);
@@ -16389,10 +16390,13 @@ public class MessagesController extends BaseController implements NotificationCe
             if (UserConfig.selectedAccount == currentAccount) {
                 int account = -1;
                 for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-                    if (UserConfig.getInstance(a).isClientActivated()) {
+                    if (UserConfig.getInstance(a).isClientActivated() && !com.exteragram.messenger.exinu.security.PasscodeHelper.isAccountHiddenByPasscode(a)) {
                         account = a;
                         break;
                     }
+                }
+                if (account == -1) {
+                    com.exteragram.messenger.exinu.security.PasscodeHelper.lockIfHiddenAccountsLeft();
                 }
                 if (account != -1) {
                     UserConfig.selectedAccount = account;

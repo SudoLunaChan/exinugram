@@ -20,6 +20,8 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.LinearLayout
 import com.exteragram.messenger.*
+import com.exteragram.messenger.exinu.preferences.PasscodeSettingsActivity
+import com.exteragram.messenger.exinu.security.PasscodeHelper
 import com.exteragram.messenger.translator.TranslationProviders
 import com.exteragram.messenger.translator.TranslatorUtils
 import com.exteragram.messenger.utils.addIf
@@ -67,7 +69,8 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         HIDE_ARCHIVE_FOLDER,
         ARCHIVE_ON_PULL,
         DISABLE_UNARCHIVE_SWIPE,
-        DISABLE_NOTIFICATION_DELAY;
+        DISABLE_NOTIFICATION_DELAY,
+        PASSCODE_SETTINGS;
 
         val id: Int = ordinal + 1
     }
@@ -143,6 +146,11 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         items.addIf(!hideArchiveFolder, uCheck(GeneralItem.ARCHIVE_ON_PULL, getString(R.string.ArchiveOnPull), archiveOnPull, linkAlias = "archiveOnPull"))
         items.add(uCheck(GeneralItem.DISABLE_UNARCHIVE_SWIPE, getString(R.string.DisableUnarchiveSwipe), disableUnarchiveSwipe, linkAlias = "disableUnarchiveSwipe"))
         items.add(UItem.asShadow(getString(R.string.DisableUnarchiveSwipeInfo)))
+
+        if (!PasscodeHelper.isSettingsHidden()) {
+            items.add(UItem.asHeader(getString(R.string.ExinuPasscodeSection)))
+            items.add(uButton(GeneralItem.PASSCODE_SETTINGS, getString(R.string.ExinuPasscode), R.drawable.msg_permissions, linkAlias = "exinuPasscodes"))
+        }
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
@@ -195,6 +203,7 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
             }
             GeneralItem.ARCHIVE_ON_PULL -> toggleBooleanSettingAndRefresh(item) { archiveOnPull = it }
             GeneralItem.DISABLE_UNARCHIVE_SWIPE -> toggleBooleanSettingAndRefresh(item) { disableUnarchiveSwipe = it }
+            GeneralItem.PASSCODE_SETTINGS -> presentFragment(PasscodeSettingsActivity())
             else -> {}
         }
     }

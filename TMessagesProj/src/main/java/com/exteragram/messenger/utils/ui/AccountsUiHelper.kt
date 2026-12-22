@@ -26,6 +26,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.exteragram.messenger.exinu.security.PasscodeHelper
 import com.exteragram.messenger.getAvatarCorners
 import com.exteragram.messenger.utils.ui.tabs.MainTabsUiHelper
 import org.telegram.messenger.AndroidUtilities.dp
@@ -62,7 +63,11 @@ object AccountsUiHelper {
     @JvmOverloads
     fun activated(filter: IntPredicate? = null): List<Int> =
         (0 until UserConfig.MAX_ACCOUNT_COUNT)
-            .filter { UserConfig.getInstance(it).isClientActivated && filter?.test(it) != false }
+            .filter {
+                UserConfig.getInstance(it).isClientActivated &&
+                    !PasscodeHelper.isAccountHidden(it) &&
+                    filter?.test(it) != false
+            }
             .sortedBy { UserConfig.getInstance(it).loginTime }
 
     @JvmStatic
