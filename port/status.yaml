@@ -615,9 +615,12 @@ patches:
     title: "hopefully fix phantom non-joined chats (from channels/comments) appearing in the dialogs list"
     category: bugfix
   hooks/notifications-controller.patch:
-    status: pending
+    status: partial
     title: "hooks inside NotificationsController"
     category: hooks
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java"
+    notes: "Notification suppression hooks for hidden chats, hidden own stories and Paranoia notification silencing are ported; Inugram plugin/SDK notification icon hooks do not apply because ExInuGram keeps exteraGram's plugin engine."
   feature/passcode.patch:
     status: partial
     title: "passcode-related features (per-account pin, panic pin, hidden accounts)"
@@ -637,11 +640,31 @@ patches:
       - "TMessagesProj/src/main/java/org/telegram/ui/Components/AlertsCreator.java"
       - "TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java"
       - "TMessagesProj/src/main/java/org/telegram/ui/UserInfoActivity.java"
-    notes: "Per-account passcode setup/check, panic code logout, hidden-account filtering, logout/lock cleanup, login cleanup, deep-link settings and ExInuGram UI are implemented. Remaining: extend isAccountHidden with Inugram paranoia hidesOtherAccounts once paranoia is ported; verify direct account switch paths beyond AccountsUiHelper."
+    notes: "Per-account passcode setup/check, panic code logout, hidden-account filtering (including Paranoia hidesOtherAccounts via PasscodeHelper.isAccountHidden), logout/lock cleanup, login cleanup, deep-link settings and ExInuGram UI are implemented. Remaining: verify direct account switch paths beyond AccountsUiHelper and stock passcode flows unique to newer exteraGram builds."
   feature/paranoia.patch:
-    status: pending
+    status: partial
     title: "paranoia mode (hide chats, accounts, disguise as stock app)"
     category: feature
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/security/ParanoiaHelper.kt"
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/preferences/ParanoiaActivity.kt"
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/preferences/PasscodeSettingsActivity.kt"
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/security/PasscodeHelper.kt"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/AppGlobalConfig.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Adapters/SearchAdapterHelper.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/PrivacyControlActivity.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Stars/StarsController.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Stories/StoriesController.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/GroupCreateActivity.java"
+    notes: "Core Paranoia mode ported: hidden chats (and secret chats) removed from dialog lists, search, share/forward picks, archived folder, blocked peers, contacts, top peers, privacy exceptions, notifications and badges; exit code hashed in private prefs and triggerable from chat search or settings; extra toggles for other accounts, folders, own stories, Stars/Gram balances and hiding ExInuGram settings; notification suppression. Remaining: disguise launcher icon/stock session label, CallLog/SharedMedia/Session hooks, bot revenue filtering and some stock-view edge cases."
   bugfix/expand-emoji-tabs.patch:
     status: pending
     title: "expand emoji tabs when there's enough space to fit without scrolling"
@@ -807,9 +830,16 @@ patches:
     title: "fix deeplinking to a non-primary album member sometimes mis-anchoring"
     category: bugfix
   feature/biometric-confirmation.patch:
-    status: pending
+    status: adapted
     title: "client-side biometric confirmation in various places"
     category: feature
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuConfig.kt"
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/security/BiometricHelper.kt"
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/preferences/PasscodeSettingsActivity.kt"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/AlertsCreator.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/LogoutActivity.java"
+    notes: "Central gating in AlertsCreator covers chat/clear/delete/block confirmation callbacks; logout gating is added in LogoutActivity. Settings toggles for delete confirmation, logout confirmation and device PIN/password fallback live in ExInuGram passcode settings."
   feature/painter-text.patch:
     status: pending
     title: "outlined text style for painter + toggle word-wrap for text layers"
@@ -1271,9 +1301,15 @@ patches:
     title: "Material 3 style sliders"
     category: feature
   feature/explicit-biometric-confirmation.patch:
-    status: pending
+    status: adapted
     title: "Allow configuring explicit biometric confirmation"
     category: feature
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuConfig.kt"
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/preferences/PasscodeSettingsActivity.kt"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/bots/BotBiometry.java"
+    notes: "Explicit biometric confirmation is configurable in ExInuGram passcode settings and applied to PasscodeView, BotBiometry and BiometricHelper prompts."
   feature/cross-account-forward.patch:
     status: pending
     title: "cross-account forwards: forward messages to another account's chat via the accounts' private chat"

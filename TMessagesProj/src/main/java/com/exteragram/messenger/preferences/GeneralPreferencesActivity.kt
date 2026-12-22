@@ -21,6 +21,7 @@ import android.view.View
 import android.widget.LinearLayout
 import com.exteragram.messenger.*
 import com.exteragram.messenger.exinu.preferences.PasscodeSettingsActivity
+import com.exteragram.messenger.exinu.security.ParanoiaHelper
 import com.exteragram.messenger.exinu.security.PasscodeHelper
 import com.exteragram.messenger.translator.TranslationProviders
 import com.exteragram.messenger.translator.TranslatorUtils
@@ -147,7 +148,7 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         items.add(uCheck(GeneralItem.DISABLE_UNARCHIVE_SWIPE, getString(R.string.DisableUnarchiveSwipe), disableUnarchiveSwipe, linkAlias = "disableUnarchiveSwipe"))
         items.add(UItem.asShadow(getString(R.string.DisableUnarchiveSwipeInfo)))
 
-        if (!PasscodeHelper.isSettingsHidden()) {
+        if (!PasscodeHelper.isSettingsHidden() && !ParanoiaHelper.shouldHideSettings()) {
             items.add(UItem.asHeader(getString(R.string.ExinuPasscodeSection)))
             items.add(uButton(GeneralItem.PASSCODE_SETTINGS, getString(R.string.ExinuPasscode), R.drawable.msg_permissions, linkAlias = "exinuPasscodes"))
         }

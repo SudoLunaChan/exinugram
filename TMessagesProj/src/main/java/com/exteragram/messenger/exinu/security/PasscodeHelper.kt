@@ -101,7 +101,9 @@ object PasscodeHelper {
         hasPasscodeForAccount(account) && prefs.getBoolean("hide$account", false)
 
     @JvmStatic
-    fun isAccountHidden(account: Int): Boolean = isAccountHiddenByPasscode(account)
+    fun isAccountHidden(account: Int): Boolean =
+        isAccountHiddenByPasscode(account) ||
+            (ParanoiaHelper.hidesOtherAccounts() && account != UserConfig.selectedAccount)
 
     /**
      * Called when the last visible account logs out. Hidden accounts must stay reachable only

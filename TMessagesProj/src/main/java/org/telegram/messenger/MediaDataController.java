@@ -5443,6 +5443,10 @@ public class MediaDataController extends BaseController {
                         inlineBots = inlineBotsNew;
                         guestBots = guestsBotsNew;
                         webapps = webappsNew;
+                        com.exteragram.messenger.exinu.security.ParanoiaHelper.filterTopPeers(currentAccount, hints);
+                        com.exteragram.messenger.exinu.security.ParanoiaHelper.filterTopPeers(currentAccount, inlineBots);
+                        com.exteragram.messenger.exinu.security.ParanoiaHelper.filterTopPeers(currentAccount, guestBots);
+                        com.exteragram.messenger.exinu.security.ParanoiaHelper.filterTopPeers(currentAccount, webapps);
                         buildShortcuts();
                         getNotificationCenter().postNotificationName(NotificationCenter.reloadHints);
                         getNotificationCenter().postNotificationName(NotificationCenter.reloadInlineHints);
@@ -5502,6 +5506,10 @@ public class MediaDataController extends BaseController {
                         }
                     }
                     getUserConfig().saveConfig(false);
+                    com.exteragram.messenger.exinu.security.ParanoiaHelper.filterTopPeers(currentAccount, hints);
+                    com.exteragram.messenger.exinu.security.ParanoiaHelper.filterTopPeers(currentAccount, inlineBots);
+                    com.exteragram.messenger.exinu.security.ParanoiaHelper.filterTopPeers(currentAccount, guestBots);
+                    com.exteragram.messenger.exinu.security.ParanoiaHelper.filterTopPeers(currentAccount, webapps);
                     buildShortcuts();
                     getNotificationCenter().postNotificationName(NotificationCenter.reloadHints);
                     getNotificationCenter().postNotificationName(NotificationCenter.reloadInlineHints);
@@ -5528,6 +5536,7 @@ public class MediaDataController extends BaseController {
                                 }
                                 for (int b = 0; b < category.peers.size(); b++) {
                                     TLRPC.TL_topPeer peer = category.peers.get(b);
+                                    if (com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, MessageObject.getPeerId(peer.peer))) continue;
                                     state.requery();
                                     state.bindLong(1, MessageObject.getPeerId(peer.peer));
                                     state.bindInteger(2, type);

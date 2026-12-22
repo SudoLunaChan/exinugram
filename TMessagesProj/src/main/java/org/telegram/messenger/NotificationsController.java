@@ -1100,6 +1100,13 @@ public class NotificationsController extends BaseController implements Notificat
         if (messageObjects != null) {
             for (int i = 0; i < messageObjects.size(); ++i) {
                 final MessageObject messageObject = messageObjects.get(i);
+                if (messageObject != null && (com.exteragram.messenger.exinu.security.ParanoiaHelper.shouldSuppressNotifications()
+                        || com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, messageObject.getDialogId())
+                        || (messageObject.isStoryPush && com.exteragram.messenger.exinu.security.ParanoiaHelper.hidesStoriesOf(currentAccount, messageObject.getDialogId())))) {
+                    messageObjects.remove(i);
+                    i--;
+                    continue;
+                }
                 if (messageObject != null && messageObject.messageOwner != null&& !messageObject.isOutOwner() && messageObject.messageOwner.action instanceof TLRPC.TL_messageActionConferenceCall) {
                     final TLRPC.TL_messageActionConferenceCall action = (TLRPC.TL_messageActionConferenceCall) messageObject.messageOwner.action;
                     if (!action.active && !action.missed && (getConnectionsManager().getCurrentTime() - messageObject.messageOwner.date) < getMessagesController().callRingTimeout / 1000L) {
@@ -1144,6 +1151,11 @@ public class NotificationsController extends BaseController implements Notificat
 
             for (int a = 0; a < messageObjects.size(); a++) {
                 MessageObject messageObject = messageObjects.get(a);
+                if (com.exteragram.messenger.exinu.security.ParanoiaHelper.shouldSuppressNotifications()
+                        || com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, messageObject.getDialogId())
+                        || (messageObject.isStoryPush && com.exteragram.messenger.exinu.security.ParanoiaHelper.hidesStoriesOf(currentAccount, messageObject.getDialogId()))) {
+                    continue;
+                }
                 if (messageObject.messageOwner != null && (messageObject.isImportedForward() ||
                         messageObject.messageOwner.action instanceof TLRPC.TL_messageActionSetMessagesTTL ||
                         messageObject.messageOwner.silent && (messageObject.messageOwner.action instanceof TLRPC.TL_messageActionContactSignUp || messageObject.messageOwner.action instanceof TLRPC.TL_messageActionUserJoined)) ||
@@ -1464,6 +1476,7 @@ public class NotificationsController extends BaseController implements Notificat
             SharedPreferences preferences = getAccountInstance().getNotificationsSettings();
             for (int b = 0; b < dialogsToUpdate.size(); b++) {
                 long dialogId = dialogsToUpdate.keyAt(b);
+                if (com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, dialogId)) continue;
                 Integer currentCount = pushDialogs.get(dialogId);
                 int newCount = dialogsToUpdate.get(dialogId);
                 boolean forum = false;
@@ -1853,6 +1866,7 @@ public class NotificationsController extends BaseController implements Notificat
                         final ArrayList<TLRPC.Dialog> dialogs = new ArrayList<>(MessagesController.getInstance(a).allDialogs);
                         for (int i = 0, N = dialogs.size(); i < N; i++) {
                             TLRPC.Dialog dialog = dialogs.get(i);
+                            if (dialog != null && com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(a, dialog.id)) continue;
                             if (dialog != null && DialogObject.isChatDialog(dialog.id)) {
                                 TLRPC.Chat chat = getMessagesController().getChat(-dialog.id);
                                 if (ChatObject.isNotInChat(chat) || ChatObject.isCommunity(chat)) {
@@ -1874,6 +1888,7 @@ public class NotificationsController extends BaseController implements Notificat
                     try {
                         for (int i = 0, N = MessagesController.getInstance(a).allDialogs.size(); i < N; i++) {
                             TLRPC.Dialog dialog = MessagesController.getInstance(a).allDialogs.get(i);
+                            if (com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(a, dialog.id)) continue;
                             if (DialogObject.isChatDialog(dialog.id)) {
                                 TLRPC.Chat chat = getMessagesController().getChat(-dialog.id);
                                 if (ChatObject.isNotInChat(chat) || ChatObject.isCommunity(chat)) {
@@ -4452,7 +4467,28 @@ public class NotificationsController extends BaseController implements Notificat
     }
 
     private void showOrUpdateNotification(boolean notifyAboutLast) {
-        if (!getUserConfig().isClientActivated() || pushMessages.isEmpty() && storyPushMessages.isEmpty() || !AccountNotifications.shouldShow(currentAccount)) {
+        if (!getUserConfig().isClientActivated() || pushMessages.isEmpty() && storyPushMessages.isEmpty()
+                || !AccountNotifications.shouldShow(currentAccount)
+                || com.exteragram.messenger.exinu.security.ParanoiaHelper.shouldSuppressNotifications()) {
+            dismissNotification();
+            return;
+        }
+        for (int i = pushMessages.size() - 1; i >= 0; i--) {
+            MessageObject message = pushMessages.get(i);
+            if (com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, message.getDialogId())
+                    || (message.isStoryPush && com.exteragram.messenger.exinu.security.ParanoiaHelper.hidesStoriesOf(currentAccount, message.getDialogId()))) {
+                pushMessages.remove(i);
+            }
+        }
+        for (int i = storyPushMessages.size() - 1; i >= 0; i--) {
+            StoryNotification n = storyPushMessages.get(i);
+            if (com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, n.dialogId)
+                    || com.exteragram.messenger.exinu.security.ParanoiaHelper.hidesStoriesOf(currentAccount, n.dialogId)) {
+                storyPushMessages.remove(i);
+                storyPushMessagesDict.remove(n.dialogId);
+            }
+        }
+        if (pushMessages.isEmpty() && storyPushMessages.isEmpty()) {
             dismissNotification();
             return;
         }

@@ -250,7 +250,7 @@ public class StoriesController {
     }
 
     public boolean hasStories(long dialogId) {
-        if (dialogId == 0 || ExteraConfig.getHideStories()) {
+        if (dialogId == 0 || ExteraConfig.getHideStories() || com.exteragram.messenger.exinu.security.ParanoiaHelper.hidesStoriesOf(currentAccount, dialogId)) {
             return false;
         }
         if (hasUploadingStories(dialogId)) {
@@ -267,6 +267,9 @@ public class StoriesController {
     }
 
     public TL_stories.PeerStories getStoriesFromFullPeer(long dialogId) {
+        if (com.exteragram.messenger.exinu.security.ParanoiaHelper.hidesStoriesOf(currentAccount, dialogId)) {
+            return null;
+        }
         if (dialogId > 0) {
             TLRPC.UserFull userFull = MessagesController.getInstance(currentAccount).getUserFull(dialogId);
             if (userFull != null && userFull.stories != null && !userFull.stories.checkedExpired) {
@@ -742,6 +745,9 @@ public class StoriesController {
     }
 
     public TL_stories.PeerStories getStories(long peerId) {
+        if (com.exteragram.messenger.exinu.security.ParanoiaHelper.hidesStoriesOf(currentAccount, peerId)) {
+            return null;
+        }
         return allStoriesMap.get(peerId);
     }
 
@@ -1133,6 +1139,9 @@ public class StoriesController {
     }
 
     public boolean hasSelfStories() {
+        if (com.exteragram.messenger.exinu.security.ParanoiaHelper.shouldHideMyStories()) {
+            return false;
+        }
         long clientUserId = UserConfig.getInstance(currentAccount).clientUserId;
         TL_stories.PeerStories storyItem = allStoriesMap.get(clientUserId);
         if (storyItem != null && !storyItem.stories.isEmpty()) {
@@ -1145,6 +1154,9 @@ public class StoriesController {
     }
 
     public int getSelfStoriesCount() {
+        if (com.exteragram.messenger.exinu.security.ParanoiaHelper.shouldHideMyStories()) {
+            return 0;
+        }
         int count = 0;
         TL_stories.PeerStories storyItem = allStoriesMap.get(UserConfig.getInstance(currentAccount).clientUserId);
         if (storyItem != null) {
@@ -1399,6 +1411,9 @@ public class StoriesController {
     }
 
     public boolean hasUnreadStories(long dialogId) {
+        if (com.exteragram.messenger.exinu.security.ParanoiaHelper.hidesStoriesOf(currentAccount, dialogId)) {
+            return false;
+        }
         TL_stories.PeerStories userStories = allStoriesMap.get(dialogId);
         if (userStories == null) {
             userStories = getStoriesFromFullPeer(dialogId);

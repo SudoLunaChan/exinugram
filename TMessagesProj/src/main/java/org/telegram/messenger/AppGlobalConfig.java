@@ -112,7 +112,12 @@ public class AppGlobalConfig {
 
     public final ConfigStringSet botAllowedSuffixes = ofStringSet("bot_allowed_suffixes", Collections.singleton("bot"));
 
-    public final ConfigBoolean walletAvailable = ofBoolean("wallet_available", BuildVars.DEBUG_VERSION);
+    public final ConfigBoolean walletAvailable = new ConfigBoolean("wallet_available", BuildVars.DEBUG_VERSION) {
+        @Override
+        public boolean get() {
+            return super.get() && !com.exteragram.messenger.exinu.security.ParanoiaHelper.shouldHideWallet();
+        }
+    };
     public final ConfigBoolean walletPaidMessageRecipientMessageAmountCheck = ofBoolean("wallet_paid_message_recipient_message_amount_check", true);
     public final ConfigLong walletTransferMinNanos = ofLong("wallet_transfer_min_nanos", 100_000_000);
     public final ConfigLong walletGaslessMinNanos = ofLong("wallet_gasless_min_nanos", 100_000_000);
@@ -452,7 +457,7 @@ public class AppGlobalConfig {
     public static class ConfigBoolean {
         private final Internal handler;
 
-        private ConfigBoolean(String name, boolean defaultValue) {
+        protected ConfigBoolean(String name, boolean defaultValue) {
             this.handler = new Internal(name, defaultValue);
         }
 

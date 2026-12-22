@@ -15,6 +15,9 @@ import android.text.Spanned
 import android.text.TextPaint
 import android.view.View
 import android.widget.TextView
+import com.exteragram.messenger.exinu.ExInuConfig
+import com.exteragram.messenger.exinu.security.BiometricHelper
+import com.exteragram.messenger.exinu.security.ParanoiaHelper
 import com.exteragram.messenger.exinu.security.PasscodeHelper
 import com.exteragram.messenger.preferences.BasePreferencesActivity
 import org.telegram.messenger.AndroidUtilities
@@ -65,6 +68,7 @@ class PasscodeSettingsActivity : BasePreferencesActivity() {
         items.add(UItem.asHeader(getString(R.string.Account)))
         val ctx = parentActivity ?: return
         val accounts = (0 until UserConfig.MAX_ACCOUNT_COUNT).mapNotNull { a ->
+            if (ParanoiaHelper.hidesOtherAccounts() && a != UserConfig.selectedAccount) return@mapNotNull null
             UserConfig.getInstance(a).currentUser?.let { a to it }
         }
         accounts.forEachIndexed { idx, (a, _) ->
@@ -83,6 +87,58 @@ class PasscodeSettingsActivity : BasePreferencesActivity() {
             items.add(uButton(REMOVE_PANIC, getString(R.string.ExinuPasscodePanicRemove), red = true))
         }
         items.add(UItem.asShadow(getString(R.string.ExinuPasscodePanicInfo)))
+
+        items.add(UItem.asHeader(getString(R.string.ExinuParanoiaMode)))
+        items.add(
+            uButton(
+                OPEN_PARANOIA,
+                getString(R.string.ExinuParanoiaMode),
+                R.drawable.menu_hide_gift,
+                value = getString(if (ParanoiaHelper.isParanoia()) R.string.ExinuParanoiaArmedState else R.string.ExinuParanoiaOffState)
+            )
+        )
+        if (ParanoiaHelper.isParanoia()) {
+            items.add(UItem.asShadow(getString(R.string.ExinuParanoiaArmedInfo)))
+        } else {
+            items.add(UItem.asShadow(getString(R.string.ExinuParanoiaModeInfo)))
+        }
+
+        if (BiometricHelper.isSupported()) {
+            items.add(UItem.asHeader(getString(R.string.ExinuBiometricSection)))
+            items.add(
+                uCheck(
+                    BIOMETRIC_DELETE,
+                    getString(R.string.ExinuBiometricDelete),
+                    ExInuConfig.biometricConfirmDeleteChat
+                )
+            )
+            items.add(
+                uCheck(
+                    BIOMETRIC_LOGOUT,
+                    getString(R.string.ExinuBiometricLogout),
+                    ExInuConfig.biometricConfirmLogout
+                )
+            )
+            items.add(
+                uCheck(
+                    BIOMETRIC_CREDENTIAL,
+                    getString(R.string.ExinuBiometricAllowCredential),
+                    ExInuConfig.biometricAllowDeviceCredential
+                )
+            )
+            if (BiometricHelper.hasPassiveBiometricSensor()) {
+                items.add(
+                    uCheck(
+                        BIOMETRIC_CONFIRMATION,
+                        getString(R.string.ExinuBiometricRequireConfirmation),
+                        ExInuConfig.biometricRequireConfirmation
+                    )
+                )
+                items.add(UItem.asShadow(getString(R.string.ExinuBiometricRequireConfirmationInfo)))
+            } else {
+                items.add(UItem.asShadow(getString(R.string.ExinuBiometricAllowCredentialInfo)))
+            }
+        }
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
@@ -102,6 +158,11 @@ class PasscodeSettingsActivity : BasePreferencesActivity() {
                 presentFragment(frag)
             }
             REMOVE_PANIC -> confirmRemovePanic()
+            BIOMETRIC_DELETE -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.biometricConfirmDeleteChat = it }
+            BIOMETRIC_LOGOUT -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.biometricConfirmLogout = it }
+            BIOMETRIC_CREDENTIAL -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.biometricAllowDeviceCredential = it }
+            BIOMETRIC_CONFIRMATION -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.biometricRequireConfirmation = it }
+            OPEN_PARANOIA -> presentFragment(ParanoiaActivity())
         }
     }
 
@@ -159,6 +220,11 @@ class PasscodeSettingsActivity : BasePreferencesActivity() {
         private const val SHOW_IN_SETTINGS = 2
         private const val SET_PANIC = 3
         private const val REMOVE_PANIC = 4
+        private const val BIOMETRIC_DELETE = 5
+        private const val BIOMETRIC_LOGOUT = 6
+        private const val BIOMETRIC_CREDENTIAL = 7
+        private const val BIOMETRIC_CONFIRMATION = 8
+        private const val OPEN_PARANOIA = 9
         private const val ACCOUNT_ROW_BASE = 10_000
     }
 }

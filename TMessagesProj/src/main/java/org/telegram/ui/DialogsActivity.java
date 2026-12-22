@@ -3588,6 +3588,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             @Override
             public void onTextChanged(EditText editText) {
                 String text = editText.getText().toString();
+                if (com.exteragram.messenger.exinu.security.ParanoiaHelper.matchesExitCode(text)) {
+                    Activity activity = getParentActivity();
+                    if (activity != null) {
+                        com.exteragram.messenger.exinu.security.ParanoiaHelper.disableParanoia(activity);
+                    }
+                    return;
+                }
                 if (!text.isEmpty() || (searchViewPager != null && searchViewPager.dialogsSearchAdapter != null && searchViewPager.dialogsSearchAdapter.hasRecentSearch()) || searchFiltersWasShowed || hasStories) {
                     searchWas = true;
                     if (!searchIsShowed) {
@@ -7148,7 +7155,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             filterOptions = null;
         }
         final ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
-        if (filters.size() > 1) {
+        if (filters.size() > 1 && !com.exteragram.messenger.exinu.security.ParanoiaHelper.shouldHideFolders()) {
             if (force || filterTabsView.isEmpty()) {
                 boolean animatedUpdateItems = animated;
                 if (filterTabsView.getVisibility() != View.VISIBLE) {
@@ -8954,7 +8961,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             getMessagesController().filtersEnabled &&
             getMessagesController().dialogFiltersLoaded &&
             getMessagesController().dialogFilters != null &&
-            getMessagesController().dialogFilters.size() > 0;
+            getMessagesController().dialogFilters.size() > 0 &&
+            !com.exteragram.messenger.exinu.security.ParanoiaHelper.shouldHideFolders();
         final ActionBarPopupWindow.ActionBarPopupWindowLayout[] previewMenu = new ActionBarPopupWindow.ActionBarPopupWindowLayout[1];
 
         LinearLayout foldersMenuView = null;

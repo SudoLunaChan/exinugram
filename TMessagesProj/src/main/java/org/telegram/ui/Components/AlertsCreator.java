@@ -2658,6 +2658,14 @@ public class AlertsCreator {
         return d;
     }
 
+    private static void exinuGateDelete(BaseFragment fragment, Runnable action) {
+        com.exteragram.messenger.exinu.security.BiometricHelper.gate(
+                fragment != null ? fragment.getParentActivity() : null,
+                com.exteragram.messenger.exinu.ExInuConfig.getBiometricConfirmDeleteChat(),
+                action
+        );
+    }
+
     public static void createClearOrDeleteDialogAlert(BaseFragment fragment, boolean clear, TLRPC.Chat chat, TLRPC.User user, boolean secret, boolean canDeleteHistory, MessagesStorage.BooleanCallback onProcessRunnable) {
         createClearOrDeleteDialogAlert(fragment, clear, false, chat, user, secret, false, false, canDeleteHistory, onProcessRunnable, fragment != null ? fragment.getResourceProvider() : null);
     }
@@ -2950,7 +2958,7 @@ public class AlertsCreator {
                             createClearOrDeleteDialogAlert(fragment, clear, true, chat, user, false, checkDeleteForAll, deleteForAll[0], canDeleteHistory, onProcessRunnable, resourcesProvider);
                         } else {
                             if (onProcessRunnable != null) {
-                                onProcessRunnable.run(deleteForAll[0]);
+                                exinuGateDelete(fragment, () -> onProcessRunnable.run(deleteForAll[0]));
                             }
                         }
                     });
@@ -2968,7 +2976,7 @@ public class AlertsCreator {
                             futureCreatorAfterLeave = null;
                         if (futureCreatorAfterLeave == null) {
                             if (onProcessRunnable != null) {
-                                onProcessRunnable.run(second || deleteForAll[0]);
+                                exinuGateDelete(fragment, () -> onProcessRunnable.run(second || deleteForAll[0]));
                             }
                             return;
                         }
@@ -2978,13 +2986,13 @@ public class AlertsCreator {
                                 NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.closeChats);
                                 AndroidUtilities.runOnUIThread(() -> {
                                     if (onProcessRunnable != null) {
-                                        onProcessRunnable.run(false);
+                                        exinuGateDelete(fragment, () -> onProcessRunnable.run(false));
                                     }
                                 }, 250);
                             }, resourcesProvider).show();
                         }, () -> {
                             if (onProcessRunnable != null) {
-                                onProcessRunnable.run(false);
+                                exinuGateDelete(fragment, () -> onProcessRunnable.run(false));
                             }
                         });
                     });
@@ -2992,7 +3000,7 @@ public class AlertsCreator {
                 }
             }
             if (onProcessRunnable != null) {
-                onProcessRunnable.run(second || deleteForAll[0]);
+                exinuGateDelete(fragment, () -> onProcessRunnable.run(second || deleteForAll[0]));
             }
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
@@ -3141,7 +3149,7 @@ public class AlertsCreator {
                 : LocaleController.getString("ClearHistory", R.string.ClearHistory);
         builder.setPositiveButton(actionText, (dialogInterface, i) -> {
             if (onProcessRunnable != null) {
-                onProcessRunnable.run(deleteForAll[0]);
+                exinuGateDelete(fragment, () -> onProcessRunnable.run(deleteForAll[0]));
             }
         });
         builder.setNegativeButton(LocaleController.getString("Cancel", R.string.Cancel), null);
@@ -3253,7 +3261,7 @@ public class AlertsCreator {
             deleteText = LocaleController.getString(R.string.ClearForAll);
         }
         builder.setPositiveButton(deleteText, (dialogInterface, i) -> {
-            onProcessRunnable.run(deleteForAll[0]);
+            exinuGateDelete(fragment, () -> onProcessRunnable.run(deleteForAll[0]));
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         AlertDialog alertDialog = builder.create();
@@ -3808,7 +3816,10 @@ public class AlertsCreator {
             });
         }
 
-        builder.setPositiveButton(actionText, (dialogInterface, i) -> onProcessRunnable.run(checks[0], checks[1]));
+        builder.setPositiveButton(actionText, (dialogInterface, i) -> com.exteragram.messenger.exinu.security.BiometricHelper.gateIf(
+                fragment.getParentActivity(), checks[1],
+                com.exteragram.messenger.exinu.ExInuConfig.getBiometricConfirmDeleteChat(),
+                () -> onProcessRunnable.run(checks[0], checks[1])));
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         AlertDialog alertDialog = builder.create();
         fragment.showDialog(alertDialog);

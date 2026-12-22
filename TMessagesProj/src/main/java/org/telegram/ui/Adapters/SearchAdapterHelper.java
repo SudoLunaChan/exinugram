@@ -242,12 +242,12 @@ public class SearchAdapterHelper {
                                         chat = chatsMap.get(peer.channel_id);
                                     }
                                     if (chat != null) {
-                                        if (!allowChats || canAddGroupsOnly && !ChatObject.canAddBotsToChat(chat) || !allowGlobalResults && ChatObject.isNotInChat(chat) || !filter(chat)) {
+                                        if (!allowChats || canAddGroupsOnly && !ChatObject.canAddBotsToChat(chat) || !allowGlobalResults && ChatObject.isNotInChat(chat) || !filter(chat) || com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, -chat.id)) {
                                             continue;
                                         }
                                         addUniqueObject(globalSearch, globalSearchMap, chat, -chat.id);
                                     } else if (user != null) {
-                                        if (canAddGroupsOnly || !allowBots && user.bot || !allowSelf && user.self || !allowGlobalResults && b == 1 && !user.contact || !filter(user)) {
+                                        if (canAddGroupsOnly || !allowBots && user.bot || !allowSelf && user.self || !allowGlobalResults && b == 1 && !user.contact || !filter(user) || com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, user.id)) {
                                             continue;
                                         }
                                         addUniqueObject(globalSearch, globalSearchMap, user, user.id);
@@ -267,12 +267,12 @@ public class SearchAdapterHelper {
                                         chat = chatsMap.get(peer.channel_id);
                                     }
                                     if (chat != null) {
-                                        if (!allowChats || canAddGroupsOnly && !ChatObject.canAddBotsToChat(chat) || -chat.id == exceptDialogId || !filter(chat)) {
+                                        if (!allowChats || canAddGroupsOnly && !ChatObject.canAddBotsToChat(chat) || -chat.id == exceptDialogId || !filter(chat) || com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, -chat.id)) {
                                             continue;
                                         }
                                         addUniqueObject(localServerSearch, globalSearch, globalSearchMap, chat, -chat.id);
                                     } else if (user != null) {
-                                        if (canAddGroupsOnly || !allowBots && user.bot || !allowSelf && user.self || user.id == exceptDialogId || !filter(user)) {
+                                        if (canAddGroupsOnly || !allowBots && user.bot || !allowSelf && user.self || user.id == exceptDialogId || !filter(user) || com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, user.id)) {
                                             continue;
                                         }
                                         addUniqueObject(localServerSearch, globalSearch, globalSearchMap, user, user.id);

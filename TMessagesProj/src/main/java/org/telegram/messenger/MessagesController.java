@@ -171,7 +171,7 @@ public class MessagesController extends BaseController implements NotificationCe
     public ArrayList<TLRPC.RecentMeUrl> hintDialogs = new ArrayList<>();
     public final SparseArray<ArrayList<TLRPC.Dialog>> dialogsByFolder = new SparseArray<>();
     private final LongSparseArray<ArrayList<TLRPC.Dialog>> dialogsByCommunity = new LongSparseArray<>();
-    protected final ArrayList<TLRPC.Dialog> allDialogs = new ArrayList<>();
+    public final ArrayList<TLRPC.Dialog> allDialogs = new ArrayList<>();
     public ArrayList<TLRPC.Dialog> dialogsForward = new ArrayList<>();
     public ArrayList<TLRPC.Dialog> dialogsServerOnly = new ArrayList<>();
     public ArrayList<TLRPC.Dialog> dialogsCanAddUsers = new ArrayList<>();
@@ -7893,7 +7893,7 @@ public class MessagesController extends BaseController implements NotificationCe
                         getMediaDataController().putBotInfo(user.id, userFull.bot_info);
                     }
                     int index = blockePeers.indexOfKey(user.id);
-                    if (userFull.blocked) {
+                    if (userFull.blocked && !com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, user.id)) {
                         if (index < 0) {
                             blockePeers.put(user.id, 1);
                             getNotificationCenter().postNotificationName(NotificationCenter.blockedUsersDidLoad);
@@ -8836,7 +8836,10 @@ public class MessagesController extends BaseController implements NotificationCe
         if (blockePeers.indexOfKey(id) >= 0) {
             return;
         }
-        blockePeers.put(id, 1);
+        final boolean exinuHiddenBlocked = com.exteragram.messenger.exinu.security.ParanoiaHelper.skipBlockedPeer(currentAccount, id);
+        if (!exinuHiddenBlocked) {
+            blockePeers.put(id, 1);
+        }
         if (user != null) {
             if (user.bot) {
                 getMediaDataController().removeInline(id);
@@ -8844,7 +8847,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 getMediaDataController().removePeer(id);
             }
         }
-        if (totalBlockedCount >= 0) {
+        if (!exinuHiddenBlocked && totalBlockedCount >= 0) {
             totalBlockedCount++;
         }
         getNotificationCenter().postNotificationName(NotificationCenter.blockedUsersDidLoad);
@@ -9029,8 +9032,10 @@ public class MessagesController extends BaseController implements NotificationCe
                 return;
             }
         }
-        totalBlockedCount--;
-        blockePeers.delete(id);
+        if (!com.exteragram.messenger.exinu.security.ParanoiaHelper.unskipBlockedPeer(currentAccount, id)) {
+            totalBlockedCount--;
+            blockePeers.delete(id);
+        }
         if (user != null) {
             req.id = getInputPeer(user);
         } else {
@@ -9050,7 +9055,7 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         loadingBlockedPeers = true;
         TLRPC.TL_contacts_getBlocked req = new TLRPC.TL_contacts_getBlocked();
-        req.offset = reset ? 0 : blockePeers.size();
+        req.offset = reset ? 0 : blockePeers.size() + com.exteragram.messenger.exinu.security.ParanoiaHelper.getSkippedBlocked(currentAccount);
         req.limit = reset ? 20 : 100;
         getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (response != null) {
@@ -9060,13 +9065,16 @@ public class MessagesController extends BaseController implements NotificationCe
                 getMessagesStorage().putUsersAndChats(res.users, res.chats, true, true);
                 if (reset) {
                     blockePeers.clear();
+                    com.exteragram.messenger.exinu.security.ParanoiaHelper.resetSkippedBlocked(currentAccount);
                 }
                 totalBlockedCount = Math.max(res.count, res.blocked.size());
                 blockedEndReached = res.blocked.size() < req.limit;
                 for (int a = 0, N = res.blocked.size(); a < N; a++) {
                     TLRPC.TL_peerBlocked blocked = res.blocked.get(a);
+                    if (com.exteragram.messenger.exinu.security.ParanoiaHelper.skipBlockedPeer(currentAccount, MessageObject.getPeerId(blocked.peer_id))) continue;
                     blockePeers.put(MessageObject.getPeerId(blocked.peer_id), 1);
                 }
+                totalBlockedCount = com.exteragram.messenger.exinu.security.ParanoiaHelper.adjustBlockedTotal(currentAccount, totalBlockedCount);
                 loadingBlockedPeers = false;
                 getNotificationCenter().postNotificationName(NotificationCenter.blockedUsersDidLoad);
             }
@@ -9775,7 +9783,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public ArrayList<TLRPC.Dialog> getAllDialogs() {
-        return allDialogs;
+        return com.exteragram.messenger.exinu.security.ParanoiaHelper.filterDialogs(currentAccount, allDialogs);
     }
 
     public void putDialogsEndReachedAfterRegistration() {
@@ -9796,7 +9804,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean hasHiddenArchive() {
-        return SharedConfig.archiveHidden && dialogs_dict.get(DialogObject.makeFolderDialogId(1)) != null;
+        return SharedConfig.archiveHidden && dialogs_dict.get(DialogObject.makeFolderDialogId(1)) != null && !com.exteragram.messenger.exinu.security.ParanoiaHelper.hidesArchiveFolder(currentAccount, hasArchivedChats);
     }
 
     public boolean hasArchivedChatsActual() {
@@ -10627,7 +10635,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     StarsController.getInstance(currentAccount).invalidateProfileGifts(info);
 
                     int index = blockePeers.indexOfKey(user.id);
-                    if (info.blocked) {
+                    if (info.blocked && !com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, user.id)) {
                         if (index < 0) {
                             blockePeers.put(user.id, 1);
                             getNotificationCenter().postNotificationName(NotificationCenter.blockedUsersDidLoad);
@@ -12504,7 +12512,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void checkArchiveFolder() {
-        if (ExteraConfig.getHideArchiveFolder()) {
+        if (ExteraConfig.getHideArchiveFolder() || com.exteragram.messenger.exinu.security.ParanoiaHelper.hidesArchiveFolder(currentAccount, hasArchivedChats)) {
             long archiveId = DialogObject.makeFolderDialogId(1);
             if (dialogs_dict.get(archiveId) != null) {
                 removeFolder(1);
@@ -19489,7 +19497,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 TL_update.TL_updatePeerBlocked finalUpdate = (TL_update.TL_updatePeerBlocked) baseUpdate;
                 getMessagesStorage().getStorageQueue().postRunnable(() -> AndroidUtilities.runOnUIThread(() -> {
                     long id = MessageObject.getPeerId(finalUpdate.peer_id);
-                    if (finalUpdate.blocked) {
+                    if (finalUpdate.blocked && !com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, id)) {
                         if (blockePeers.indexOfKey(id) < 0) {
                             blockePeers.put(id, 1);
                         }
@@ -22504,6 +22512,7 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         for (int a = 0, N = allDialogs.size(); a < N; a++) {
             TLRPC.Dialog d = allDialogs.get(a);
+            if (com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, d.id)) continue;
             final boolean isCommunity = d instanceof TLRPC.TL_dialogCommunity;
             if (d instanceof TLRPC.TL_dialog || isCommunity) {
                 long dialogId = d.id;
@@ -22717,6 +22726,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
                 for (int a = 0, N = allDialogs.size(); a < N; a++) {
                     final TLRPC.Dialog d = allDialogs.get(a);
+                    if (com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, d.id)) continue;
                     final boolean isCommunity = d instanceof TLRPC.TL_dialogCommunity;
                     if (d instanceof TLRPC.TL_dialog || isCommunity) {
                         long dialogId = d.id;
@@ -22756,6 +22766,7 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         for (int a = 0, N = allDialogs.size(); a < N; a++) {
             TLRPC.Dialog d = allDialogs.get(a);
+            if (com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, d.id)) continue;
             if (d instanceof TLRPC.TL_dialog) {
                 ArrayList<MessageObject> messageObjects = dialogMessage.get(d.id);
                 if (messageObjects != null) {
@@ -22886,6 +22897,15 @@ public class MessagesController extends BaseController implements NotificationCe
         }
 
         hasArchivedChats = dialogsByFolder.get(1, null) != null;
+        if (com.exteragram.messenger.exinu.security.ParanoiaHelper.hidesArchiveFolder(currentAccount, hasArchivedChats)) {
+            ArrayList<TLRPC.Dialog> mainFolder = dialogsByFolder.get(0);
+            if (mainFolder != null) {
+                TLRPC.Dialog folderDialog = dialogs_dict.get(DialogObject.makeFolderDialogId(1));
+                if (folderDialog != null) {
+                    mainFolder.remove(folderDialog);
+                }
+            }
+        }
     }
 
     private boolean addDialogToItsCommunity(TLRPC.Dialog dialog) {

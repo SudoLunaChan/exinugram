@@ -199,6 +199,9 @@ public class StarsController {
     }
 
     public TL_stars.StarsAmount getBalance(boolean withMinus, Runnable loaded, boolean force) {
+        if (com.exteragram.messenger.exinu.security.ParanoiaHelper.shouldHideStars(ton)) {
+            return TL_stars.StarsAmount.ofStars(0);
+        }
         if ((!balanceLoaded || System.currentTimeMillis() - lastBalanceLoaded > 1000 * 60) && !balanceLoading || force) {
             balanceLoading = true;
             TL_stars.TL_payments_getStarsStatus req = new TL_stars.TL_payments_getStarsStatus();
@@ -211,6 +214,7 @@ public class StarsController {
                 lastBalanceLoaded = System.currentTimeMillis();
                 if (res instanceof TL_stars.StarsStatus) {
                     TL_stars.StarsStatus r = (TL_stars.StarsStatus) res;
+                    com.exteragram.messenger.exinu.security.ParanoiaHelper.filterStarsStatus(ton, r);
                     MessagesController.getInstance(currentAccount).putUsers(r.users, false);
                     MessagesController.getInstance(currentAccount).putChats(r.chats, false);
 
@@ -292,6 +296,7 @@ public class StarsController {
     }
 
     public void updateBalance(TL_stars.StarsAmount balance) {
+        balance = com.exteragram.messenger.exinu.security.ParanoiaHelper.filterStarsBalance(ton, balance);
         if (!this.balance.equals(balance)) {
             this.balance = balance;
             this.minus = 0;
@@ -628,6 +633,7 @@ public class StarsController {
             loading[type] = false;
             if (res instanceof TL_stars.StarsStatus) {
                 TL_stars.StarsStatus r = (TL_stars.StarsStatus) res;
+                com.exteragram.messenger.exinu.security.ParanoiaHelper.filterStarsStatus(ton, r);
                 MessagesController.getInstance(currentAccount).putUsers(r.users, false);
                 MessagesController.getInstance(currentAccount).putChats(r.chats, false);
 

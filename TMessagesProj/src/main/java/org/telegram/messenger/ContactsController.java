@@ -1623,6 +1623,7 @@ public class ContactsController extends BaseController {
                     getMessagesStorage().putUsersAndChats(usersArr, null, true, true);
                     getMessagesStorage().putContacts(contactsArr, from != 2);
                 }
+                com.exteragram.messenger.exinu.security.ParanoiaHelper.filterContacts(currentAccount, contactsArr);
 
                 final Collator collator = getLocaleCollator();
                 Collections.sort(contactsArr, (tl_contact, tl_contact2) -> {
@@ -2783,6 +2784,7 @@ public class ContactsController extends BaseController {
             getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 if (error == null) {
                     TL_account.privacyRules rules = (TL_account.privacyRules) response;
+                    com.exteragram.messenger.exinu.security.ParanoiaHelper.filterPrivacyRules(currentAccount, num, rules.rules);
                     getMessagesController().putUsers(rules.users, false);
                     getMessagesController().putChats(rules.chats, false);
 
@@ -2900,6 +2902,7 @@ public class ContactsController extends BaseController {
     }
 
     public void setPrivacyRules(ArrayList<TLRPC.PrivacyRule> rules, int type) {
+        com.exteragram.messenger.exinu.security.ParanoiaHelper.filterPrivacyRules(currentAccount, type, rules);
         switch (type) {
             case PRIVACY_RULES_TYPE_LASTSEEN:
                 lastseenPrivacyRules = rules;

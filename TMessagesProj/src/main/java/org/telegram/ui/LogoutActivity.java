@@ -187,7 +187,7 @@ public class LogoutActivity extends BaseFragment {
         AlertDialog.Builder builder = new AlertDialog.Builder(context);
         builder.setMessage(LocaleController.getString(R.string.AreYouSureLogout));
         builder.setTitle(LocaleController.getString(R.string.LogOut));
-        builder.setPositiveButton(LocaleController.getString(R.string.LogOut), (dialogInterface, i) -> MessagesController.getInstance(currentAccount).performLogout(1));
+        builder.setPositiveButton(LocaleController.getString(R.string.LogOut), (dialogInterface, i) -> com.exteragram.messenger.exinu.security.BiometricHelper.gate(context, com.exteragram.messenger.exinu.ExInuConfig.getBiometricConfirmLogout(), () -> MessagesController.getInstance(currentAccount).performLogout(1)));
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         AlertDialog alertDialog = builder.create();
         TextView button = (TextView) alertDialog.getButton(DialogInterface.BUTTON_POSITIVE);
@@ -223,7 +223,7 @@ public class LogoutActivity extends BaseFragment {
             .setTitle(getString(R.string.LogOut))
             .setMessage(AndroidUtilities.replaceTags(grams > 0 ? formatString(R.string.AreYouSureLogoutGrams, GramWallet.formatGramsWithUnit(grams)) : getString(R.string.AreYouSureLogout)))
             .setPositiveButton(getString(R.string.LogOut), (dialogInterface, i) -> {
-                MessagesController.getInstance(currentAccount).performLogout(1);
+                com.exteragram.messenger.exinu.security.BiometricHelper.gate(getParentActivity(), com.exteragram.messenger.exinu.ExInuConfig.getBiometricConfirmLogout(), () -> MessagesController.getInstance(currentAccount).performLogout(1));
             })
             .setNegativeButton(getString(R.string.Cancel), null)
             .makeRed(DialogInterface.BUTTON_POSITIVE)

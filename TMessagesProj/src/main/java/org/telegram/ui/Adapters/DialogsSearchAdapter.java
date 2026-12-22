@@ -286,6 +286,8 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
     }
 
     private boolean filter(Object obj) {
+        if (obj instanceof TLRPC.User && com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, ((TLRPC.User) obj).id)) return false;
+        if (obj instanceof TLRPC.Chat && com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, -((TLRPC.Chat) obj).id)) return false;
         if (searchesGlobalChannels()) {
             return obj instanceof TLRPC.Chat && ChatObject.isChannelAndNotMegaGroup((TLRPC.Chat) obj);
         }
@@ -476,6 +478,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                         for (int a = 0; a < res.messages.size(); a++) {
                             TLRPC.Message message = res.messages.get(a);
                             long did = MessageObject.getDialogId(message);
+                            if (com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, did)) continue;
                             int maxId = MessagesController.getInstance(currentAccount).deletedHistory.get(did);
                             if (maxId != 0 && message.id <= maxId) {
                                 continue;
@@ -636,6 +639,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                         for (int a = 0; a < res.messages.size(); a++) {
                             TLRPC.Message message = res.messages.get(a);
                             long did = MessageObject.getDialogId(message);
+                            if (com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, did)) continue;
                             int maxId = MessagesController.getInstance(currentAccount).deletedHistory.get(did);
                             if (maxId != 0 && message.id <= maxId) {
                                 continue;
@@ -754,6 +758,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                 final LongSparseArray<RecentSearchObject> hashMap = new LongSparseArray<>();
                 while (cursor.next()) {
                     long did = cursor.longValue(0);
+                    if (com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, did)) continue;
 
                     boolean add = false;
                     if (DialogObject.isEncryptedDialog(did)) {
@@ -1096,7 +1101,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                                     newDialog.flags = ChatObject.isChannel((TLRPC.Chat) obj) ? 1 : 0;
                                 }
                                 MessagesController.getInstance(currentAccount).dialogs_dict.put(finalDialogId, newDialog);
-                                MessagesController.getInstance(currentAccount).getAllDialogs().add(newDialog);
+                                MessagesController.getInstance(currentAccount).allDialogs.add(newDialog);
                                 MessagesController.getInstance(currentAccount).sortDialogs(null);
                             }
                         });

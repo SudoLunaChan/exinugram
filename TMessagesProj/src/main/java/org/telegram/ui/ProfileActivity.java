@@ -11481,7 +11481,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         }
         if (!hasMedia && userInfo != null) {
-            hasMedia = userInfo.stories_pinned_available;
+            hasMedia = userInfo.stories_pinned_available && !com.exteragram.messenger.exinu.security.ParanoiaHelper.hidesStoriesOf(currentAccount, userInfo.id);
         }
         if (!hasMedia && userInfo != null && userInfo.bot_info != null) {
             hasMedia = userInfo.bot_info.has_preview_medias;

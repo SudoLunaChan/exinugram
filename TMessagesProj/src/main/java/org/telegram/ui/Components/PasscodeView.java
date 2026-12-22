@@ -1416,6 +1416,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
                     final BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
                             .setTitle(LocaleController.getString(R.string.UnlockToUse))
                             .setNegativeButtonText(LocaleController.getString(R.string.UsePIN))
+                            .setConfirmationRequired(com.exteragram.messenger.exinu.ExInuConfig.getBiometricRequireConfirmation())
                             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
                             .build();
                     prompt.authenticate(promptInfo);
