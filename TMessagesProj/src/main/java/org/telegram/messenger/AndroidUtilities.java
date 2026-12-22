@@ -3587,10 +3587,12 @@ public class AndroidUtilities {
         if (BuildVars.LOGS_ENABLED && reset && SharedConfig.passcodeHash.length() > 0) {
             FileLog.d("wasInBackground = " + wasInBackground + " appLocked = " + SharedConfig.appLocked + " autoLockIn = " + SharedConfig.autoLockIn + " lastPauseTime = " + SharedConfig.lastPauseTime + " uptime = " + uptime);
         }
-        return SharedConfig.passcodeHash.length() > 0 && wasInBackground &&
-                (SharedConfig.appLocked || SharedConfig.autoLockIn == Integer.MAX_VALUE ||
+        // ExInuGram: an explicitly locked app (including immediate auto-lock on screen off)
+        // must not depend on ForegroundDetector having observed a background transition.
+        return SharedConfig.passcodeHash.length() > 0 && (SharedConfig.appLocked ||
+                wasInBackground && (SharedConfig.autoLockIn == Integer.MAX_VALUE ||
                         SharedConfig.autoLockIn != 0 && SharedConfig.lastPauseTime != 0 && !SharedConfig.appLocked && (SharedConfig.lastPauseTime + SharedConfig.autoLockIn) <= uptime ||
-                        uptime + 5 < SharedConfig.lastPauseTime);
+                        uptime + 5 < SharedConfig.lastPauseTime));
     }
 
     public static void shakeView(final View view) {

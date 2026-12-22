@@ -8682,6 +8682,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
         if (SharedConfig.passcodeHash.length() != 0) {
             SharedConfig.lastPauseTime = (int) (SystemClock.elapsedRealtime() / 1000);
+            // ExInuGram: "Instant" auto-lock must also arm the lock on screen off and on
+            // leaving the app, even if the activity is not stopped (for example keyguard).
+            if (SharedConfig.autoLockIn == Integer.MAX_VALUE && !SharedConfig.appLocked) {
+                SharedConfig.appLocked = true;
+                SharedConfig.saveConfig();
+            }
             lockRunnable = new Runnable() {
                 @Override
                 public void run() {

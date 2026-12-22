@@ -371,7 +371,7 @@ public class PasscodeActivity extends BaseFragment implements NotificationCenter
                             } else if (value == 4) {
                                 return LocaleController.formatString("AutoLockInTime", R.string.AutoLockInTime, LocaleController.formatPluralString("Hours", 5));
                             } else if (value == 5) {
-                                return LocaleController.getString(R.string.AutoLockInstant);
+                                return LocaleController.getString(R.string.ExinuAutoLockImmediately);
                             }
                             return "";
                         });
@@ -1231,7 +1231,7 @@ public class PasscodeActivity extends BaseFragment implements NotificationCenter
                     } else if (position == autoLockRow) {
                         String val;
                         if (SharedConfig.autoLockIn == Integer.MAX_VALUE) {
-                            val = LocaleController.getString(R.string.AutoLockInstant);
+                            val = LocaleController.getString(R.string.ExinuAutoLockImmediately);
                         } else if (SharedConfig.autoLockIn == 0) {
                             val = LocaleController.formatString("AutoLockDisabled", R.string.AutoLockDisabled);
                         } else if (SharedConfig.autoLockIn < 60 * 60) {

@@ -27,4 +27,5 @@
     <string name="ExinuPasscodePanicRemoveConfirm">Remove the panic code?</string>
     <string name="ExinuPasscodePanicInfo">When typed at the lock screen, the panic code logs out all opted-in accounts and leaves the app locked.</string>
     <string name="ExinuPasscodeSection">Security</string>
+    <string name="ExinuAutoLockImmediately">Lock immediately</string>
 </resources>
