@@ -599,7 +599,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         avatarView.setForUserOrChat(user, avatarDrawable);
         titleView.setText(Emoji.replaceEmoji(UserObject.getUserName(user), titleView.getPaint().getFontMetricsInt(), false));
         final StringBuilder sb = new StringBuilder();
-        if (user != null && !ExteraConfig.getHidePhoneNumber()) {
+        if (user != null && !ExteraConfig.getHidePhoneNumber() && !com.exteragram.messenger.exinu.ExInuConfig.getHideMyPhoneNumber()) {
             sb.append(PhoneFormat.getInstance().format("+" + user.phone));
         }
         final String username = UserObject.getPublicUsername(user);

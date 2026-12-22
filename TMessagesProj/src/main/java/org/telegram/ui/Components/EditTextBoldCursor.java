@@ -338,6 +338,7 @@ public class EditTextBoldCursor extends EditTextEffects {
     @TargetApi(Build.VERSION_CODES.O)
     @Override
     public int getAutofillType() {
+        if (getAutofillHints() != null) return super.getAutofillType();
         return AUTOFILL_TYPE_NONE;
     }
 

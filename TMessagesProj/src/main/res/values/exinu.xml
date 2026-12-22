@@ -70,4 +70,20 @@
     <string name="ExinuParanoiaDisableNotifications">Silence all notifications</string>
     <string name="ExinuParanoiaHideSettings">Hide ExInuGram settings</string>
     <string name="ExinuParanoiaOptionsInfo">These toggles only take effect while Paranoia mode is armed.</string>
+    <string name="ExinuPrivacySection">Privacy &amp; security</string>
+    <string name="ExinuHideMyPhone">Hide my phone number</string>
+    <string name="ExinuHideProfileBalance">Hide wallet balance in profile</string>
+    <string name="ExinuDisableSensitive">Disable sensitive content filtering</string>
+    <string name="ExinuConfirmInternalLinks">Confirm internal links</string>
+    <string name="ExinuPrivacyInfo">These options apply everywhere, regardless of Paranoia mode.</string>
+    <string name="ExinuDisableDraftUpload">Keep drafts only on this device</string>
+    <string name="ExinuHideMediaCache">Hide cached media from gallery</string>
+    <string name="ExinuHideTrendingStickers">Hide trending stickers</string>
+    <string name="ExinuDisableChatBubbles">Disable notification bubbles</string>
+    <string name="ExinuHideRichEditorButton">Hide rich text button</string>
+    <string name="ExinuHideMessageSummary">Hide AI message summary</string>
+    <string name="ExinuHideAiEditor">Hide AI compose buttons</string>
+    <string name="ExinuHideRepostToStory">Hide repost to story</string>
+    <string name="ExinuSpoilerBlockedMessages">Spoiler messages from blocked users</string>
+    <string name="ExinuSpoilerBlockedReplies">Also spoiler replies/forwards from them</string>
 </resources>

@@ -11454,7 +11454,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         balanceDividerRow = -1;
         hasMusic = false;
         hasBalance = userId != 0 && userInfo != null && userInfo.wallet_card != null
-                && (imageUpdater == null || myProfile);
+                && (imageUpdater == null || myProfile)
+                && !com.exteragram.messenger.exinu.ExInuConfig.getHideProfileBalance()
+                && !com.exteragram.messenger.exinu.security.ParanoiaHelper.shouldHideWallet();
 
         unblockRow = -1;
         joinRow = -1;
@@ -14454,7 +14456,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         if (user != null && !TextUtils.isEmpty(vcardPhone)) {
                             text = PhoneFormat.getInstance().format("+" + vcardPhone);
                             phoneNumber = vcardPhone;
-                        } else if (user != null && !TextUtils.isEmpty(user.phone) && !(ExteraConfig.getHidePhoneNumber() && user.id == UserConfig.getInstance(currentAccount).getClientUserId())) {
+                        } else if (user != null && !TextUtils.isEmpty(user.phone) && !((ExteraConfig.getHidePhoneNumber() || com.exteragram.messenger.exinu.ExInuConfig.getHideMyPhoneNumber()) && user.id == UserConfig.getInstance(currentAccount).getClientUserId())) {
                             text = PhoneFormat.getInstance().format("+" + user.phone);
                             phoneNumber = user.phone;
                         } else {

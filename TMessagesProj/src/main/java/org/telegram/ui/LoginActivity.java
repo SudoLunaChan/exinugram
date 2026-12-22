@@ -5574,6 +5574,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             int padding = AndroidUtilities.dp(16);
             codeField.setPadding(padding, padding, padding, padding);
             codeField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            com.exteragram.messenger.exinu.ExInuUiUtils.setAutofillHint(codeField, View.AUTOFILL_HINT_PASSWORD);
             codeField.setTransformationMethod(PasswordTransformationMethod.getInstance());
             codeField.setTypeface(Typeface.DEFAULT);
             codeField.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
@@ -7611,6 +7612,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                 codeField[a].setPadding(padding, padding, padding, padding);
                 if (stage == 0) {
                     codeField[a].setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+                    com.exteragram.messenger.exinu.ExInuUiUtils.setAutofillHint(codeField[a], View.AUTOFILL_HINT_PASSWORD);
                     codeField[a].setTransformationMethod(PasswordTransformationMethod.getInstance());
                 }
                 codeField[a].setTypeface(Typeface.DEFAULT);

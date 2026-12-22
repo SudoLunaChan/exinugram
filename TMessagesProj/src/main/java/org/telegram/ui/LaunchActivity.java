@@ -6550,7 +6550,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     @Override
     public boolean canSelectStories() {
-        return photoPathsArray != null && photoPathsArray.size() == 1 || videoPath != null;
+        return !com.exteragram.messenger.exinu.ExInuConfig.getHideRepostToStory() && (photoPathsArray != null && photoPathsArray.size() == 1 || videoPath != null);
     }
 
     @Override
@@ -7388,7 +7388,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             FileLog.e(e);
         }
         // fix official memory leak
-        if (Build.VERSION.SDK_INT >= 35) {
+        if (Build.VERSION.SDK_INT >= 35 && frameLayout != null) {
             Bulletin.removeDelegate(frameLayout);
         }
 
@@ -7396,7 +7396,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             predictiveBackNavigation.detach();
             predictiveBackNavigation = null;
         }
-        Bulletin.removeDelegate(frameLayout);
+        if (frameLayout != null) {
+            Bulletin.removeDelegate(frameLayout);
+        }
         VideoAds.dropCache();
 
         clearFragments();

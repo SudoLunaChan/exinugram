@@ -274,6 +274,7 @@ public class TwoStepVerificationActivity extends BaseFragment implements Notific
         passwordEditText.setBackground(null);
         passwordEditText.setSingleLine(true);
         passwordEditText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        com.exteragram.messenger.exinu.ExInuUiUtils.setAutofillHint(passwordEditText, View.AUTOFILL_HINT_PASSWORD);
         passwordEditText.setTransformationMethod(PasswordTransformationMethod.getInstance());
         passwordEditText.setTypeface(Typeface.DEFAULT);
         ThemeBind.cursorColor(passwordEditText, Theme.key_windowBackgroundWhiteInputFieldActivated);

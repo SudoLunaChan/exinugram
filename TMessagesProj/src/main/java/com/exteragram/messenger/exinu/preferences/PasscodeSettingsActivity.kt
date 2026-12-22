@@ -139,6 +139,23 @@ class PasscodeSettingsActivity : BasePreferencesActivity() {
                 items.add(UItem.asShadow(getString(R.string.ExinuBiometricAllowCredentialInfo)))
             }
         }
+
+        items.add(UItem.asHeader(getString(R.string.ExinuPrivacySection)))
+        items.add(uCheck(HIDE_MY_PHONE, getString(R.string.ExinuHideMyPhone), ExInuConfig.hideMyPhoneNumber))
+        items.add(uCheck(HIDE_PROFILE_BALANCE, getString(R.string.ExinuHideProfileBalance), ExInuConfig.hideProfileBalance))
+        items.add(uCheck(DISABLE_SENSITIVE, getString(R.string.ExinuDisableSensitive), ExInuConfig.disableSensitive))
+        items.add(uCheck(CONFIRM_INTERNAL_LINKS, getString(R.string.ExinuConfirmInternalLinks), ExInuConfig.confirmInternalLinks))
+        items.add(uCheck(DISABLE_DRAFT_UPLOAD, getString(R.string.ExinuDisableDraftUpload), ExInuConfig.disableDraftUpload))
+        items.add(uCheck(HIDE_MEDIA_CACHE, getString(R.string.ExinuHideMediaCache), ExInuConfig.hideMediaCacheFromGallery))
+        items.add(uCheck(HIDE_TRENDING_STICKERS, getString(R.string.ExinuHideTrendingStickers), ExInuConfig.hideTrendingStickers))
+        items.add(uCheck(DISABLE_CHAT_BUBBLES, getString(R.string.ExinuDisableChatBubbles), ExInuConfig.disableChatBubbles))
+        items.add(uCheck(HIDE_RICH_EDITOR_BUTTON, getString(R.string.ExinuHideRichEditorButton), ExInuConfig.hideRichEditorButton))
+        items.add(uCheck(HIDE_MESSAGE_SUMMARY, getString(R.string.ExinuHideMessageSummary), ExInuConfig.hideMessageSummary))
+        items.add(uCheck(HIDE_AI_EDITOR, getString(R.string.ExinuHideAiEditor), ExInuConfig.hideAiEditor))
+        items.add(uCheck(HIDE_REPOST_TO_STORY, getString(R.string.ExinuHideRepostToStory), ExInuConfig.hideRepostToStory))
+        items.add(uCheck(SPOILER_BLOCKED_MESSAGES, getString(R.string.ExinuSpoilerBlockedMessages), ExInuConfig.spoilerBlockedMessages))
+        items.add(uCheck(SPOILER_BLOCKED_REPLIES, getString(R.string.ExinuSpoilerBlockedReplies), ExInuConfig.spoilerBlockedReplies))
+        items.add(UItem.asShadow(getString(R.string.ExinuPrivacyInfo)))
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
@@ -162,6 +179,20 @@ class PasscodeSettingsActivity : BasePreferencesActivity() {
             BIOMETRIC_LOGOUT -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.biometricConfirmLogout = it }
             BIOMETRIC_CREDENTIAL -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.biometricAllowDeviceCredential = it }
             BIOMETRIC_CONFIRMATION -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.biometricRequireConfirmation = it }
+            HIDE_MY_PHONE -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideMyPhoneNumber = it }
+            HIDE_PROFILE_BALANCE -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideProfileBalance = it }
+            DISABLE_SENSITIVE -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.disableSensitive = it }
+            CONFIRM_INTERNAL_LINKS -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.confirmInternalLinks = it }
+            DISABLE_DRAFT_UPLOAD -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.disableDraftUpload = it }
+            HIDE_MEDIA_CACHE -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideMediaCacheFromGallery = it }
+            HIDE_TRENDING_STICKERS -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideTrendingStickers = it }
+            DISABLE_CHAT_BUBBLES -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.disableChatBubbles = it }
+            HIDE_RICH_EDITOR_BUTTON -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideRichEditorButton = it }
+            HIDE_MESSAGE_SUMMARY -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideMessageSummary = it }
+            HIDE_AI_EDITOR -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideAiEditor = it }
+            HIDE_REPOST_TO_STORY -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.hideRepostToStory = it }
+            SPOILER_BLOCKED_MESSAGES -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.spoilerBlockedMessages = it }
+            SPOILER_BLOCKED_REPLIES -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.spoilerBlockedReplies = it }
             OPEN_PARANOIA -> presentFragment(ParanoiaActivity())
         }
     }
@@ -225,6 +256,20 @@ class PasscodeSettingsActivity : BasePreferencesActivity() {
         private const val BIOMETRIC_CREDENTIAL = 7
         private const val BIOMETRIC_CONFIRMATION = 8
         private const val OPEN_PARANOIA = 9
+        private const val HIDE_MY_PHONE = 10
+        private const val HIDE_PROFILE_BALANCE = 11
+        private const val DISABLE_SENSITIVE = 12
+        private const val CONFIRM_INTERNAL_LINKS = 13
+        private const val DISABLE_DRAFT_UPLOAD = 14
+        private const val HIDE_MEDIA_CACHE = 15
+        private const val HIDE_TRENDING_STICKERS = 16
+        private const val DISABLE_CHAT_BUBBLES = 17
+        private const val HIDE_RICH_EDITOR_BUTTON = 18
+        private const val HIDE_MESSAGE_SUMMARY = 19
+        private const val HIDE_REPOST_TO_STORY = 20
+        private const val SPOILER_BLOCKED_MESSAGES = 21
+        private const val SPOILER_BLOCKED_REPLIES = 22
+        private const val HIDE_AI_EDITOR = 23
         private const val ACCOUNT_ROW_BASE = 10_000
     }
 }

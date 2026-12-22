@@ -59,9 +59,13 @@ patches:
     title: "improved opinionated defaults"
     category: misc
   debloat/hide-trending-stickers.patch:
-    status: pending
+    status: adapted
     title: "hide trending stickers and emoji packs in egs"
     category: debloat
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuConfig.kt"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java"
+    notes: "ExInuConfig.hideTrendingStickers (default on) empties featured sticker/emoji lists and skips loading them."
   feature/show-seconds.patch:
     status: pending
     title: "show seconds in timestamps"
@@ -79,17 +83,32 @@ patches:
     title: "toggle minimizing of the sticker creator button in recent stickers"
     category: feature
   debloat/hide-ai-features.patch:
-    status: pending
+    status: adapted
     title: "hide ai features"
     category: debloat
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuConfig.kt"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/CaptionPhotoViewer.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/iv/RichEditor.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/iv/RichEditorToolbar.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/LinkManager.java"
+    notes: "Ported hideMessageSummary and hideAiEditor hooks (composer/caption/attach AI buttons, rich editor AI, AI links). Fork has no AI rewrite menu or InstantViewHelper AI blocks."
   feature/stickers.patch:
     status: pending
     title: "customizable sticker size + hide sticker time overlay"
     category: feature
   debloat/disable-sensitive.patch:
-    status: pending
+    status: adapted
     title: "disable local sensitive filtering"
     category: debloat
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuConfig.kt"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java"
+    notes: "ExInuConfig.disableSensitive bypasses local sensitive checks in MessageObject and MessagesController."
   debloat/disable-swipe-to-unarchive.patch:
     status: pending
     title: "disable swipe left gesture to unarchive chats"
@@ -99,9 +118,16 @@ patches:
     title: "increase account limit to 8, disable premium enforcement"
     category: feature
   feature/autofill-hints.patch:
-    status: pending
+    status: adapted
     title: "add password autofill hints for password managers"
     category: feature
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuUiUtils.kt"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/EditTextBoldCursor.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/TwoStepVerificationActivity.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/TwoStepVerificationSetupActivity.java"
+    notes: "Adds password autofill hints via ExInuUiUtils.setAutofillHint and enables getAutofillType when hints are set."
   bugfix/keyboard-image-paste.patch:
     status: pending
     title: "fix for a bug causing images pasted from gboard to be sent directly, without PhotoViewer"
@@ -359,17 +385,26 @@ patches:
     title: "added some missing Emoji.replaceEmoji calls in various places"
     category: bugfix
   debloat/cloud-drafts.patch:
-    status: pending
+    status: adapted
     title: "disable uploading drafts to cloud"
     category: debloat
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuConfig.kt"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java"
+    notes: "ExInuConfig.disableDraftUpload keeps drafts local and skips messages.saveDraft."
   bugfix/media-loading-perf.patch:
     status: pending
     title: "a very experimental patch that might actually break a lot and might not actually be that much worth it, but theoretically should reduce background cpu usage"
     category: bugfix
   feature/hide-my-phone.patch:
-    status: pending
+    status: adapted
     title: "hide the current user's phone number from the ui"
     category: feature
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuConfig.kt"
+      - "TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java"
+    notes: "ExInuConfig.hideMyPhoneNumber (default on) hides the current user phone number in profile/settings."
   feature/interactive-chat-preview.patch:
     status: pending
     title: "prevent tapping the chat preview from expanding it to avoid accidentally opening it, and also make the bubbles interactive while we're at it"
@@ -383,9 +418,13 @@ patches:
     title: "fix spoiler positioning in shared media tab"
     category: bugfix
   debloat/notification-bubbles.patch:
-    status: pending
+    status: adapted
     title: "disable notification bubbling"
     category: debloat
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuConfig.kt"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java"
+    notes: "ExInuConfig.disableChatBubbles (default on) skips BubbleMetadata on notifications."
   hooks/app-loader.patch:
     status: pending
     title: "hooks for the app loader: our own ApplicationLoaderImpl, and the boot point at the tail of postInitApplication"
@@ -678,9 +717,14 @@ patches:
     title: "confirm sending reactions when not a member"
     category: feature
   feature/confirm-internal-links.patch:
-    status: pending
+    status: adapted
     title: "confirm internal links"
     category: feature
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuConfig.kt"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/AlertsCreator.java"
+    notes: "ExInuConfig.confirmInternalLinks routes internal URLs through the confirmation alert."
   feature/no-selection-cap.patch:
     status: pending
     title: "remove 100 messages selection cap + add 100-batching when deleting messages"
@@ -746,9 +790,19 @@ patches:
     title: "apply caption in sendPressed to avoid losing it"
     category: bugfix
   feature/hide-blocked-messages.patch:
-    status: pending
+    status: partial
     title: "hiding messages from blocked users (with a spoiler or completely)"
     category: feature
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/security/BlockedMessagesHelper.kt"
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuConfig.kt"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java"
+    notes: "Spoiler mode ported (text/entities, previews, notifications, replies/forwards); hide mode not ported because the fork has no ChatActionsHelper/LinearLayoutManager hooks."
   feature/show-deleted-replies.patch:
     status: pending
     title: "show deleted replies like tdesktop + click to go near"
@@ -758,21 +812,33 @@ patches:
     title: "fix not enough padding at the end of reply layout when title is longer than subtitle"
     category: bugfix
   bugfix/image-loader-leak.patch:
-    status: pending
+    status: adapted
     title: "hopefully fix memory leak in ImageLoader"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/messenger/ImageLoader.java"
+    notes: "Reusable thread-local byte arrays are capped at 16 MB; oversized buffers are not retained."
   bugfix/chat-avatar-leak.patch:
-    status: pending
+    status: adapted
     title: "hopefully fix chat avatar listener leak (causing a ChatActivity memory leak)"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java"
+    notes: "Removes notification observers in onDestroy and clears preloader/parentFragment references."
   bugfix/launch-activity-leaks.patch:
-    status: pending
+    status: adapted
     title: "fix various memory leaks in LaunchActivity"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java"
+    notes: "Null-checks frameLayout before Bulletin.removeDelegate."
   bugfix/chat-attach-alert-adapter-leak.patch:
-    status: pending
+    status: upstream
     title: "add missing mentionContainer.getAdapter().onDestroy() in ChatAttachAlert's onDestroy to prevent leaking resourceProvider (and the ChatActivity along with it)"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java"
+    notes: "Fork already destroys mentionContainer adapter in ChatAttachAlert.onDestroy."
   debloat/sponsored-data-saver.patch:
     status: pending
     title: "make sponsored messages respect data saver. this is likely the intended stock behavior, but downloading a 15mb ad video while roaming sucks."
@@ -849,13 +915,26 @@ patches:
     title: "dismiss reaction effect overlays on chat destroy"
     category: bugfix
   bugfix/photo-viewer-leaks.patch:
-    status: pending
+    status: adapted
     title: "various memory leaks fixes in PhotoViewer"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/BlurredBackgroundDrawableViewFactory.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java"
+    notes: "Cancels paint keyboard animator, unsubscribes blur view position watcher, and destroys caption mention adapters on release."
   bugfix/notification-center-leaks.patch:
-    status: pending
+    status: adapted
     title: "various leaks related to NotificationCenter delegates not being unregistered"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/messenger/FeedWidgetService.java"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/Bulletin.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/EmojiView.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/IntroActivity.java"
+      - "TMessagesProj/src/main/java/org/telegram/ui/web/BotWebViewContainer.java"
+    notes: "Unregisters NotificationCenter delegates in FeedWidgetService, MessagesController, ChatActivity comments observer, Bulletin, EmojiView, IntroActivity and BotWebViewContainer; reactions duplicate removal already present."
   feature/high-quality-crop.patch:
     status: pending
     title: "high-quality photo cropping in PhotoViewer (crop *before* downscaling)"
@@ -1173,17 +1252,26 @@ patches:
     title: "bounded NativeByteBuffer wrapper pool"
     category: bugfix
   bugfix/chat-reply-line-leak.patch:
-    status: pending
+    status: upstream
     title: "detach reply line sticker emoji"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/ReplyMessageLine.java"
+    notes: "Fork already detaches sticker in the detach branch."
   bugfix/bot-location-context.patch:
-    status: pending
+    status: upstream
     title: "dont cache activity context in BotLocation"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/bots/BotLocation.java"
+    notes: "Fork already stores the application context."
   bugfix/story-viewer-leaks.patch:
-    status: pending
+    status: adapted
     title: "destroy story input views on release"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/org/telegram/ui/Stories/PeerStoriesView.java"
+    notes: "Destroys mention container adapter in PeerStoriesView.onDestroy."
   bugfix/video-speed-artifacts.patch:
     status: pending
     title: "use low-latency audio stack to avoid crackling artifacts when changing video speed"
@@ -1197,9 +1285,13 @@ patches:
     title: "fix forwarding without captions blanking text-only messages sometimes"
     category: bugfix
   debloat/hide-rich-editor-button.patch:
-    status: pending
+    status: adapted
     title: "option to hide rich input button in composer"
     category: debloat
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuConfig.kt"
+      - "TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java"
+    notes: "ExInuConfig.hideRichEditorButton hides the composer rich-text button."
   bugfix/playback-progress-on-message-replace.patch:
     status: pending
     title: "persist playback position when message object is replaced (e.g. first reaction)"
@@ -1257,9 +1349,13 @@ patches:
     title: "dont persist scroll position from a chat preview"
     category: bugfix
   bugfix/nomedia-media-cache.patch:
-    status: pending
+    status: adapted
     title: "hide media cache from system gallery"
     category: bugfix
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuConfig.kt"
+      - "TMessagesProj/src/main/java/org/telegram/messenger/ImageLoader.java"
+    notes: "ExInuConfig.hideMediaCacheFromGallery (default on) writes .nomedia into private exteraGram Images/Video folders."
   bugfix/reaction-tag-text-baseline.patch:
     status: pending
     title: "fix saved messages tag text alignment"
@@ -1940,9 +2036,13 @@ patches:
     title: "use the configured folder limit instead of a hardcoded 10"
     category: bugfix
   debloat/hide-profile-balance.patch:
-    status: pending
+    status: adapted
     title: "hide wallet balance chip in profile"
     category: debloat
+    target:
+      - "TMessagesProj/src/main/java/com/exteragram/messenger/exinu/ExInuConfig.kt"
+      - "TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java"
+    notes: "ExInuConfig.hideProfileBalance and Paranoia wallet hiding suppress the profile balance chip."
   bugfix/compact-sticker-name-status.patch:
     status: pending
     title: "fix emoji status and topic chip position on stickers in compact mode"

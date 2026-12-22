@@ -2993,6 +2993,7 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public boolean onFragmentCreate() {
         readForwardParams(arguments);
+        com.exteragram.messenger.exinu.security.BlockedMessagesHelper.ensureBlockedPeersLoaded(currentAccount);
         final long chatId = arguments.getLong("chat_id", 0);
         final long userId = arguments.getLong("user_id", 0);
         final int encId = arguments.getInt("enc_id", 0);
@@ -3704,6 +3705,10 @@ public class ChatActivity extends BaseFragment implements
             viewPositionWatcher = null;
         }
         super.onFragmentDestroy();
+        if (commentsMessagesObserver != null) {
+            getNotificationCenter().removeObserver(commentsMessagesObserver, NotificationCenter.messagesDidLoad);
+            commentsMessagesObserver = null;
+        }
         if (messageMetricsView != null) {
             messageMetricsView.finish();
         }
@@ -39243,6 +39248,7 @@ public class ChatActivity extends BaseFragment implements
     private int commentMessagesRequestId;
     private int commentLoadingMessageId;
     private boolean hideCommentLoading;
+    private NotificationCenter.NotificationCenterDelegate commentsMessagesObserver;
     private long commentLoadingStartedAt;
     private TLRPC.TL_messages_discussionMessage savedDiscussionMessage;
     private TLRPC.messages_Messages savedHistory;
@@ -39370,9 +39376,11 @@ public class ChatActivity extends BaseFragment implements
                                     chatActivity.didReceivedNotification(id, account, args);
                                 }, 50);
                                 NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.messagesDidLoad);
+                                commentsMessagesObserver = null;
                             }
                         }
                     };
+                    commentsMessagesObserver = observer;
                     NotificationCenter.getInstance(currentAccount).addObserver(observer, NotificationCenter.messagesDidLoad);
                     Utilities.stageQueue.postRunnable(() -> {
                         getMessagesController().processLoadedMessages(historyFinal, historyFinal.messages.size(), dialogId, 0, 30, (highlightMsgId > 0 ? highlightMsgId : maxReadId), 0, false, commentsClassGuid, fnidFinal, 0, 0, 0, (highlightMsgId > 0 ? 3 : 2), true, 0, arrayList.get(arrayList.size() - 1).getId(), 1, false, 0, true, isTopic, null);
@@ -43001,7 +43009,7 @@ public class ChatActivity extends BaseFragment implements
                     arrayList = new ArrayList<>();
                     arrayList.add(messageObject);
                 }
-                final boolean includeStory = getMessagesController().storiesEnabled() && StoryEntry.canRepostMessage(messageObject);
+                final boolean includeStory = getMessagesController().storiesEnabled() && StoryEntry.canRepostMessage(messageObject) && !com.exteragram.messenger.exinu.ExInuConfig.getHideRepostToStory();
                 showDialog(new ShareAlert(getContext(), ChatActivity.this, arrayList, null, null, null, ChatObject.isChannel(currentChat), null, null, false, false, includeStory, null, themeDelegate) {
                     { includeStoryFromMessage = includeStory; }
                     @Override

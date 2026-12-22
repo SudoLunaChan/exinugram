@@ -488,6 +488,7 @@ public class StoriesController {
         for (int i = 0; i < storiesResponse.peer_stories.size(); i++) {
             TL_stories.PeerStories userStories = storiesResponse.peer_stories.get(i);
             final long dialogId = DialogObject.getPeerDialogId(userStories.peer);
+            if (com.exteragram.messenger.exinu.security.ParanoiaHelper.isHidden(currentAccount, dialogId)) continue;
             for (int j = 0; j < userStories.stories.size(); j++) {
                 TL_stories.StoryItem story = userStories.stories.get(j);
                 if (story instanceof TL_stories.TL_storyItemDeleted ||
@@ -3424,6 +3425,10 @@ public class StoriesController {
         }
 
         public void fill(ArrayList<MessageObject> arrayList, boolean showPhotos, boolean showVideos) {
+            if (com.exteragram.messenger.exinu.security.ParanoiaHelper.hidesStoriesOf(currentAccount, dialogId)) {
+                arrayList.clear();
+                return;
+            }
             tempArr.clear();
             if (type == TYPE_PINNED && albumId <= 0) {
                 for (int id : pinnedIds) {
@@ -3811,6 +3816,9 @@ public class StoriesController {
         }
 
         protected boolean canLoad() {
+            if (com.exteragram.messenger.exinu.security.ParanoiaHelper.hidesStoriesOf(currentAccount, dialogId)) {
+                return false;
+            }
             if (lastLoadTime == null) {
                 return true;
             }
@@ -3870,6 +3878,9 @@ public class StoriesController {
         private int reqId = -1;
         public boolean load(boolean force, final int count, List<Integer> ids) {
             if (loading || (done || error || !canLoad()) && !force) {
+                return false;
+            }
+            if (com.exteragram.messenger.exinu.security.ParanoiaHelper.hidesStoriesOf(currentAccount, dialogId)) {
                 return false;
             }
             if (preloading) {
@@ -5014,6 +5025,10 @@ public class StoriesController {
 
         public void load() {
             if (loading || loaded) return;
+            if (com.exteragram.messenger.exinu.security.ParanoiaHelper.hidesStoriesOf(currentAccount, dialogId)) {
+                loaded = true;
+                return;
+            }
 
             loading = true;
 

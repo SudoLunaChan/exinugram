@@ -2600,18 +2600,21 @@ public class NotificationsController extends BaseController implements Notificat
             return null;
         }
         String text = messageObject.messageOwner.message;
-        if (text == null || messageObject.messageOwner.entities == null) {
+        if (text == null || messageObject.messageOwner.entities == null && !com.exteragram.messenger.exinu.security.BlockedMessagesHelper.shouldSpoil(messageObject)) {
             return null;
         }
         StringBuilder stringBuilder = new StringBuilder(text);
         if (messageObject != null && messageObject.didSpoilLoginCode()) {
             return stringBuilder.toString();
         }
-        for (int i = 0; i < messageObject.messageOwner.entities.size(); i++) {
-            if (messageObject.messageOwner.entities.get(i) instanceof TLRPC.TL_messageEntitySpoiler) {
-                TLRPC.TL_messageEntitySpoiler spoiler = (TLRPC.TL_messageEntitySpoiler) messageObject.messageOwner.entities.get(i);
-                for (int j = 0; j < spoiler.length; j++) {
-                    stringBuilder.setCharAt(spoiler.offset + j, spoilerChars[j % spoilerChars.length]);
+        ArrayList<TLRPC.MessageEntity> entities = com.exteragram.messenger.exinu.security.BlockedMessagesHelper.checkBlockedEntities(messageObject);
+        if (entities != null) {
+            for (int i = 0; i < entities.size(); i++) {
+                if (entities.get(i) instanceof TLRPC.TL_messageEntitySpoiler) {
+                    TLRPC.TL_messageEntitySpoiler spoiler = (TLRPC.TL_messageEntitySpoiler) entities.get(i);
+                    for (int j = 0; j < spoiler.length && spoiler.offset + j < stringBuilder.length(); j++) {
+                        stringBuilder.setCharAt(spoiler.offset + j, spoilerChars[j % spoilerChars.length]);
+                    }
                 }
             }
         }
@@ -3786,7 +3789,7 @@ public class NotificationsController extends BaseController implements Notificat
             } else {
                 icon = IconCompat.createWithResource(ApplicationLoader.applicationContext, R.drawable.book_group);
             }
-            if (supportsBubble) {
+            if (supportsBubble && !com.exteragram.messenger.exinu.ExInuConfig.getDisableChatBubbles()) {
                 NotificationCompat.BubbleMetadata.Builder bubbleBuilder =
                         new NotificationCompat.BubbleMetadata.Builder(
                                 PendingIntent.getActivity(ApplicationLoader.applicationContext, 0, intent, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT),

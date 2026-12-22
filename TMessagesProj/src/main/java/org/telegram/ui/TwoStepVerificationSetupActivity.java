@@ -993,6 +993,7 @@ public class TwoStepVerificationSetupActivity extends BaseFragment {
                 editTextFirstRow.setContentDescription(LocaleController.getString(R.string.LoginPassword));
                 editTextFirstRow.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
                 editTextFirstRow.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+                com.exteragram.messenger.exinu.ExInuUiUtils.setAutofillHint(editTextFirstRow, View.AUTOFILL_HINT_PASSWORD);
                 editTextFirstRow.setTransformationMethod(PasswordTransformationMethod.getInstance());
                 editTextFirstRow.setTypeface(Typeface.DEFAULT);
 
@@ -1019,6 +1020,7 @@ public class TwoStepVerificationSetupActivity extends BaseFragment {
                 editTextFirstRow.setContentDescription(LocaleController.getString(currentType == TYPE_CREATE_PASSWORD_STEP_1 ? R.string.EnterPassword : R.string.ReEnterPassword));
                 editTextFirstRow.setImeOptions(EditorInfo.IME_ACTION_NEXT | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
                 editTextFirstRow.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+                com.exteragram.messenger.exinu.ExInuUiUtils.setAutofillHint(editTextFirstRow, View.AUTOFILL_HINT_PASSWORD);
                 editTextFirstRow.setTransformationMethod(PasswordTransformationMethod.getInstance());
                 editTextFirstRow.setTypeface(Typeface.DEFAULT);
 

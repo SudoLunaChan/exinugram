@@ -58,6 +58,12 @@ public class BlurredBackgroundDrawableViewFactory {
         this.parent = parent;
     }
 
+    public void unsubscribe(@Nullable View view) {
+        if (viewPositionWatcher != null && view != null) {
+            viewPositionWatcher.unsubscribe(view);
+        }
+    }
+
     public void setGlassEngine(GlassEngine engine) {
         this.engine = engine;
     }

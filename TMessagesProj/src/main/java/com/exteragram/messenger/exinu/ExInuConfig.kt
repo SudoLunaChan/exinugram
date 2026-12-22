@@ -46,4 +46,102 @@ object ExInuConfig {
     var biometricAllowDeviceCredential: Boolean
         get() = getBoolean("biometricAllowDeviceCredential", false)
         set(value) = setBoolean("biometricAllowDeviceCredential", value)
+
+    /** Hide your own phone number in profile and settings headers. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var hideMyPhoneNumber: Boolean
+        get() = getBoolean("hideMyPhoneNumber", true)
+        set(value) = setBoolean("hideMyPhoneNumber", value)
+
+    /** Hide the wallet balance row in your own profile. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var hideProfileBalance: Boolean
+        get() = getBoolean("hideProfileBalance", false)
+        set(value) = setBoolean("hideProfileBalance", value)
+
+    /** Ignore Telegram's local "sensitive content" blur/restrictions. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var disableSensitive: Boolean
+        get() = getBoolean("disableSensitive", false)
+        set(value) = setBoolean("disableSensitive", value)
+
+    /** Show a confirmation before opening tg:// or t.me internal links. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var confirmInternalLinks: Boolean
+        get() = getBoolean("confirmInternalLinks", false)
+        set(value) = setBoolean("confirmInternalLinks", value)
+
+    /** Keep drafts local only; never upload them to Telegram cloud. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var disableDraftUpload: Boolean
+        get() = getBoolean("disableDraftUpload", false)
+        set(value) = setBoolean("disableDraftUpload", value)
+
+    /** Add .nomedia to private cached media folders so galleries do not index them. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var hideMediaCacheFromGallery: Boolean
+        get() = getBoolean("hideMediaCacheFromGallery", true)
+        set(value) = setBoolean("hideMediaCacheFromGallery", value)
+
+    /** Do not show Telegram's trending sticker/emoji packs. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var hideTrendingStickers: Boolean
+        get() = getBoolean("hideTrendingStickers", true)
+        set(value) = setBoolean("hideTrendingStickers", value)
+
+    /** Disable Android notification bubbles for chats. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var disableChatBubbles: Boolean
+        get() = getBoolean("disableChatBubbles", true)
+        set(value) = setBoolean("disableChatBubbles", value)
+
+    /** Hide the rich-text composer button. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var hideRichEditorButton: Boolean
+        get() = getBoolean("hideRichEditorButton", false)
+        set(value) = setBoolean("hideRichEditorButton", value)
+
+    /** Hide the AI message summary button. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var hideMessageSummary: Boolean
+        get() = getBoolean("hideMessageSummary", false)
+        set(value) = setBoolean("hideMessageSummary", value)
+
+    /** Hide AI compose/editor buttons across the app. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var hideAiEditor: Boolean
+        get() = getBoolean("hideAiEditor", false)
+        set(value) = setBoolean("hideAiEditor", value)
+
+    /** Hide "Post to story" / repost-to-story entry points. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var hideRepostToStory: Boolean
+        get() = getBoolean("hideRepostToStory", true)
+        set(value) = setBoolean("hideRepostToStory", value)
+
+    /** Show messages from blocked users behind a spoiler. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var spoilerBlockedMessages: Boolean
+        get() = getBoolean("spoilerBlockedMessages", false)
+        set(value) = setBoolean("spoilerBlockedMessages", value)
+
+    /** Also spoiler replies/forwards referencing blocked users. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var spoilerBlockedReplies: Boolean
+        get() = getBoolean("spoilerBlockedReplies", false)
+        set(value) = setBoolean("spoilerBlockedReplies", value)
 }

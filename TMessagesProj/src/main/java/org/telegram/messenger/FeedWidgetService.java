@@ -163,6 +163,7 @@ class FeedRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactory, N
                 messages.clear();
                 ArrayList<MessageObject> messArr = (ArrayList<MessageObject>) args[2];
                 messages.addAll(messArr);
+                accountInstance.getNotificationCenter().removeObserver(this, NotificationCenter.messagesDidLoad);
                 countDownLatch.countDown();
             }
         }

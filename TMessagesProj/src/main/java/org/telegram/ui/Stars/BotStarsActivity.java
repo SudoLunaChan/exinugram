@@ -988,6 +988,7 @@ public class BotStarsActivity extends BaseFragment implements NotificationCenter
     private int stats_dc = -1;
     @Override
     public boolean onFragmentCreate() {
+        if (com.exteragram.messenger.exinu.security.ParanoiaHelper.shouldHideRevenue(currentAccount, bot_id, type == TYPE_TON)) return false;
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.botStarsUpdated);
         checkStats();
         return super.onFragmentCreate();

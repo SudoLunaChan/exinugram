@@ -656,11 +656,12 @@ public class MessageObject {
     }
 
     public boolean hasMediaSpoilers() {
-        return !isRepostPreview && (messageOwner.media != null && messageOwner.media.spoiler || needDrawBluredPreview()) || isHiddenSensitive();
+        return !isRepostPreview && (messageOwner.media != null && messageOwner.media.spoiler || needDrawBluredPreview() || com.exteragram.messenger.exinu.security.BlockedMessagesHelper.shouldSpoil(this)) || isHiddenSensitive();
     }
 
     public Boolean isSensitiveCached;
     public boolean isSensitive() {
+        if (com.exteragram.messenger.exinu.ExInuConfig.getDisableSensitive()) return false;
         if (isSensitiveCached != null) return isSensitiveCached;
         if (messageOwner == null) return false;
         if (!canBeSensitive()) return false;
@@ -8220,7 +8221,7 @@ public class MessageObject {
             entities.add(entityItalic);
             return addEntitiesToText(text, entities, isOutOwner(), true, photoViewer, useManualParse);
         } else {
-            return addEntitiesToText(text, getEntities(), isOutOwner(), true, photoViewer, useManualParse);
+            return addEntitiesToText(text, com.exteragram.messenger.exinu.security.BlockedMessagesHelper.checkBlockedEntities(this, getEntities()), isOutOwner(), true, photoViewer, useManualParse);
         }
     }
 
