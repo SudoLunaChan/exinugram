@@ -10,14 +10,26 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import org.telegram.messenger.ApplicationLoader
+import java.util.concurrent.ConcurrentHashMap
 
 object ExInuConfig {
     private val prefs: SharedPreferences by lazy {
         ApplicationLoader.applicationContext.getSharedPreferences("exinu_settings", Context.MODE_PRIVATE)
     }
+    private val cache = ConcurrentHashMap<String, Boolean>()
 
-    private fun getBoolean(key: String, def: Boolean): Boolean = prefs.getBoolean(key, def)
-    private fun setBoolean(key: String, value: Boolean) = prefs.edit { putBoolean(key, value) }
+    private fun getBoolean(key: String, def: Boolean): Boolean {
+        val cached = cache[key]
+        if (cached != null) return cached
+        val value = prefs.getBoolean(key, def)
+        cache[key] = value
+        return value
+    }
+
+    private fun setBoolean(key: String, value: Boolean) {
+        cache[key] = value
+        prefs.edit { putBoolean(key, value) }
+    }
 
     /** Require biometric/device credential confirmation before deleting or clearing chats. */
     @get:JvmStatic

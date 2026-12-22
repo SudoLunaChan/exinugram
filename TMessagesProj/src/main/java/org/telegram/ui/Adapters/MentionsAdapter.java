@@ -1052,6 +1052,7 @@ public class MentionsAdapter extends RecyclerListView.SelectionAdapter implement
         lastForSearch = forSearch;
         StringBuilder result = new StringBuilder();
         int foundType = -1;
+        String trimmedText = null;
 
         boolean searchEmoji = !usernameOnly && text.length() > 0 && text.length() <= 14;
         String originalEmoji = "";
@@ -1216,7 +1217,7 @@ public class MentionsAdapter extends RecyclerListView.SelectionAdapter implement
             }
 //            searchForStickers(null, false);
             searchForContextBot(username, query);
-        } else if (allowStickers && parentFragment != null && parentFragment.getCurrentEncryptedChat() == null && (currentChat == null || ChatObject.canSendStickers(currentChat)) && text.trim().length() >= 2 && text.trim().indexOf(' ') < 0) {
+        } else if (allowStickers && parentFragment != null && parentFragment.getCurrentEncryptedChat() == null && (currentChat == null || ChatObject.canSendStickers(currentChat)) && (trimmedText = text.trim()).length() >= 2 && trimmedText.indexOf(' ') < 0) {
 //            searchForStickers(text.trim(), false);
             searchForContextBot(null, null);
         } else {
@@ -1238,10 +1239,8 @@ public class MentionsAdapter extends RecyclerListView.SelectionAdapter implement
             resultLength = result.length();
             foundType = 0;
         } else {
-            for (int a = searchPostion; a >= 0; a--) {
-                if (a >= text.length()) {
-                    continue;
-                }
+            final int searchEnd = Math.min(searchPostion, text.length() - 1);
+            for (int a = searchEnd; a >= 0; a--) {
                 char ch = text.charAt(a);
                 if (a == 0 || text.charAt(a - 1) == ' ' || text.charAt(a - 1) == '\n' || ch == ':') {
                     if (ch == '@') {
@@ -1256,7 +1255,8 @@ public class MentionsAdapter extends RecyclerListView.SelectionAdapter implement
                             dogPostion = a;
                             foundType = 0;
                             resultStartPosition = a;
-                            resultLength = result.length() + 1;
+                            resultLength = searchEnd - a + 1;
+                            result.append(text, a + 1, searchEnd + 1);
                             break;
                         }
                     } else if (ch == '#') {
@@ -1268,8 +1268,8 @@ public class MentionsAdapter extends RecyclerListView.SelectionAdapter implement
                         if (searchAdapterHelper.loadRecentHashtags()) {
                             foundType = 1;
                             resultStartPosition = a;
-                            resultLength = result.length() + 1;
-                            result.insert(0, ch);
+                            resultLength = searchEnd - a + 1;
+                            result.append('#').append(text, a + 1, searchEnd + 1);
                             break;
                         } else {
                             lastText = text;
@@ -1281,19 +1281,20 @@ public class MentionsAdapter extends RecyclerListView.SelectionAdapter implement
                     } else if (a == 0 && botInfo != null && ch == '/') {
                         foundType = 2;
                         resultStartPosition = a;
-                        resultLength = result.length() + 1;
+                        resultLength = searchEnd - a + 1;
+                        result.append(text, a + 1, searchEnd + 1);
                         break;
-                    } else if (ch == ':' && result.length() > 0) {
-                        boolean isNextPunctiationChar = punctuationsChars.indexOf(result.charAt(0)) >= 0;
-                        if (!isNextPunctiationChar || result.length() > 1) {
+                    } else if (ch == ':' && a < searchEnd) {
+                        boolean isNextPunctuationChar = punctuationsChars.indexOf(text.charAt(a + 1)) >= 0;
+                        if (!isNextPunctuationChar || a + 1 < searchEnd) {
                             foundType = 3;
                             resultStartPosition = a;
-                            resultLength = result.length() + 1;
+                            resultLength = searchEnd - a + 1;
+                            result.append(text, a + 1, searchEnd + 1);
                             break;
                         }
                     }
                 }
-                result.insert(0, ch);
             }
         }
         if (oldHintHashtag == null && hintHashtag != null) {

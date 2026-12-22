@@ -118,11 +118,12 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
 
             @Override
             public void afterTextChanged(Editable s) {
-                if (lineCount != getLineCount()) {
+                final int newLineCount = getLineCount();
+                if (lineCount != newLineCount) {
                     if (!isInitLineCount && getMeasuredWidth() > 0) {
-                        onLineCountChanged(lineCount, getLineCount());
+                        onLineCountChanged(lineCount, newLineCount);
                     }
-                    lineCount = getLineCount();
+                    lineCount = newLineCount;
                 }
             }
         });

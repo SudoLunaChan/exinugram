@@ -6486,14 +6486,16 @@ public class ChatActivityEnterView extends FrameLayout implements
                 if ((before == 0 && !TextUtils.isEmpty(charSequence) || before != 0 && TextUtils.isEmpty(charSequence)) && allowChangeToSmile) {
                     setEmojiButtonImage(false, true);
                 }
-                if (lineCount != messageEditText.getLineCount()) {
-                    heightShouldBeChanged = (messageEditText.getLineCount() >= 4) != (lineCount >= 4);
+                final int newLineCount = messageEditText.getLineCount();
+                if (lineCount != newLineCount) {
+                    heightShouldBeChanged = (newLineCount >= 4) != (lineCount >= 4);
                     if (!isInitLineCount && messageEditText.getMeasuredWidth() > 0) {
-                        onLineCountChanged(lineCount, messageEditText.getLineCount());
+                        onLineCountChanged(lineCount, newLineCount);
                     }
-                    lineCount = messageEditText.getLineCount();
-                    showAiButton(lineCount > 2 && charSequence != null && !TextUtils.isEmpty(charSequence.toString().trim()));
-                    showRichButton(lineCount > 2 && charSequence != null && !TextUtils.isEmpty(charSequence.toString().trim()));
+                    lineCount = newLineCount;
+                    final boolean showAiAndRich = newLineCount > 2 && hasNonSpaceText(charSequence);
+                    showAiButton(showAiAndRich);
+                    showRichButton(showAiAndRich);
                 } else {
                     heightShouldBeChanged = false;
                 }
@@ -6506,7 +6508,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
                 isPaste = false;
                 checkSendButton(true);
-                CharSequence message = AndroidUtilities.getTrimmedString(charSequence.toString());
+                final boolean hasText = hasMessageText(charSequence);
                 if (delegate != null) {
                     if (!ignoreTextChange) {
                         boolean bigChange = before > count + 1 || (count - before) > 2;
@@ -6520,7 +6522,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 if (innerTextChange != 2 && (count - before) > 1) {
                     processChange = true;
                 }
-                if (editingMessageObject == null && !canWriteToChannel && message.length() != 0 && lastTypingTimeSend < System.currentTimeMillis() - 5000 && !ignoreTextChange) {
+                if (editingMessageObject == null && !canWriteToChannel && hasText && lastTypingTimeSend < System.currentTimeMillis() - 5000 && !ignoreTextChange) {
                     lastTypingTimeSend = System.currentTimeMillis();
                     if (delegate != null) {
                         delegate.needSendTyping();
@@ -6608,9 +6610,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
                 }
 
-                showAiButton(lineCount > 2 && editable != null && !TextUtils.isEmpty(editable.toString().trim()));
+                final boolean showAiAndRich = lineCount > 2 && hasNonSpaceText(editable);
+                showAiButton(showAiAndRich);
                 checkIsEphemeralMessage(true);
-                showRichButton(lineCount > 2 && editable != null && !TextUtils.isEmpty(editable.toString().trim()));
+                showRichButton(showAiAndRich);
             }
         });
         messageEditText.addTextChangedListener(new EditTextSuggestionsFix());
@@ -6627,6 +6630,31 @@ public class ChatActivityEnterView extends FrameLayout implements
             parentFragment.applyDraftMaybe(false);
         }
         updateFieldRight(lastAttachVisible);
+    }
+
+    private static boolean hasNonSpaceText(CharSequence text) {
+        if (text == null) {
+            return false;
+        }
+        for (int i = 0, length = text.length(); i < length; i++) {
+            if (text.charAt(i) > ' ') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasMessageText(CharSequence text) {
+        if (text == null) {
+            return false;
+        }
+        for (int i = 0, length = text.length(); i < length; i++) {
+            char ch = text.charAt(i);
+            if (ch != ' ' && ch != '\n') {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean shownAiButton;
@@ -7595,15 +7623,21 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     private void checkIsEphemeralMessage(boolean animated) {
-        final String text = getEditText() != null ? getEditText().toString() : null;
-        final boolean isEphemeralVisible = dialog_id < 0 && isChat && editingMessageObject == null && (
-            EphemeralMessagesHelper.getInstance(currentAccount).isEphemeralCommand(text, lastBotInfo)
-                || replyingMessageObject != null && replyingMessageObject.isEphemeral()
-        );
+        boolean isEphemeralVisible = false;
+        if (dialog_id < 0 && isChat && editingMessageObject == null) {
+            if (replyingMessageObject != null && replyingMessageObject.isEphemeral()) {
+                isEphemeralVisible = true;
+            } else if (lastBotInfo != null && lastBotInfo.size() > 0) {
+                final Editable text = getEditText();
+                if (text != null && text.length() >= 2 && text.charAt(0) == '/') {
+                    isEphemeralVisible = EphemeralMessagesHelper.getInstance(currentAccount).isEphemeralCommand(text.toString(), lastBotInfo);
+                }
+            }
+        }
 
         final boolean changed = animatorEphemeralMessageVisibility.getValue() != isEphemeralVisible;
         animatorEphemeralMessageVisibility.setValue(isEphemeralVisible, animated);
-        if (sendButton != null) {
+        if (sendButton != null && sendButton.hidePrice != isEphemeralVisible) {
             sendButton.hidePrice = isEphemeralVisible;
             sendButton.invalidate();
         }
