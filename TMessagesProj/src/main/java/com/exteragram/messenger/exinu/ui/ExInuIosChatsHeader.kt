@@ -87,7 +87,7 @@ class ExInuIosChatsHeader(
         if (maxRight <= minLeft) return
         val textWidth = title.textWidth
         val left = (actionBar.width - textWidth) / 2f
-        val target = left.coerceIn(minLeft.toFloat(), maxRight - textWidth)
+        val target = left.coerceIn(minLeft.toFloat(), maxRight - textWidth.toFloat())
         val dx = target - title.left
         if (kotlin.math.abs(titles.translationX - dx) > 0.5f) {
             titles.translationX = dx

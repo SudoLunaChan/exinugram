@@ -76,7 +76,7 @@ class ExInuBannerView(
                 GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(0xFFFF8A3D.toInt(), 0xFFFFD166.toInt(), 0xFFFFC2CC.toInt())
             )
-        }, LayoutParams.MATCH_PARENT, dp(3f).apply { gravity = Gravity.BOTTOM })
+        }, LayoutParams(LayoutParams.MATCH_PARENT, dp(3f), Gravity.BOTTOM))
 
         val logo = ImageView(context).apply {
             setImageResource(if (hero) R.drawable.exinu_logo_mark else R.drawable.exinu_badge_mono)
