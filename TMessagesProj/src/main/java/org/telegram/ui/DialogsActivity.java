@@ -529,6 +529,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private boolean downloadsItemVisible;
     public ActionBarMenuItem searchItem;
     private ActionBarMenuItem optionsItem;
+    private com.exteragram.messenger.exinu.ui.ExInuIosChatsHeader exinuIosHeader;
     private ActionBarMenuItem speedItem;
     public static boolean switchingTheme;
     private ActionBarMenuItem doneItem;
@@ -3662,6 +3663,25 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         updateDrawerButton();
+
+        if (com.exteragram.messenger.exinu.ExInuConfig.getIosChatsHeader()
+                && !com.exteragram.messenger.exinu.ExInuConfig.getHyperFastMode()
+                && !onlySelect && folderId == 0 && initialDialogsType == DIALOGS_TYPE_DEFAULT) {
+            exinuIosHeader = new com.exteragram.messenger.exinu.ui.ExInuIosChatsHeader(
+                actionBar,
+                () -> {
+                    createActionMode(null);
+                    actionBar.showActionMode();
+                },
+                this::openWriteContacts
+            );
+            exinuIosHeader.attach();
+            if (optionsItem != null && optionsItem.getIconView() != null) {
+                optionsItem.getIconView().setAlpha(0f);
+            }
+        } else {
+            exinuIosHeader = null;
+        }
 
         searchItem.setSearchFieldHint(getString(R.string.Search));
         searchItem.setContentDescription(getString(R.string.Search));

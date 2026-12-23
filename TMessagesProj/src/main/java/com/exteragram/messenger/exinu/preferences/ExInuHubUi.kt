@@ -5,8 +5,10 @@
 package com.exteragram.messenger.exinu.preferences
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Outline
+import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.text.SpannableString
 import android.text.Spanned
@@ -41,15 +43,20 @@ class ExInuBannerView(
 
     private val scrim = GradientDrawable(
         GradientDrawable.Orientation.BOTTOM_TOP,
-        intArrayOf(0xD8000000.toInt(), 0x66000000.toInt(), 0x00000000)
+        intArrayOf(0xF01B1650.toInt(), 0x991B1650.toInt(), 0x001B1650)
     )
+    private val sheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0x2EFFF6EA.toInt()
+    }
+    private var sheenProgress = -1f
+    private var sheenAnim: android.animation.ValueAnimator? = null
 
     init {
         setWillNotDraw(false)
         clipToOutline = true
         outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
-                outline.setRoundRect(0, 0, view.width, view.height, dp(18f).toFloat())
+                outline.setRoundRect(0, 0, view.width, view.height, dp(20f).toFloat())
             }
         }
 
@@ -63,16 +70,22 @@ class ExInuBannerView(
         content.addView(image, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
         content.addView(View(context).apply { background = scrim }, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
 
-        if (hero) {
-            val logo = ImageView(context).apply {
-                setImageResource(R.drawable.exinu_logo_mark)
-                alpha = 0.95f
-            }
-            content.addView(logo, LayoutParams(dp(54f), dp(54f)).apply {
-                gravity = Gravity.TOP or Gravity.END
-                setMargins(0, dp(14f), dp(16f), 0)
-            })
+        // Soft v3 colour accent bar along the bottom edge
+        content.addView(View(context).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(0xFFFF8A3D.toInt(), 0xFFFFD166.toInt(), 0xFFFFC2CC.toInt())
+            )
+        }, LayoutParams.MATCH_PARENT, dp(3f).apply { gravity = Gravity.BOTTOM })
+
+        val logo = ImageView(context).apply {
+            setImageResource(if (hero) R.drawable.exinu_logo_mark else R.drawable.exinu_badge_mono)
+            alpha = if (hero) 0.98f else 0.55f
         }
+        content.addView(logo, LayoutParams(if (hero) dp(62f) else dp(44f), if (hero) dp(62f) else dp(44f)).apply {
+            gravity = Gravity.TOP or Gravity.END
+            setMargins(0, dp(14f), dp(16f), 0)
+        })
 
         val textBox = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -107,6 +120,38 @@ class ExInuBannerView(
             })
         }
         content.addView(textBox, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (!com.exteragram.messenger.exinu.ExInuConfig.hyperFastMode) {
+            sheenAnim = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 900L
+                addUpdateListener { a ->
+                    sheenProgress = a.animatedValue as Float
+                    invalidate()
+                }
+                start()
+            }
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        sheenAnim?.cancel()
+        sheenAnim = null
+        super.onDetachedFromWindow()
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        super.dispatchDraw(canvas)
+        if (sheenProgress in 0f..1f) {
+            val band = width * 0.32f
+            val x = -band + sheenProgress * (width + band * 2)
+            canvas.save()
+            canvas.clipRect(0f, 0f, width.toFloat(), height.toFloat())
+            canvas.drawRect(x, 0f, x + band, height.toFloat(), sheen)
+            canvas.restore()
+        }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

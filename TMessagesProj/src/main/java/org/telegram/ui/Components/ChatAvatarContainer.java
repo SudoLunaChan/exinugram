@@ -1064,6 +1064,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             rightDrawable2ContentDescription = LocaleController.getString(R.string.AccDescrVerified);
             rightDrawableIsScamOrVerified = true;
         }
+        boolean badgeIsPrimary = false;
         if (badge != null) {
             emojiStatusDrawable2.set(badge.getDocumentId(), animated);
             emojiStatusDrawable2.setParticles(true, false);
@@ -1071,17 +1072,27 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             if (hasStatus && !statusIcons.isEmpty()) {
                 statusIcons.remove(statusIcons.size() - 1);
             }
-            statusIcons.add(emojiStatusDrawable2);
+            // ExInuGram: the badge stays directly after the name (primary slot), ahead
+            // of the premium emoji, and never swaps to the far-left secondary slot.
+            if (hasStatus) {
+                badgeIsPrimary = true;
+            } else {
+                statusIcons.add(emojiStatusDrawable2);
+            }
             rightDrawableIsScamOrVerified = true;
         }
 
         if (hasStatus) {
             emojiStatusDrawable.set(DialogObject.getEmojiStatusDocumentId(emojiStatus), animated);
             emojiStatusDrawable.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
-            drawable1 = emojiStatusDrawable;
-
-            if (!statusIcons.isEmpty()) {
-                drawable2 = statusIcons.get(0);
+            if (badgeIsPrimary) {
+                drawable1 = emojiStatusDrawable2;
+                drawable2 = emojiStatusDrawable;
+            } else {
+                drawable1 = emojiStatusDrawable;
+                if (!statusIcons.isEmpty()) {
+                    drawable2 = statusIcons.get(0);
+                }
             }
         } else if (premium) {
             if (badge != null) {

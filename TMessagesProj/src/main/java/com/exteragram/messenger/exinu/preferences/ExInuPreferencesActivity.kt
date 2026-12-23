@@ -7,7 +7,10 @@ package com.exteragram.messenger.exinu.preferences
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.exteragram.messenger.exinu.ExInuConfig
 import com.exteragram.messenger.exinu.ExInuIosEngine
+import com.exteragram.messenger.exinu.ExInuMotionBlur
+import com.exteragram.messenger.exinu.ui.ExInuConnectingBar
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.R
@@ -28,7 +31,11 @@ class ExInuPreferencesActivity : ExInuHubActivity() {
         DIAG_COMPAT,
         DIAG_LOG,
         DIAG_COPY,
-        DIAG_CLEAR
+        DIAG_CLEAR,
+        CHANNEL,
+        HYPER_FAST,
+        GLASS_TOUCH,
+        ENGINE_LOG
     }
 
     override fun getTitle(): String = getString(R.string.ExinuSettingsTitle)
@@ -38,6 +45,37 @@ class ExInuPreferencesActivity : ExInuHubActivity() {
         items.add(UItem.asShadow(getString(R.string.ExinuBasedOn)))
 
         items.add(UItem.asHeader(getString(R.string.ExinuHubSection)))
+        items.add(
+            uCheck(
+                MainItem.HYPER_FAST,
+                getString(R.string.ExinuHyperFast),
+                ExInuConfig.hyperFastMode,
+                getString(R.string.ExinuHyperFastInfo),
+                searchable = true,
+                linkAlias = "exinuHyperFast",
+                icon = R.drawable.msg_speed
+            )
+        )
+        items.add(
+            uCheck(
+                MainItem.GLASS_TOUCH,
+                getString(R.string.ExinuGlassTouch),
+                ExInuConfig.glassTouch,
+                getString(R.string.ExinuGlassTouchInfo),
+                linkAlias = "exinuGlassTouch",
+                icon = R.drawable.msg_blur_linear
+            )
+        )
+        items.add(
+            uButton(
+                MainItem.CHANNEL,
+                getString(R.string.ExinuChannel),
+                R.drawable.msg_link,
+                value = "@exinugram",
+                subtext = getString(R.string.ExinuChannelInfo),
+                linkAlias = "exinuChannel"
+            )
+        )
         items.add(
             uButton(
                 MainItem.HUB_IOS,
@@ -85,6 +123,15 @@ class ExInuPreferencesActivity : ExInuHubActivity() {
         )
 
         items.add(UItem.asHeader(getString(R.string.ExinuHubDiagnostics)))
+        items.add(
+            uCheck(
+                MainItem.ENGINE_LOG,
+                getString(R.string.ExinuEngineLog),
+                ExInuConfig.iosEngineLog,
+                getString(R.string.ExinuEngineLogInfo),
+                linkAlias = "exinuEngineLog"
+            )
+        )
         val compat = ExInuIosEngine.compat().ifEmpty { getString(R.string.ExinuIosLogEmpty) }
         items.add(
             UItem.asCustom(
@@ -118,6 +165,33 @@ class ExInuPreferencesActivity : ExInuHubActivity() {
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
         when (item.id) {
+            MainItem.HYPER_FAST.ordinal + 1 -> {
+                toggleBooleanSettingAndRefresh(item) { value ->
+                    ExInuConfig.hyperFastMode = value
+                    ExInuIosEngine.refresh()
+                    ExInuMotionBlur.refresh()
+                    if (value) {
+                        ExInuConnectingBar.detach()
+                    } else {
+                        parentActivity?.let { ExInuConnectingBar.sync(it, org.telegram.tgnet.ConnectionsManager.getInstance(currentAccount).connectionState) }
+                    }
+                    parentLayout.rebuildFragments(0)
+                }
+            }
+            MainItem.GLASS_TOUCH.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.glassTouch = it }
+            MainItem.ENGINE_LOG.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) {
+                ExInuConfig.iosEngineLog = it
+                ExInuIosEngine.syncLogging()
+            }
+            MainItem.CHANNEL.ordinal + 1 -> {
+                try {
+                    parentActivity?.startActivity(android.content.Intent(
+                        android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://t.me/exinugram")
+                    ))
+                } catch (_: Throwable) {
+                }
+            }
             MainItem.HUB_IOS.ordinal + 1 -> presentFragment(ExInuIosHubActivity())
             MainItem.HUB_GLASS.ordinal + 1 -> presentFragment(ExInuGlassHubActivity())
             MainItem.HUB_GLASSGRAM.ordinal + 1 -> presentFragment(ExInuGlassgramHubActivity())

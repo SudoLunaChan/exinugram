@@ -7475,6 +7475,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     View feedbackView;
 
     @Override
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onTouch(this, ev);
+        return super.dispatchTouchEvent(ev);
+    }
+
     protected void onResume() {
         super.onResume();
         getWindow().getDecorView().setVisibility(View.VISIBLE);

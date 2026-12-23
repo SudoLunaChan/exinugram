@@ -277,6 +277,14 @@ public final class Bridge {
                         if (str.equals("log")) {
                             return Log.report();
                         }
+                        if (str.equals("log:on")) {
+                            Log.ENABLED = true;
+                            return "ok";
+                        }
+                        if (str.equals("log:off")) {
+                            Log.ENABLED = false;
+                            return "ok";
+                        }
                         if (!str.equals("fronterr") && !str.equals("prefserr") && !str.equals("linkserr")) {
                             if (str.equals("logclear")) {
                                 Log.clear();

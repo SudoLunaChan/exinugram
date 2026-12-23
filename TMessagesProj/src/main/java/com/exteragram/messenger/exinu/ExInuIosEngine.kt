@@ -55,6 +55,7 @@ object ExInuIosEngine {
                     context.resources.configuration.locales.takeIf { it.size() > 0 }?.get(0)?.language
                         ?: Locale.getDefault().language
                 )
+                syncLogging()
                 refresh()
                 val hooks = cmd("engine:full")?.toIntOrNull() ?: 0
                 installedHooks = hooks
@@ -71,6 +72,7 @@ object ExInuIosEngine {
     @JvmStatic
     fun refresh() {
         if (!started) return
+        syncLogging()
         val line = "cfg:" + buildCfg()
         if (line == lastCfg) return
         synchronized(this) {
@@ -138,22 +140,30 @@ object ExInuIosEngine {
         }
     }
 
+    /** Applies the current diagnostic logging preference (off by default). */
+    @JvmStatic
+    fun syncLogging() {
+        cmd(if (ExInuConfig.iosEngineLog) "log:on" else "log:off")
+    }
+
     private fun bool(v: Boolean) = if (v) 1 else 0
 
     private fun buildCfg(): String {
+        val fast = ExInuConfig.hyperFastMode
+        val on = { v: Boolean -> bool(!fast && v) }
         val values = linkedMapOf(
-            "scrolling" to bool(ExInuConfig.iosLegacyScrolling),
+            "scrolling" to bool(!fast && ExInuConfig.iosLegacyScrolling),
             "margin" to ExInuConfig.iosSafeMargin,
             "x_idx" to ExInuConfig.iosBubbleXIdx,
             "y_idx" to ExInuConfig.iosBubbleYIdx,
-            "bubble" to bool(ExInuConfig.iosHeaderCapsule),
-            "adaptive" to bool(ExInuConfig.iosBubbleAdaptive),
-            "glass" to bool(ExInuConfig.iosBubbleGlass),
+            "bubble" to on(ExInuConfig.iosHeaderCapsule),
+            "adaptive" to bool(!fast && ExInuConfig.iosBubbleAdaptive),
+            "glass" to on(ExInuConfig.iosBubbleGlass),
             "pad_idx" to ExInuConfig.iosBubblePadIdx,
-            "glare" to ExInuConfig.iosGlareV4,
-            "perf_quality" to ExInuConfig.iosPerfQuality,
-            "liquid" to ExInuConfig.iosLiquidIdx,
-            "ios_glass" to bool(ExInuConfig.iosLiquidGlass),
+            "glare" to if (fast) 2 else ExInuConfig.iosGlareV4,
+            "perf_quality" to if (fast) 3 else ExInuConfig.iosPerfQuality,
+            "liquid" to if (fast) 0 else ExInuConfig.iosLiquidIdx,
+            "ios_glass" to on(ExInuConfig.iosLiquidGlass),
             "glass_refract" to ExInuConfig.iosGlassRefract,
             "glass_optics" to ExInuConfig.iosGlassOptics,
             "glass_tint" to ExInuConfig.iosGlassTint,
@@ -162,20 +172,22 @@ object ExInuIosEngine {
             "glass_rim" to ExInuConfig.iosGlassRim,
             "glass_light" to ExInuConfig.iosGlassLight,
             "glass_fringe" to ExInuConfig.iosGlassFringe,
-            "press_on" to bool(ExInuConfig.iosPress),
-            "badge" to bool(ExInuConfig.iosUnreadBadge && ExInuConfig.iosHeaderCapsule),
-            "ios_fade" to bool(ExInuConfig.iosFade),
-            "pfade" to bool(ExInuConfig.iosBubbleProfileFade),
-            "ios_chat_enter" to bool(ExInuConfig.iosChatEnter),
-            "ios_search_bar" to bool(ExInuConfig.iosSearchBar),
-            "ios_profile_open" to bool(ExInuConfig.iosProfileOpen),
-            "ios_selection" to bool(ExInuConfig.iosSelection),
-            "ios_dialogs_header" to bool(ExInuConfig.iosDialogsHeader),
-            "ios_bot_glass" to bool(ExInuConfig.iosBotGlass),
-            "ios_dialogs_buttons" to bool(ExInuConfig.iosDialogsButtons),
-            "ios_dialogs_selection" to bool(ExInuConfig.iosDialogsSelection),
+            "press_on" to on(ExInuConfig.iosPress),
+            "badge" to on(ExInuConfig.iosUnreadBadge && ExInuConfig.iosHeaderCapsule),
+            "ios_fade" to on(ExInuConfig.iosFade),
+            "pfade" to on(ExInuConfig.iosBubbleProfileFade),
+            "ios_chat_enter" to on(ExInuConfig.iosChatEnter),
+            "ios_search_bar" to on(ExInuConfig.iosSearchBar),
+            "ios_profile_open" to on(ExInuConfig.iosProfileOpen),
+            "ios_selection" to on(ExInuConfig.iosSelection),
+            // Native ExInu iOS chats header replaces the engine's dialogs header hooks to
+            // avoid duplicate top menus and crashes on chat open.
+            "ios_dialogs_header" to bool(!fast && ExInuConfig.iosDialogsHeader && !ExInuConfig.iosChatsHeader),
+            "ios_bot_glass" to on(ExInuConfig.iosBotGlass),
+            "ios_dialogs_buttons" to bool(!fast && ExInuConfig.iosDialogsButtons && !ExInuConfig.iosChatsHeader),
+            "ios_dialogs_selection" to on(ExInuConfig.iosDialogsSelection),
             "hide_gift" to bool(ExInuConfig.iosHideGift),
-            "ios_tab_lens" to bool(ExInuConfig.iosTabLens)
+            "ios_tab_lens" to on(ExInuConfig.iosTabLens)
         )
         return values.entries.joinToString(";") { "${it.key}=${it.value}" }
     }

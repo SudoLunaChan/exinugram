@@ -169,6 +169,9 @@ object BadgesController {
     fun shouldUseSecondaryBadgeSlot(user: TLRPC.User?, badge: BadgeDTO? = getBadge(user)): Boolean {
         user ?: return false
         badge ?: return false
+        // ExInuGram: the mono logo badge is a primary status icon, never a secondary
+        // (bot-verification) slot — that secondary slot caused it to jump left of the name.
+        if (ExInuBadges.isExInuBadge(badge)) return false
         return canChangeBadge(user) && (badge != getDefaultBadge(user) || isDeveloper(user))
     }
 

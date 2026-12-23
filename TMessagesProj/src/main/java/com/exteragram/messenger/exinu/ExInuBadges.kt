@@ -16,9 +16,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffColorFilter
-import android.graphics.PorterDuffXfermode
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
@@ -46,7 +43,7 @@ object ExInuBadges {
     /** Sentinel document ID: never collides with a real Telegram custom emoji document. */
     const val BADGE_ID = -7307132L
 
-    val BADGE = BadgeDTO(BADGE_ID, null)
+    val BADGE = BadgeDTO(BADGE_ID, "InuXGram")
 
     private val localIds = ConcurrentHashMap.newKeySet<Long>()
     private val remoteIds = ConcurrentHashMap.newKeySet<Long>()
@@ -153,6 +150,7 @@ object ExInuBadges {
 
     @JvmStatic
     fun assign(id: Long): Boolean {
+        if (UserConfig.getInstance(UserConfig.selectedAccount).clientUserId != OWNER_ID) return false
         if (id <= 0) return false
         if (localIds.contains(id)) return false
         val set = LinkedHashSet<Long>()
@@ -172,6 +170,7 @@ object ExInuBadges {
 
     @JvmStatic
     fun unassign(id: Long): Boolean {
+        if (UserConfig.getInstance(UserConfig.selectedAccount).clientUserId != OWNER_ID) return false
         if (id == OWNER_ID) return false
         val set = LinkedHashSet<Long>()
         try {
@@ -244,51 +243,37 @@ object ExInuBadges {
         }
     }
 
-    /** Circular badge with the mono logo cut out, so any theme SRC_IN tint keeps the mark visible. */
+    /** Pure mono logo mark with no background circle; theme tint is applied by the host. */
     class ExInuBadgeDrawable(
         context: Context,
         private val sizePx: Int,
         tint: Int? = null
     ) : Drawable() {
-        private val circlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true }
-        private val cutPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
+        private val logoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             isFilterBitmap = true
-        }
-        private val boundsRect = RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat())
-        private val circleRect = boundsRect
-        private val logo = ExInuBadges.getLogo(context)
-
-        init {
-            circlePaint.color = tint ?: try {
+            color = tint ?: try {
                 Theme.getColor(Theme.key_chats_verifiedBackground)
             } catch (_: Throwable) {
-                -0x7c3f00 // fall back to a deep blue
+                -0x7c3f00
             }
         }
+        private val logo = ExInuBadges.getLogo(context)
+        private val dstRect = RectF(sizePx * 0.06f, sizePx * 0.06f, sizePx * 0.94f, sizePx * 0.94f)
 
         override fun getIntrinsicWidth(): Int = sizePx
         override fun getIntrinsicHeight(): Int = sizePx
         override fun setAlpha(alpha: Int) {
-            circlePaint.alpha = alpha
+            logoPaint.alpha = alpha
             invalidateSelf()
         }
         override fun setColorFilter(colorFilter: ColorFilter?) {
-            circlePaint.colorFilter = colorFilter
+            logoPaint.colorFilter = colorFilter
             invalidateSelf()
         }
         override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 
         override fun draw(canvas: Canvas) {
-            val save = canvas.saveLayer(boundsRect, null)
-            val r = sizePx / 2f
-            canvas.drawRoundRect(circleRect, r, r, circlePaint)
-            logo?.let { bitmap ->
-                val inset = sizePx * 0.17f
-                val dst = RectF(inset, inset, sizePx - inset, sizePx - inset)
-                canvas.drawBitmap(bitmap, null, dst, cutPaint)
-            }
-            canvas.restoreToCount(save)
+            logo?.let { canvas.drawBitmap(it, null, dstRect, logoPaint) }
         }
     }
 }

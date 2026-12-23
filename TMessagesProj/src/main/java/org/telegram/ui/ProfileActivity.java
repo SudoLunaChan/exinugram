@@ -12501,19 +12501,28 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     statusIcons.add(getVerifiedCrossfadeDrawable());
                     nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.AccDescrVerified);
                 }
+                boolean badgeIsPrimary = false;
                 if (badge != null) {
                     if (hasStatus && !statusIcons.isEmpty()) {
                         statusIcons.remove(statusIcons.size() - 1);
                     }
-                    statusIcons.add(getBadgeDrawable(badge, true));
+                    if (hasStatus) {
+                        badgeIsPrimary = true;
+                    } else {
+                        statusIcons.add(getBadgeDrawable(badge, true));
+                    }
                 }
 
                 if (hasStatus) {
-                    rightDrawable1 = getEmojiStatusDrawable(user.emoji_status, true, true);
-                    nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.AccDescrPremium);
-
-                    if (!statusIcons.isEmpty()) {
-                        rightDrawable2 = statusIcons.get(0);
+                    if (badgeIsPrimary) {
+                        rightDrawable1 = getBadgeDrawable(badge, true);
+                        rightDrawable2 = getEmojiStatusDrawable(user.emoji_status, true, true);
+                    } else {
+                        rightDrawable1 = getEmojiStatusDrawable(user.emoji_status, true, true);
+                        nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.AccDescrPremium);
+                        if (!statusIcons.isEmpty()) {
+                            rightDrawable2 = statusIcons.get(0);
+                        }
                     }
                 } else if (isPremium) {
                     if (badge != null) {

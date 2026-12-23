@@ -19,6 +19,8 @@ public final class Log {
     private static final long MAX_AGE_MS = 86400000;
     private static final int REPORT_LINES = 60;
     public static final String TAG = "IOSExp";
+    // ExInuGram: logging is disabled by default to avoid per-frame file/logcat overhead.
+    public static volatile boolean ENABLED = false;
     private static final int TRACE_FRAMES = 12;
     private static File file;
     private static int head;
@@ -134,6 +136,9 @@ public final class Log {
     }
 
     private static void line(String str, String str2, String str3, Throwable th) {
+        if (!ENABLED && !"CRASH".equals(str)) {
+            return;
+        }
         try {
             start();
             StringBuilder sb = new StringBuilder(160);

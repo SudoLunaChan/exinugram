@@ -33,8 +33,7 @@ class ExInuBadgeHubActivity : ExInuHubActivity() {
         OWNER_LINK,
         ASSIGN,
         MANAGE,
-        REFRESH,
-        REMOTE_URL
+        REFRESH
     }
 
     private val isOwner: Boolean
@@ -87,7 +86,6 @@ class ExInuBadgeHubActivity : ExInuHubActivity() {
 
         items.add(UItem.asHeader(getString(R.string.ExinuBadgeRemoteInfo)))
         items.add(uButton(BadgeItem.REFRESH, getString(R.string.ExinuBadgeRefresh), linkAlias = "exinuBadgeRefresh"))
-        items.add(uButton(BadgeItem.REMOTE_URL, getString(R.string.ExinuBadgeRemoteUrl), value = ExInuConfig.developerBadgeUrl, linkAlias = "exinuBadgeUrl"))
     }
 
     private fun badgePreview(context: android.content.Context): View =
@@ -126,7 +124,6 @@ class ExInuBadgeHubActivity : ExInuHubActivity() {
             BadgeItem.ASSIGN.ordinal + 1 -> showAssignDialog()
             BadgeItem.MANAGE.ordinal + 1 -> showManageDialog()
             BadgeItem.REFRESH.ordinal + 1 -> refreshRemote()
-            BadgeItem.REMOTE_URL.ordinal + 1 -> showUrlDialog()
         }
     }
 
@@ -196,30 +193,6 @@ class ExInuBadgeHubActivity : ExInuHubActivity() {
                     .show()
             }
             .setNegativeButton(getString(R.string.Close), null)
-            .show()
-    }
-
-    private fun showUrlDialog() {
-        val ctx = parentActivity ?: return
-        val input = EditText(ctx).apply {
-            setText(ExInuConfig.developerBadgeUrl)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText))
-        }
-        val pad = AndroidUtilities.dp(20f)
-        val container = FrameLayout(ctx).apply {
-            setPadding(pad, pad / 2, pad, pad / 2)
-            addView(input, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
-        }
-        AlertDialog.Builder(ctx)
-            .setTitle(getString(R.string.ExinuBadgeRemoteUrl))
-            .setView(container)
-            .setPositiveButton(getString(R.string.Done)) { _, _ ->
-                ExInuConfig.developerBadgeUrl = input.text.toString().trim()
-                ExInuBadges.refreshRemote()
-                listView.adapter?.update(true)
-            }
-            .setNegativeButton(getString(R.string.Cancel), null)
             .show()
     }
 

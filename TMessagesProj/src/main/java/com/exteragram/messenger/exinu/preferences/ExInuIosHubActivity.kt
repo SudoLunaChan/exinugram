@@ -18,6 +18,11 @@ class ExInuIosHubActivity : ExInuHubActivity() {
 
     private enum class IosItem {
         CONNECTING_BAR,
+        IOS_CHATS_HEADER,
+        IOS_COMPOSE,
+        GLASS_TOUCH_STYLE,
+        GLASS_TOUCH_LENS,
+        GLASS_TOUCH_HAPTIC,
         CAPSULE,
         PROFILE_FADE,
         UNREAD_BADGE,
@@ -36,6 +41,10 @@ class ExInuIosHubActivity : ExInuHubActivity() {
         RESET_ALL
     }
 
+    private val GLASS_TOUCH_STYLES = intArrayOf(
+        R.string.ExinuGlassTouchSoft, R.string.ExinuGlassTouchSpring, R.string.ExinuGlassTouchJelly
+    )
+
     override fun getTitle(): String = getString(R.string.ExinuIosSection)
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
@@ -43,6 +52,14 @@ class ExInuIosHubActivity : ExInuHubActivity() {
 
         items.add(UItem.asHeader(getString(R.string.ExinuIosSection)))
         items.add(check(IosItem.CONNECTING_BAR, R.string.ExinuIosConnectingBar, R.string.ExinuIosConnectingBarInfo, ExInuConfig.iosConnectingBar, "exinuIosConnectingBar"))
+        items.add(check(IosItem.IOS_CHATS_HEADER, R.string.ExinuIosChatsHeader, null, ExInuConfig.iosChatsHeader, "exinuIosChatsHeader"))
+        items.add(check(IosItem.IOS_COMPOSE, R.string.ExinuIosCompose, null, ExInuConfig.iosCompose, "exinuIosCompose"))
+        if (ExInuConfig.glassTouch) {
+            items.add(UItem.asHeader(getString(R.string.ExinuGlassTouch)))
+            items.add(uButton(IosItem.GLASS_TOUCH_STYLE, getString(R.string.ExinuGlassTouchStyle), value = label(GLASS_TOUCH_STYLES, ExInuConfig.glassTouchStyle), linkAlias = "exinuGlassTouchStyle"))
+            items.add(check(IosItem.GLASS_TOUCH_LENS, R.string.ExinuGlassTouchLens, null, ExInuConfig.glassTouchLens, "exinuGlassTouchLens"))
+            items.add(check(IosItem.GLASS_TOUCH_HAPTIC, R.string.ExinuGlassTouchHaptic, null, ExInuConfig.glassTouchHaptic, "exinuGlassTouchHaptic"))
+        }
         items.add(check(IosItem.CAPSULE, R.string.ExinuIosCapsule, R.string.ExinuIosCapsuleInfo, ExInuConfig.iosHeaderCapsule, "exinuIosCapsule"))
         if (ExInuConfig.iosHeaderCapsule) {
             items.add(check(IosItem.PROFILE_FADE, R.string.ExinuIosProfileFade, null, ExInuConfig.iosBubbleProfileFade, "exinuIosProfileFade"))
@@ -74,6 +91,20 @@ class ExInuIosHubActivity : ExInuHubActivity() {
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
         when (item.id) {
             IosItem.CONNECTING_BAR.ordinal + 1 -> toggleIos(item) { ExInuConfig.iosConnectingBar = it }
+            IosItem.IOS_CHATS_HEADER.ordinal + 1 -> {
+                toggleBooleanSettingAndRefresh(item) { ExInuConfig.iosChatsHeader = it }
+                ExInuIosEngine.refresh()
+                parentLayout.rebuildFragments(0)
+            }
+            IosItem.IOS_COMPOSE.ordinal + 1 -> {
+                toggleBooleanSettingAndRefresh(item) { ExInuConfig.iosCompose = it }
+                parentLayout.rebuildFragments(0)
+            }
+            IosItem.GLASS_TOUCH_STYLE.ordinal + 1 -> showListDialog(item, optionTexts(GLASS_TOUCH_STYLES), getString(R.string.ExinuGlassTouchStyle), ExInuConfig.glassTouchStyle) { i ->
+                ExInuConfig.glassTouchStyle = i
+            }
+            IosItem.GLASS_TOUCH_LENS.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.glassTouchLens = it }
+            IosItem.GLASS_TOUCH_HAPTIC.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.glassTouchHaptic = it }
             IosItem.CAPSULE.ordinal + 1 -> toggleIos(item, rebuild = true) { ExInuConfig.iosHeaderCapsule = it }
             IosItem.PROFILE_FADE.ordinal + 1 -> toggleIos(item) { ExInuConfig.iosBubbleProfileFade = it }
             IosItem.UNREAD_BADGE.ordinal + 1 -> toggleIos(item) { ExInuConfig.iosUnreadBadge = it }

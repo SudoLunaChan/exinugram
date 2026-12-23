@@ -441,6 +441,52 @@ object ExInuConfig {
         get() = getBoolean("iosConnectingBar", true)
         set(value) = setBoolean("iosConnectingBar", value)
 
+    /** Engine diagnostic logging (off by default: it caused measurable lag). */
+    @get:JvmStatic @set:JvmStatic
+    var iosEngineLog: Boolean
+        get() = getBoolean("iosEngineLog", false)
+        set(value) = setBoolean("iosEngineLog", value)
+
+    /** Hyper Fast Mode: turns off all extra visual effects for maximum smoothness and free RAM. */
+    @get:JvmStatic @set:JvmStatic
+    var hyperFastMode: Boolean
+        get() = getBoolean("hyperFastMode", false)
+        set(value) = setBoolean("hyperFastMode", value)
+
+    /** Native iOS-style chat list header (Glassgram / iOSExp look). */
+    @get:JvmStatic @set:JvmStatic
+    var iosChatsHeader: Boolean
+        get() = getBoolean("iosChatsHeader", true)
+        set(value) = setBoolean("iosChatsHeader", value)
+
+    /** Native iOS split compose field and animated send button. */
+    @get:JvmStatic @set:JvmStatic
+    var iosCompose: Boolean
+        get() = getBoolean("iosCompose", true)
+        set(value) = setBoolean("iosCompose", value)
+
+    /** Native rebuild of Glass Touch: spring taps, glass lens and haptics. */
+    @get:JvmStatic @set:JvmStatic
+    var glassTouch: Boolean
+        get() = getBoolean("glassTouch", true)
+        set(value) = setBoolean("glassTouch", value)
+
+    /** 0 = soft squeeze, 1 = spring, 2 = jelly. */
+    @get:JvmStatic @set:JvmStatic
+    var glassTouchStyle: Int
+        get() = getInt("glassTouchStyle", 1).coerceIn(0, 2)
+        set(value) = setInt("glassTouchStyle", value.coerceIn(0, 2))
+
+    @get:JvmStatic @set:JvmStatic
+    var glassTouchLens: Boolean
+        get() = getBoolean("glassTouchLens", true)
+        set(value) = setBoolean("glassTouchLens", value)
+
+    @get:JvmStatic @set:JvmStatic
+    var glassTouchHaptic: Boolean
+        get() = getBoolean("glassTouchHaptic", true)
+        set(value) = setBoolean("glassTouchHaptic", value)
+
     /** Custom ExInu developer badge enabled. */
     @get:JvmStatic @set:JvmStatic
     var developerBadgeEnabled: Boolean
@@ -569,7 +615,7 @@ object ExInuConfig {
     /** Effects quality: 0 high, 1 medium, 2 low, 3 auto. */
     @get:JvmStatic @set:JvmStatic
     var iosPerfQuality: Int
-        get() = getInt("iosPerfQuality", 0).coerceIn(0, 3)
+        get() = getInt("iosPerfQuality", 3).coerceIn(0, 3)
         set(value) = setInt("iosPerfQuality", value.coerceIn(0, 3))
 
     /** Applies one live glass slider value by its engine key. */
@@ -609,6 +655,6 @@ object ExInuConfig {
         iosLegacyScrolling = true; iosBubbleAdaptive = true; iosBubbleGlass = true
         iosSafeMargin = 12; iosBubbleXIdx = 3; iosBubbleYIdx = 4; iosBubblePadIdx = 2; iosLiquidIdx = 0
         applyIosGlassPreset(1)
-        iosPerfQuality = 0
+        iosPerfQuality = 3
     }
 }
