@@ -41,7 +41,7 @@ class ExInuBannerView(
 
     private val scrim = GradientDrawable(
         GradientDrawable.Orientation.BOTTOM_TOP,
-        intArrayOf(0xD8000000, 0x66000000, 0x00000000)
+        intArrayOf(0xD8000000.toInt(), 0x66000000.toInt(), 0x00000000)
     )
 
     init {
