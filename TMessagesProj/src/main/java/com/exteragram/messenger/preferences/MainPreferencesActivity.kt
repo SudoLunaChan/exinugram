@@ -17,6 +17,9 @@ package com.exteragram.messenger.preferences
 import android.content.Context
 import android.view.HapticFeedbackConstants
 import android.view.View
+import com.exteragram.messenger.exinu.preferences.ExInuPreferencesActivity
+import com.exteragram.messenger.exinu.security.ParanoiaHelper
+import com.exteragram.messenger.exinu.security.PasscodeHelper
 import com.exteragram.messenger.plugins.PluginsController
 import com.exteragram.messenger.plugins.ui.PluginsActivity
 import com.exteragram.messenger.preferences.appearance.AppearancePreferencesActivity
@@ -55,7 +58,8 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         FORUM,
         CROWDIN,
         COMMUNITY,
-        SOURCE_CODE;
+        SOURCE_CODE,
+        EXINU_SETTINGS;
 
         val id: Int = ordinal + 1
     }
@@ -86,6 +90,12 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         items.add(UItem.asCustomShadow(headerSettingsCell, 198).setId(PreferenceItem.HEADER_CELL.id))
+
+        if (!PasscodeHelper.isSettingsHidden() && !ParanoiaHelper.shouldHideSettings()) {
+            items.add(UItem.asHeader(getString(R.string.ExinuSettingsTitle)))
+            items.add(uButton(PreferenceItem.EXINU_SETTINGS, getString(R.string.ExinuSettingsMenu), R.drawable.msg_settings, linkAlias = "exinuSettings"))
+            items.add(UItem.asShadow())
+        }
 
         items.add(UItem.asHeader(getString(R.string.Categories)))
         items.add(uButton(PreferenceItem.GENERAL_CATEGORY, getString(R.string.General), R.drawable.msg_media, linkAlias = "general"))
@@ -134,6 +144,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             }
             PreferenceItem.CROWDIN -> Browser.openUrl(parentActivity, "https://crowdin.com/project/exteralocales")
             PreferenceItem.SOURCE_CODE -> Browser.openUrl(parentActivity, "https://github.com/SudoLunaChan/exinugram")
+            PreferenceItem.EXINU_SETTINGS -> presentFragment(ExInuPreferencesActivity())
         }
     }
 

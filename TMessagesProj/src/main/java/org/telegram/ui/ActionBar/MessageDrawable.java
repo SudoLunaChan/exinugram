@@ -22,6 +22,7 @@ import android.graphics.drawable.NinePatchDrawable;
 import androidx.core.graphics.ColorUtils;
 
 import com.exteragram.messenger.ExteraConfig;
+import com.exteragram.messenger.exinu.ExInuConfig;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.SharedConfig;
@@ -69,6 +70,8 @@ public class MessageDrawable extends Drawable {
 
     public Integer overrideColor = null;
     public boolean shadow = true;
+    private boolean lastCacheIosTail;
+    public boolean previewIosTail;
     private int[] currentShadowDrawableRadius = new int[]{-1, -1, -1, -1};
     private Bitmap[] shadowDrawableBitmap = new Bitmap[4];
     private Drawable[] shadowDrawable = new Drawable[4];
@@ -394,7 +397,9 @@ public class MessageDrawable extends Drawable {
 
         boolean drawWithShadow = false && gradientShader == null && !isSelected && !isCrossfadeBackground;
         int shadowColor = getColor(isOut ? Theme.key_chat_outBubbleShadow : Theme.key_chat_inBubbleShadow);
-        if (lastDrawWithShadow != drawWithShadow || currentBackgroundDrawableRadius[idx2][idx] != newRad || (drawWithShadow && shadowDrawableColor[idx] != shadowColor) || backgroundDrawableColor[idx2][idx] != color) {
+        final boolean iosTailCache = useIosTail();
+        if (lastDrawWithShadow != drawWithShadow || lastCacheIosTail != iosTailCache || currentBackgroundDrawableRadius[idx2][idx] != newRad || (drawWithShadow && shadowDrawableColor[idx] != shadowColor) || backgroundDrawableColor[idx2][idx] != color) {
+            lastCacheIosTail = iosTailCache;
             currentBackgroundDrawableRadius[idx2][idx] = newRad;
             renderingBackgroundCache = true;
             try {
@@ -615,7 +620,7 @@ public class MessageDrawable extends Drawable {
             return;
         }
         Rect bounds = getBounds();
-        if (!shouldRemoveMessageTail() && paintToUse == null && paint.getStyle() == Paint.Style.FILL && gradientShader == null && overrideRoundRadius == 0 && overrideRounding <= 0) {
+        if (!shouldRemoveMessageTail() && !useIosTail() && paintToUse == null && paint.getStyle() == Paint.Style.FILL && gradientShader == null && overrideRoundRadius == 0 && overrideRounding <= 0) {
             Drawable background = getBackgroundDrawable();
             if (background != null) {
                 background.setBounds(bounds);
@@ -664,7 +669,7 @@ public class MessageDrawable extends Drawable {
         boolean invalidatePath;
         if (pathDrawCacheParams != null) {
             path = pathDrawCacheParams.path;
-            invalidatePath = pathDrawCacheParams.invalidatePath(bounds, drawFullBottom, drawFullTop, rad, nearRad, smallRad, shouldRemoveMessageTail());
+            invalidatePath = pathDrawCacheParams.invalidatePath(bounds, drawFullBottom, drawFullTop, rad, nearRad, smallRad, shouldRemoveMessageTail(), useIosTail());
         } else {
             path = this.path;
             invalidatePath = true;
@@ -728,7 +733,7 @@ public class MessageDrawable extends Drawable {
         boolean invalidatePath;
         if (pathDrawCacheParams != null) {
             path = pathDrawCacheParams.path;
-            invalidatePath = pathDrawCacheParams.invalidatePath(bounds, drawFullBottom, drawFullTop, rad, nearRad, smallRad, shouldRemoveMessageTail());
+            invalidatePath = pathDrawCacheParams.invalidatePath(bounds, drawFullBottom, drawFullTop, rad, nearRad, smallRad, shouldRemoveMessageTail(), useIosTail());
         } else {
             path = this.path;
             invalidatePath = true;
@@ -751,6 +756,8 @@ public class MessageDrawable extends Drawable {
                 int radToUse = botButtonsBottom ? nearRad : rad;
                 if (currentType == TYPE_MEDIA || shouldRemoveMessageTail()) {
                     path.moveTo(bounds.right - dp(8) - radToUse, bounds.bottom - padding);
+                } else if (useIosTail()) {
+                    path.moveTo(bounds.right - dp(1), bounds.bottom - padding);
                 } else {
                     path.moveTo(bounds.right - dp(2.6f), bounds.bottom - padding);
                 }
@@ -806,6 +813,11 @@ public class MessageDrawable extends Drawable {
                         path.lineTo(bounds.right - dp(8), bounds.bottom - padding - radToUse);
                         rect.set(bounds.right - dp(8) - radToUse * 2, bounds.bottom - padding - radToUse * 2, bounds.right - dp(8), bounds.bottom - padding);
                         path.arcTo(rect, 0, 90, false);
+                    } else if (useIosTail()) {
+                        float br = bounds.bottom - padding;
+                        float bodyRight = bounds.right - dp(8);
+                        path.lineTo(bodyRight, br - dp(12));
+                        path.cubicTo(bodyRight, br - dp(5), bounds.right - dp(4.5f), br - dp(0.5f), bounds.right - dp(1), br);
                     } else {
                         path.lineTo(bounds.right - dp(8), bounds.bottom - padding - smallRad - dp(3));
                         rect.set(bounds.right - dp(8), bounds.bottom - padding - smallRad * 2 - dp(9), bounds.right - dp(7) + smallRad * 2, bounds.bottom - padding - dp(1));
@@ -821,6 +833,8 @@ public class MessageDrawable extends Drawable {
 
                 if (currentType == TYPE_MEDIA || shouldRemoveMessageTail()) {
                     path.moveTo(bounds.left + dp(8) + radToUse, bounds.bottom - padding);
+                } else if (useIosTail()) {
+                    path.moveTo(bounds.left + dp(1), bounds.bottom - padding);
                 } else {
                     path.moveTo(bounds.left + dp(2.6f), bounds.bottom - padding);
                 }
@@ -870,6 +884,11 @@ public class MessageDrawable extends Drawable {
                         path.lineTo(bounds.left + dp(8), bounds.bottom - padding - radToUse);
                         rect.set(bounds.left + dp(8), bounds.bottom - padding - radToUse * 2, bounds.left + dp(8) + radToUse * 2, bounds.bottom - padding);
                         path.arcTo(rect, 180, -90, false);
+                    } else if (useIosTail()) {
+                        float br = bounds.bottom - padding;
+                        float bodyLeft = bounds.left + dp(8);
+                        path.lineTo(bodyLeft, br - dp(12));
+                        path.cubicTo(bodyLeft, br - dp(5), bounds.left + dp(4.5f), br - dp(0.5f), bounds.left + dp(1), br);
                     } else {
                         path.lineTo(bounds.left + dp(8), bounds.bottom - padding - smallRad - dp(3));
                         rect.set(bounds.left + dp(7) - smallRad * 2, bounds.bottom - padding - smallRad * 2 - dp(9), bounds.left + dp(8), bounds.bottom - padding - dp(1));
@@ -885,6 +904,14 @@ public class MessageDrawable extends Drawable {
 
     private boolean shouldRemoveMessageTail() {
         return forceRemoveMessageTail || ExteraConfig.getRemoveMessageTail();
+    }
+
+    private boolean useIosTail() {
+        return (previewIosTail || ExInuConfig.getIosMessageTails()) && currentType != TYPE_MEDIA && !shouldRemoveMessageTail();
+    }
+
+    public void setPreviewIosTail(boolean value) {
+        previewIosTail = value;
     }
 
     public void setDrawFullBubble(boolean drawFullBuble) {
@@ -952,15 +979,17 @@ public class MessageDrawable extends Drawable {
         int lastNearRad;
         int lastSmallRad;
         boolean lastRemoveMessageTail;
+        boolean lastIosTail;
 
-        public boolean invalidatePath(Rect bounds, boolean drawFullBottom, boolean drawFullTop, int rad, int nearRad, int smallRad, boolean removeMessageTail) {
-            boolean invalidate = lastRect.isEmpty() || lastRect.top != bounds.top || lastRect.bottom != bounds.bottom || lastRect.right != bounds.right || lastRect.left != bounds.left || lastDrawFullTop != drawFullTop || lastDrawFullBottom != drawFullBottom || lastRad != rad || lastNearRad != nearRad || lastSmallRad != smallRad || lastRemoveMessageTail != removeMessageTail || !drawFullTop || !drawFullBottom;
+        public boolean invalidatePath(Rect bounds, boolean drawFullBottom, boolean drawFullTop, int rad, int nearRad, int smallRad, boolean removeMessageTail, boolean iosTail) {
+            boolean invalidate = lastRect.isEmpty() || lastRect.top != bounds.top || lastRect.bottom != bounds.bottom || lastRect.right != bounds.right || lastRect.left != bounds.left || lastDrawFullTop != drawFullTop || lastDrawFullBottom != drawFullBottom || lastRad != rad || lastNearRad != nearRad || lastSmallRad != smallRad || lastRemoveMessageTail != removeMessageTail || lastIosTail != iosTail || !drawFullTop || !drawFullBottom;
             lastDrawFullTop = drawFullTop;
             lastDrawFullBottom = drawFullBottom;
             lastRad = rad;
             lastNearRad = nearRad;
             lastSmallRad = smallRad;
             lastRemoveMessageTail = removeMessageTail;
+            lastIosTail = iosTail;
             lastRect.set(bounds);
             return invalidate;
         }

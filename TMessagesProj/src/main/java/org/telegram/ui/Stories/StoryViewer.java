@@ -2962,6 +2962,9 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
             return;
         }
         allowScreenshots = !isShowing || allowScreenshots;
+        if (com.exteragram.messenger.exinu.ExInuConfig.getAllowScreenshots()) {
+            allowScreenshots = true;
+        }
         if (this.allowScreenshots != allowScreenshots) {
             this.allowScreenshots = allowScreenshots;
 

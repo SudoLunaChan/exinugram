@@ -138,11 +138,13 @@ public class ForegroundDetector implements Application.ActivityLifecycleCallback
     public void onActivityResumed(Activity activity) {
         removeActivity(activity);
         resumedActivities.add(new WeakReference<>(activity));
+        com.exteragram.messenger.exinu.ExInuMotionBlur.attach(activity);
     }
 
     @Override
     public void onActivityPaused(Activity activity) {
         removeActivity(activity);
+        com.exteragram.messenger.exinu.ExInuMotionBlur.detach(activity);
     }
 
     @Override
@@ -152,5 +154,6 @@ public class ForegroundDetector implements Application.ActivityLifecycleCallback
     @Override
     public void onActivityDestroyed(Activity activity) {
         removeActivity(activity);
+        com.exteragram.messenger.exinu.ExInuMotionBlur.detach(activity);
     }
 }

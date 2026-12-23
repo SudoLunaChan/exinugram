@@ -1618,6 +1618,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
             @Override
             public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
+                if (dx != 0 || dy != 0) {
+                    com.exteragram.messenger.exinu.ExInuMotionBlur.notifyScroll();
+                }
                 if (onScrollListener != null) {
                     onScrollListener.onScrolled(recyclerView, dx, dy);
                 }
@@ -3061,6 +3064,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            com.exteragram.messenger.exinu.ExInuScroll.applyFriction(this);
+        }
         if (fastScroll != null && fastScroll.pressed) {
             return false;
         }

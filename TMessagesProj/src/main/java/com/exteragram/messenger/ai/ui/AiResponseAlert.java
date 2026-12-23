@@ -785,7 +785,7 @@ public class AiResponseAlert extends BottomSheet implements NotificationCenter.N
         }
         var window = getWindow();
         if (window != null) {
-            if (noforwards) {
+            if (noforwards && !com.exteragram.messenger.exinu.ExInuConfig.getAllowScreenshots()) {
                 getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             } else {
                 getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);

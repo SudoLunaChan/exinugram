@@ -761,6 +761,7 @@ public class EditTextBoldCursor extends EditTextEffects {
         if (transformHintToHeader && !transformHintToHeaderOnFocus) {
             checkHeaderVisibility(true);
         }
+        com.exteragram.messenger.exinu.ExInuTypingAnimator.onTextChanged(this);
     }
 
     @Keep
@@ -1237,6 +1238,7 @@ public class EditTextBoldCursor extends EditTextEffects {
     }
 
     protected void drawCursor(Canvas canvas, GradientDrawable drawable) {
+        com.exteragram.messenger.exinu.ExInuTypingAnimator.drawGlow(canvas, this, drawable);
         drawable.draw(canvas);
     }
 

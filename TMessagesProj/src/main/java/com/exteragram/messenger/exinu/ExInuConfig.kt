@@ -17,6 +17,7 @@ object ExInuConfig {
         ApplicationLoader.applicationContext.getSharedPreferences("exinu_settings", Context.MODE_PRIVATE)
     }
     private val cache = ConcurrentHashMap<String, Boolean>()
+    private val intCache = ConcurrentHashMap<String, Int>()
 
     private fun getBoolean(key: String, def: Boolean): Boolean {
         val cached = cache[key]
@@ -29,6 +30,19 @@ object ExInuConfig {
     private fun setBoolean(key: String, value: Boolean) {
         cache[key] = value
         prefs.edit { putBoolean(key, value) }
+    }
+
+    private fun getInt(key: String, def: Int): Int {
+        val cached = intCache[key]
+        if (cached != null) return cached
+        val value = prefs.getInt(key, def)
+        intCache[key] = value
+        return value
+    }
+
+    private fun setInt(key: String, value: Int) {
+        intCache[key] = value
+        prefs.edit { putInt(key, value) }
     }
 
     /** Require biometric/device credential confirmation before deleting or clearing chats. */
@@ -240,4 +254,62 @@ object ExInuConfig {
     var spoilerBlockedReplies: Boolean
         get() = getBoolean("spoilerBlockedReplies", false)
         set(value) = setBoolean("spoilerBlockedReplies", value)
+
+    // ----- ExInuGram appearance & performance (Level 2) -----
+
+    /** Subtle full-UI motion blur while scrolling and transitioning (API 31+). */
+    @get:JvmStatic
+    @set:JvmStatic
+    var motionBlur: Boolean
+        get() = getBoolean("motionBlur", true)
+        set(value) = setBoolean("motionBlur", value)
+
+    /** Motion blur strength, 0..100. Default is intentionally low. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var motionBlurIntensity: Int
+        get() = getInt("motionBlurIntensity", 18).coerceIn(0, 100)
+        set(value) = setInt("motionBlurIntensity", value.coerceIn(0, 100))
+
+    /** iOS-style curved message bubble tails. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var iosMessageTails: Boolean
+        get() = getBoolean("iosMessageTails", true)
+        set(value) = setBoolean("iosMessageTails", value)
+
+    /** Slower, longer deceleration for list flings to feel closer to iOS. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var smoothScroll: Boolean
+        get() = getBoolean("smoothScroll", true)
+        set(value) = setBoolean("smoothScroll", value)
+
+    /** Lightweight caret/typing glow animation in the message composer. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var typingAnimation: Boolean
+        get() = getBoolean("typingAnimation", true)
+        set(value) = setBoolean("typingAnimation", value)
+
+    /** Smart typography: Persian letter normalization/ZWNJ joins without touching English words. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var smartTypography: Boolean
+        get() = getBoolean("smartTypography", true)
+        set(value) = setBoolean("smartTypography", value)
+
+    /** Allow saving media opened from disappearing/self-destructing viewers. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var saveDisappearingMedia: Boolean
+        get() = getBoolean("saveDisappearingMedia", true)
+        set(value) = setBoolean("saveDisappearingMedia", value)
+
+    /** Remove FLAG_SECURE across the app so screenshots/screen capture work everywhere. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var allowScreenshots: Boolean
+        get() = getBoolean("allowScreenshots", true)
+        set(value) = setBoolean("allowScreenshots", value)
 }

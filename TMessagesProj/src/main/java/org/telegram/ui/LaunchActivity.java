@@ -518,7 +518,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         getWindow().setBackgroundDrawable(new ActivityWindowEmptyBackgroundDrawable());
         getWindow().setFormat(PixelFormat.OPAQUE);
 
-        flagSecureReason = new FlagSecureReason(getWindow(), () -> SharedConfig.passcodeHash.length() > 0 && !SharedConfig.allowScreenCapture);
+        flagSecureReason = new FlagSecureReason(getWindow(), () -> SharedConfig.passcodeHash.length() > 0 && !SharedConfig.allowScreenCapture && !com.exteragram.messenger.exinu.ExInuConfig.getAllowScreenshots());
         flagSecureReason.attach();
 
         super.onCreate(savedInstanceState);
@@ -7164,7 +7164,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 MessagesController.getInstance(account).ignoreSetOnline = false;
             }
         });
-        onPasscodePause();
+        onPasscodePause(false);
         actionBarLayout.onPause();
         if (AndroidUtilities.isTablet()) {
             if (rightActionBarLayout != null) {
@@ -8112,7 +8112,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             if (ApplicationLoader.isScreenOn) {
                 onPasscodeResume();
             } else {
-                onPasscodePause();
+                onPasscodePause(true);
             }
         } else if (id == NotificationCenter.needCheckSystemBarColors) {
             boolean useCurrentFragment = args.length > 0 && (boolean) args[0];
@@ -8678,7 +8678,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
     }
 
-    private void onPasscodePause() {
+    private void onPasscodePause(boolean screenOff) {
         if (lockRunnable != null) {
             if (BuildVars.LOGS_ENABLED) {
                 FileLog.d("cancel lockRunnable onPasscodePause");
@@ -8688,9 +8688,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
         if (SharedConfig.passcodeHash.length() != 0) {
             SharedConfig.lastPauseTime = (int) (SystemClock.elapsedRealtime() / 1000);
-            // ExInuGram: "Instant" auto-lock must also arm the lock on screen off and on
-            // leaving the app, even if the activity is not stopped (for example keyguard).
-            if (SharedConfig.autoLockIn == Integer.MAX_VALUE && !SharedConfig.appLocked) {
+            // ExInuGram: only screen-off arms "instant" lock immediately. A regular onPause
+            // also fires for in-app activities and system dialogs/menus; locking there made
+            // opening any menu lock the whole app.
+            if (screenOff && SharedConfig.autoLockIn == Integer.MAX_VALUE && !SharedConfig.appLocked) {
                 SharedConfig.appLocked = true;
                 SharedConfig.saveConfig();
             }

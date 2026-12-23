@@ -5373,7 +5373,7 @@ public class AndroidUtilities {
     }
 
     public static boolean allowScreenCapture() {
-        return SharedConfig.passcodeHash.length() == 0 || SharedConfig.allowScreenCapture;
+        return com.exteragram.messenger.exinu.ExInuConfig.getAllowScreenshots() || SharedConfig.passcodeHash.length() == 0 || SharedConfig.allowScreenCapture;
     }
 
     public static File getSharingDirectory() {
