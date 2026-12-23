@@ -56,7 +56,7 @@ object ExInuIosEngine {
                         ?: Locale.getDefault().language
                 )
                 refresh()
-                val hooks = cmd("engine:full").toIntOrNull() ?: 0
+                val hooks = cmd("engine:full")?.toIntOrNull() ?: 0
                 installedHooks = hooks
             } catch (_: ClassNotFoundException) {
                 // Lite flavor: the native engine is only bundled in full builds.
