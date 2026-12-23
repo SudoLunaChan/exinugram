@@ -109,7 +109,7 @@
     <string name="ExinuBlurMedium">Medium</string>
     <string name="ExinuBlurHigh">High</string>
     <string name="ExinuIosTails">iOS message tails</string>
-    <string name="ExinuIosTailsInfo">Curved iOS-style bubble tails. Overrides exteraGram's remove-tail option while enabled; turn off to follow exteraGram's own tail setting.</string>
+    <string name="ExinuIosTailsInfo">Curved iOS-style bubble tails. Overrides exteraGram\'s remove-tail option while enabled; turn off to follow exteraGram\'s own tail setting.</string>
     <string name="ExinuIosTailsPreviewInfo">Live sample preview of the current tail style using your theme colors.</string>
     <string name="ExinuTailSampleIn">Hello!</string>
     <string name="ExinuTailSampleOut">سلام!</string>
