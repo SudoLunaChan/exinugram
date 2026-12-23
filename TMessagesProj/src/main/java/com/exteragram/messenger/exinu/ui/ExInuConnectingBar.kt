@@ -95,7 +95,7 @@ class ExInuConnectingBar(context: Context) : View(context) {
         @JvmStatic
         fun sync(activity: Activity?, connectionState: Int) {
             val act = activity ?: return
-            val visible = ExInuConfig.iosConnectingBar && isConnecting(connectionState)
+            val visible = ExInuConfig.iosConnectingBar && !ExInuConfig.hyperFastMode && isConnecting(connectionState)
             val decor = try {
                 act.window?.decorView as? FrameLayout
             } catch (_: Throwable) {
