@@ -18,3 +18,6 @@
 -dontwarn androidx.car.app.SurfaceContainer
 -dontwarn java.awt.Component
 -dontwarn javax.script.**
+
+# ExInuGram: native iOS Experience engine (loaded reflectively from main source)
+-keep class com.itsrin.iosexp.** { *; }

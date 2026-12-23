@@ -1526,6 +1526,10 @@ public class LocaleController {
                 .build();
             currentLocale = newLocale;
             currentLocaleInfo = localeInfo;
+            try {
+                com.exteragram.messenger.exinu.ExInuIosEngine.pushLanguage(currentLocale.getLanguage());
+            } catch (Throwable ignore) {
+            }
             // checkLocalizationInternal();
             FileLog.d("applyLanguage: currentLocaleInfo is set");
 

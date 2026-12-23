@@ -319,4 +319,236 @@ object ExInuConfig {
     var allowScreenshots: Boolean
         get() = getBoolean("allowScreenshots", true)
         set(value) = setBoolean("allowScreenshots", value)
+
+
+    // ----- iOS Experience (native port of iOSExp.plugin) -----
+    // All engine settings are enabled by default so the port behaves like the plugin out of the box.
+
+    /** Header capsule (bubble_enabled). */
+    @get:JvmStatic @set:JvmStatic
+    var iosHeaderCapsule: Boolean
+        get() = getBoolean("iosHeaderCapsule", true)
+        set(value) = setBoolean("iosHeaderCapsule", value)
+
+    /** Fade the header capsule while a profile is open (bubble_profile_fade). */
+    @get:JvmStatic @set:JvmStatic
+    var iosBubbleProfileFade: Boolean
+        get() = getBoolean("iosBubbleProfileFade", true)
+        set(value) = setBoolean("iosBubbleProfileFade", value)
+
+    /** Liquid glass surfaces and bars (ios_liquid_glass). */
+    @get:JvmStatic @set:JvmStatic
+    var iosLiquidGlass: Boolean
+        get() = getBoolean("iosLiquidGlass", true)
+        set(value) = setBoolean("iosLiquidGlass", value)
+
+    /** Top edge fade (ios_fade). */
+    @get:JvmStatic @set:JvmStatic
+    var iosFade: Boolean
+        get() = getBoolean("iosFade", true)
+        set(value) = setBoolean("iosFade", value)
+
+    /** iOS-style buttons in the chat list header (ios_dialogs_buttons). */
+    @get:JvmStatic @set:JvmStatic
+    var iosDialogsButtons: Boolean
+        get() = getBoolean("iosDialogsButtons", true)
+        set(value) = setBoolean("iosDialogsButtons", value)
+
+    /** Clean chat list header (ios_dialogs_header). */
+    @get:JvmStatic @set:JvmStatic
+    var iosDialogsHeader: Boolean
+        get() = getBoolean("iosDialogsHeader", true)
+        set(value) = setBoolean("iosDialogsHeader", value)
+
+    /** Chat list selection mode (ios_dialogs_selection). */
+    @get:JvmStatic @set:JvmStatic
+    var iosDialogsSelection: Boolean
+        get() = getBoolean("iosDialogsSelection", true)
+        set(value) = setBoolean("iosDialogsSelection", value)
+
+    /** Hide the gifts button in the composer (hide_gift). */
+    @get:JvmStatic @set:JvmStatic
+    var iosHideGift: Boolean
+        get() = getBoolean("iosHideGift", true)
+        set(value) = setBoolean("iosHideGift", value)
+
+    /** iOS-style search bar (ios_search_bar). */
+    @get:JvmStatic @set:JvmStatic
+    var iosSearchBar: Boolean
+        get() = getBoolean("iosSearchBar", true)
+        set(value) = setBoolean("iosSearchBar", value)
+
+    /** Message selection mode (ios_selection). */
+    @get:JvmStatic @set:JvmStatic
+    var iosSelection: Boolean
+        get() = getBoolean("iosSelection", true)
+        set(value) = setBoolean("iosSelection", value)
+
+    /** Glass bot keyboard (ios_bot_glass). */
+    @get:JvmStatic @set:JvmStatic
+    var iosBotGlass: Boolean
+        get() = getBoolean("iosBotGlass", true)
+        set(value) = setBoolean("iosBotGlass", value)
+
+    /** Unread counter inside the header capsule (unread_badge). */
+    @get:JvmStatic @set:JvmStatic
+    var iosUnreadBadge: Boolean
+        get() = getBoolean("iosUnreadBadge", true)
+        set(value) = setBoolean("iosUnreadBadge", value)
+
+    /** Chat open animation (ios_chat_enter); enabled by default natively. */
+    @get:JvmStatic @set:JvmStatic
+    var iosChatEnter: Boolean
+        get() = getBoolean("iosChatEnter", true)
+        set(value) = setBoolean("iosChatEnter", value)
+
+    /** Profile transition (ios_profile_open). */
+    @get:JvmStatic @set:JvmStatic
+    var iosProfileOpen: Boolean
+        get() = getBoolean("iosProfileOpen", true)
+        set(value) = setBoolean("iosProfileOpen", value)
+
+    /** Liquid press feedback (ios_press). */
+    @get:JvmStatic @set:JvmStatic
+    var iosPress: Boolean
+        get() = getBoolean("iosPress", true)
+        set(value) = setBoolean("iosPress", value)
+
+    /** Glass lens on the tab bar (ios_tab_lens). */
+    @get:JvmStatic @set:JvmStatic
+    var iosTabLens: Boolean
+        get() = getBoolean("iosTabLens", true)
+        set(value) = setBoolean("iosTabLens", value)
+
+    // Legacy engine options kept for protocol parity with the original plugin.
+    @get:JvmStatic @set:JvmStatic
+    var iosLegacyScrolling: Boolean
+        get() = getBoolean("iosLegacyScrolling", true)
+        set(value) = setBoolean("iosLegacyScrolling", value)
+
+    @get:JvmStatic @set:JvmStatic
+    var iosBubbleAdaptive: Boolean
+        get() = getBoolean("iosBubbleAdaptive", true)
+        set(value) = setBoolean("iosBubbleAdaptive", value)
+
+    @get:JvmStatic @set:JvmStatic
+    var iosBubbleGlass: Boolean
+        get() = getBoolean("iosBubbleGlass", true)
+        set(value) = setBoolean("iosBubbleGlass", value)
+
+    @get:JvmStatic @set:JvmStatic
+    var iosSafeMargin: Int
+        get() = getInt("iosSafeMargin", 12).coerceIn(0, 120)
+        set(value) = setInt("iosSafeMargin", value.coerceIn(0, 120))
+
+    @get:JvmStatic @set:JvmStatic
+    var iosBubbleXIdx: Int
+        get() = getInt("iosBubbleXIdx", 3).coerceIn(0, 9)
+        set(value) = setInt("iosBubbleXIdx", value.coerceIn(0, 9))
+
+    @get:JvmStatic @set:JvmStatic
+    var iosBubbleYIdx: Int
+        get() = getInt("iosBubbleYIdx", 4).coerceIn(0, 9)
+        set(value) = setInt("iosBubbleYIdx", value.coerceIn(0, 9))
+
+    @get:JvmStatic @set:JvmStatic
+    var iosBubblePadIdx: Int
+        get() = getInt("iosBubblePadIdx", 2).coerceIn(0, 9)
+        set(value) = setInt("iosBubblePadIdx", value.coerceIn(0, 9))
+
+    @get:JvmStatic @set:JvmStatic
+    var iosLiquidIdx: Int
+        get() = getInt("iosLiquidIdx", 0).coerceIn(0, 3)
+        set(value) = setInt("iosLiquidIdx", value.coerceIn(0, 3))
+
+    /** Liquid glass refraction, 40..180. */
+    @get:JvmStatic @set:JvmStatic
+    var iosGlassRefract: Int
+        get() = getInt("iosGlassRefract", 100).coerceIn(40, 180)
+        set(value) = setInt("iosGlassRefract", value.coerceIn(40, 180))
+
+    /** Whole-app glass optics, 0..150. */
+    @get:JvmStatic @set:JvmStatic
+    var iosGlassOptics: Int
+        get() = getInt("iosGlassOptics", 100).coerceIn(0, 150)
+        set(value) = setInt("iosGlassOptics", value.coerceIn(0, 150))
+
+    /** Frost/tint, 10..100. */
+    @get:JvmStatic @set:JvmStatic
+    var iosGlassTint: Int
+        get() = getInt("iosGlassTint", 30).coerceIn(10, 100)
+        set(value) = setInt("iosGlassTint", value.coerceIn(10, 100))
+
+    /** Blur, 0..100. */
+    @get:JvmStatic @set:JvmStatic
+    var iosGlassBlur: Int
+        get() = getInt("iosGlassBlur", 0).coerceIn(0, 100)
+        set(value) = setInt("iosGlassBlur", value.coerceIn(0, 100))
+
+    /** Colour vibrance, 0..150. */
+    @get:JvmStatic @set:JvmStatic
+    var iosGlassVibrance: Int
+        get() = getInt("iosGlassVibrance", 100).coerceIn(0, 150)
+        set(value) = setInt("iosGlassVibrance", value.coerceIn(0, 150))
+
+    /** Edge light, 0..200. */
+    @get:JvmStatic @set:JvmStatic
+    var iosGlassRim: Int
+        get() = getInt("iosGlassRim", 100).coerceIn(0, 200)
+        set(value) = setInt("iosGlassRim", value.coerceIn(0, 200))
+
+    /** Light direction index, 0..4. */
+    @get:JvmStatic @set:JvmStatic
+    var iosGlassLight: Int
+        get() = getInt("iosGlassLight", 0).coerceIn(0, 4)
+        set(value) = setInt("iosGlassLight", value.coerceIn(0, 4))
+
+    /** Colour fringe mode, 0..2. */
+    @get:JvmStatic @set:JvmStatic
+    var iosGlassFringe: Int
+        get() = getInt("iosGlassFringe", 0).coerceIn(0, 2)
+        set(value) = setInt("iosGlassFringe", value.coerceIn(0, 2))
+
+    /** Glass edge/glare mode, 0..4. */
+    @get:JvmStatic @set:JvmStatic
+    var iosGlareV4: Int
+        get() = getInt("iosGlareV4", 0).coerceIn(0, 4)
+        set(value) = setInt("iosGlareV4", value.coerceIn(0, 4))
+
+    /** Glass style preset: 0 custom, 1 iOS, 2 Clear, 3 Frosted, 4 Vivid. */
+    @get:JvmStatic @set:JvmStatic
+    var iosGlassPreset: Int
+        get() = getInt("iosGlassPreset", 1).coerceIn(0, 4)
+        set(value) = setInt("iosGlassPreset", value.coerceIn(0, 4))
+
+    /** Effects quality: 0 high, 1 medium, 2 low, 3 auto. */
+    @get:JvmStatic @set:JvmStatic
+    var iosPerfQuality: Int
+        get() = getInt("iosPerfQuality", 0).coerceIn(0, 3)
+        set(value) = setInt("iosPerfQuality", value.coerceIn(0, 3))
+
+    /** Applies one of the original glass presets; any slider edit switches to Custom (0). */
+    @JvmStatic
+    fun applyIosGlassPreset(index: Int) {
+        when (index) {
+            1 -> { iosGlassRefract = 100; iosGlassOptics = 100; iosGlassTint = 30; iosGlassBlur = 0; iosGlassVibrance = 100; iosGlassRim = 100; iosGlassLight = 0; iosGlassFringe = 0; iosGlareV4 = 0 }
+            2 -> { iosGlassRefract = 120; iosGlassOptics = 100; iosGlassTint = 10; iosGlassBlur = 0; iosGlassVibrance = 100; iosGlassRim = 100; iosGlassLight = 0; iosGlassFringe = 0; iosGlareV4 = 0 }
+            3 -> { iosGlassRefract = 70; iosGlassOptics = 60; iosGlassTint = 70; iosGlassBlur = 40; iosGlassVibrance = 80; iosGlassRim = 70; iosGlassLight = 0; iosGlassFringe = 2; iosGlareV4 = 0 }
+            4 -> { iosGlassRefract = 140; iosGlassOptics = 140; iosGlassTint = 20; iosGlassBlur = 0; iosGlassVibrance = 150; iosGlassRim = 140; iosGlassLight = 0; iosGlassFringe = 1; iosGlareV4 = 3 }
+        }
+        iosGlassPreset = index
+    }
+
+    /** Resets every iOS Experience setting to its default (all enabled). */
+    @JvmStatic
+    fun resetIosSettings() {
+        iosHeaderCapsule = true; iosBubbleProfileFade = true; iosLiquidGlass = true; iosFade = true
+        iosDialogsButtons = true; iosDialogsHeader = true; iosDialogsSelection = true; iosHideGift = true
+        iosSearchBar = true; iosSelection = true; iosBotGlass = true; iosUnreadBadge = true
+        iosChatEnter = true; iosProfileOpen = true; iosPress = true; iosTabLens = true
+        iosLegacyScrolling = true; iosBubbleAdaptive = true; iosBubbleGlass = true
+        iosSafeMargin = 12; iosBubbleXIdx = 3; iosBubbleYIdx = 4; iosBubblePadIdx = 2; iosLiquidIdx = 0
+        applyIosGlassPreset(1)
+        iosPerfQuality = 0
+    }
 }
