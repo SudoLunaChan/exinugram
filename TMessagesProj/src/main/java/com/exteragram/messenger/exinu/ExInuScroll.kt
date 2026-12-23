@@ -1,69 +1,46 @@
 /*
- * ExInuGram: smooth iOS-like fling deceleration for stock RecyclerListView.
- * Reflection is best-effort and fully guarded: any mismatch falls back to stock scrolling.
+ * ExInuGram: iOS-like fling deceleration for RecyclerView.
+ *
+ * Instead of reflection into OverScroller private fields (which fails silently
+ * on newer Android builds), RecyclerView.ViewFlinger.fling() asks this helper
+ * for an exponential-decay fling: longer travel, soft deceleration and a
+ * matching initial speed, much closer to UIScrollView's 0.998 rate.
  */
 
 package com.exteragram.messenger.exinu
 
-import android.view.ViewConfiguration
-import androidx.recyclerview.widget.RecyclerView
-import java.lang.reflect.Field
+import android.view.animation.Interpolator
+import kotlin.math.exp
+import kotlin.math.sqrt
 
 object ExInuScroll {
-    private const val IOS_FRICTION = 0.0085f
+    private const val DISTANCE_FACTOR = 0.46f
+    private const val DECAY = 4.2f
+    private val NORMALIZER = (1.0 - exp(-DECAY.toDouble())).toFloat()
 
-    private val viewFlingerField: Field? by lazy { findField(RecyclerView::class.java, "mViewFlinger") }
-    private val scrollerField: Field? by lazy {
-        runCatching {
-            val cls = Class.forName("androidx.recyclerview.widget.RecyclerView\$ViewFlinger")
-            findField(cls, "mScroller")
-        }.getOrNull()
+    /** Exponential ease-out that matches the starting fling velocity. */
+    private val flingInterpolator = Interpolator { t ->
+        val value = (1.0 - exp((-DECAY * t).toDouble())).toFloat() / NORMALIZER
+        value.coerceIn(0f, 1f)
     }
-    private val scrollerXField: Field? by lazy {
-        runCatching { findField(Class.forName("android.widget.OverScroller"), "mScrollerX") }.getOrNull()
-    }
-    private val scrollerYField: Field? by lazy {
-        runCatching { findField(Class.forName("android.widget.OverScroller"), "mScrollerY") }.getOrNull()
-    }
-    private val frictionField: Field? by lazy {
-        runCatching {
-            val cls = Class.forName("android.widget.OverScroller\$SplineOverScroller")
-            findField(cls, "mFlingFriction", "mFriction")
-        }.getOrNull()
-    }
-
-    private var lastAppliedFor: RecyclerView? = null
-    private var lastAppliedEnabled = false
 
     @JvmStatic
-    fun applyFriction(recyclerView: RecyclerView) {
-        val enabled = ExInuConfig.smoothScroll
-        if (lastAppliedFor === recyclerView && lastAppliedEnabled == enabled) return
-        try {
-            val flinger = viewFlingerField?.get(recyclerView) ?: return
-            val scroller = scrollerField?.get(flinger) ?: return
-            val friction = frictionField ?: return
-            val value = if (enabled) IOS_FRICTION else ViewConfiguration.getScrollFriction()
-            scrollerXField?.get(scroller)?.let { friction.setFloat(it, value) }
-            scrollerYField?.get(scroller)?.let { friction.setFloat(it, value) }
-            lastAppliedFor = recyclerView
-            lastAppliedEnabled = enabled
-        } catch (_: Throwable) {
-            // Reflection target differs on this RecyclerView/Android build: stock scrolling still works.
-        }
+    fun isEnabled(): Boolean = ExInuConfig.smoothScroll
+
+    @JvmStatic
+    fun getFlingInterpolator(): Interpolator = flingInterpolator
+
+    @JvmStatic
+    fun scaleFlingDistance(velocity: Int): Int = Math.round(velocity * DISTANCE_FACTOR)
+
+    @JvmStatic
+    fun flingDuration(velocityX: Int, velocityY: Int): Int {
+        val speed = sqrt(velocityX.toFloat() * velocityX.toFloat() + velocityY.toFloat() * velocityY.toFloat())
+        return (900f + speed * 0.20f).toInt().coerceIn(1100, 2200)
     }
 
-    private fun findField(cls: Class<*>, vararg names: String): Field? {
-        var current: Class<*>? = cls
-        while (current != null) {
-            for (name in names) {
-                try {
-                    return current.getDeclaredField(name).apply { isAccessible = true }
-                } catch (_: NoSuchFieldException) {
-                }
-            }
-            current = current.superclass
-        }
-        return null
+    /** Kept as a no-op so existing Java hooks stay source compatible. */
+    @JvmStatic
+    fun applyFriction(recyclerView: androidx.recyclerview.widget.RecyclerView) {
     }
 }

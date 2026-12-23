@@ -12902,7 +12902,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private boolean shouldRemoveMessageTail() {
-        return widePosts || ExteraConfig.getRemoveMessageTail();
+        return widePosts || (ExteraConfig.getRemoveMessageTail() && !com.exteragram.messenger.exinu.ExInuConfig.getIosMessageTails());
     }
 
     private boolean isWidePostsSponsored() {

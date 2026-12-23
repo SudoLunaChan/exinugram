@@ -1619,7 +1619,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             @Override
             public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
                 if (dx != 0 || dy != 0) {
-                    com.exteragram.messenger.exinu.ExInuMotionBlur.notifyScroll();
+                    com.exteragram.messenger.exinu.ExInuMotionBlur.notifyScroll(recyclerView, dx, dy);
                 }
                 if (onScrollListener != null) {
                     onScrollListener.onScrolled(recyclerView, dx, dy);

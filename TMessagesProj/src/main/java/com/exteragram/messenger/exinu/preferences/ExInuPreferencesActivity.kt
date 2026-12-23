@@ -32,6 +32,7 @@ class ExInuPreferencesActivity : BasePreferencesActivity() {
         IOS_TAILS,
         TAIL_PREVIEW,
         SMOOTH_SCROLL,
+        IOS_PROFILE_ANIMATION,
         TYPING_ANIMATION,
         SMART_TYPOGRAPHY,
         SAVE_DISAPPEARING,
@@ -112,6 +113,16 @@ class ExInuPreferencesActivity : BasePreferencesActivity() {
                 icon = R.drawable.msg_go_down
             )
         )
+        items.add(
+            uCheck(
+                ExInuItem.IOS_PROFILE_ANIMATION,
+                getString(R.string.ExinuIosProfileAnimation),
+                ExInuConfig.iosProfileAnimation,
+                getString(R.string.ExinuIosProfileAnimationInfo),
+                linkAlias = "exinuIosProfileAnimation",
+                icon = R.drawable.msg_contact
+            )
+        )
 
         items.add(UItem.asHeader(getString(R.string.ExinuInputSection)))
         items.add(
@@ -175,6 +186,8 @@ class ExInuPreferencesActivity : BasePreferencesActivity() {
             }
             ExInuItem.SMOOTH_SCROLL.ordinal + 1 ->
                 toggleBooleanSettingAndRefresh(item) { ExInuConfig.smoothScroll = it }
+            ExInuItem.IOS_PROFILE_ANIMATION.ordinal + 1 ->
+                toggleBooleanSettingAndRefresh(item) { ExInuConfig.iosProfileAnimation = it }
             ExInuItem.TYPING_ANIMATION.ordinal + 1 ->
                 toggleBooleanSettingAndRefresh(item) { ExInuConfig.typingAnimation = it }
             ExInuItem.SMART_TYPOGRAPHY.ordinal + 1 ->

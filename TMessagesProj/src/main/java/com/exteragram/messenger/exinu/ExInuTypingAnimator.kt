@@ -1,7 +1,7 @@
 /*
- * ExInuGram: lightweight caret glow animation while typing.
- * One decaying pulse per view, driven by postOnAnimation; stops itself
- * completely when idle or when the setting is disabled.
+ * ExInuGram: visible but lightweight typing animation in the composer.
+ * Each keystroke triggers a soft multi-layer glow wave around the caret that
+ * decays over ~350 ms. One callback per view, stops completely when idle.
  */
 
 package com.exteragram.messenger.exinu
@@ -32,6 +32,13 @@ object ExInuTypingAnimator {
         if (wasIdle) step(view, state)
     }
 
+    @JvmStatic
+    fun isActive(view: View?): Boolean {
+        if (view == null || !ExInuConfig.typingAnimation) return false
+        val state = states[view] ?: return false
+        return state.pulse > 0.02f
+    }
+
     private fun step(view: View, state: State) {
         if (!ExInuConfig.typingAnimation) {
             state.pulse = 0f
@@ -39,8 +46,8 @@ object ExInuTypingAnimator {
             view.invalidate()
             return
         }
-        state.pulse *= 0.72f
-        if (state.pulse < 0.04f) {
+        state.pulse *= 0.86f
+        if (state.pulse < 0.02f) {
             state.pulse = 0f
             states.remove(view)
             view.invalidate()
@@ -52,25 +59,36 @@ object ExInuTypingAnimator {
 
     @JvmStatic
     fun drawGlow(canvas: Canvas, view: View, cursor: GradientDrawable) {
+        drawGlowOnly(canvas, view, cursor)
+    }
+
+    /** Draws only the glow wave around the cursor's current bounds. */
+    @JvmStatic
+    fun drawGlowOnly(canvas: Canvas, view: View, cursor: GradientDrawable) {
         if (!ExInuConfig.typingAnimation) return
         val state = states[view] ?: return
         val pulse = state.pulse
         if (pulse <= 0.02f) return
         val bounds = cursor.bounds
-        val horizontal = AndroidUtilities.dp(1.2f) + AndroidUtilities.dpf2(2.4f) * pulse
-        val vertical = AndroidUtilities.dpf2(0.8f) * pulse
-        rect.set(
-            bounds.left - horizontal,
-            bounds.top - vertical,
-            bounds.right + horizontal,
-            bounds.bottom + vertical
-        )
-        glowPaint.color = Color.argb((72 * pulse).toInt(), 84, 161, 219)
-        val radius = rect.height() / 2f
+        if (bounds.isEmpty()) return
+        val cx = bounds.exactCenterX()
+        val cy = bounds.exactCenterY()
+        val halfH = bounds.height() * 0.5f + AndroidUtilities.dpf2(2.8f) * pulse
+        val radius = halfH
+        // Outer halo
+        val outer = AndroidUtilities.dpf2(1.0f) + AndroidUtilities.dpf2(5.2f) * pulse
+        rect.set(cx - outer, cy - halfH, cx + outer, cy + halfH)
+        glowPaint.color = Color.argb((46 * pulse).toInt(), 84, 161, 219)
         canvas.drawRoundRect(rect, radius, radius, glowPaint)
-        glowPaint.color = Color.argb((120 * pulse).toInt(), 84, 161, 219)
-        val inner = AndroidUtilities.dpf2(0.8f) * pulse
-        rect.set(bounds.left - inner, bounds.top - inner, bounds.right + inner, bounds.bottom + inner)
+        // Middle layer
+        val mid = AndroidUtilities.dpf2(0.8f) + AndroidUtilities.dpf2(2.8f) * pulse
+        rect.set(cx - mid, cy - halfH * 0.98f, cx + mid, cy + halfH * 0.98f)
+        glowPaint.color = Color.argb((92 * pulse).toInt(), 96, 176, 236)
         canvas.drawRoundRect(rect, radius, radius, glowPaint)
+        // Core around the caret
+        rect.set(bounds.left - AndroidUtilities.dpf2(1.4f) * pulse, bounds.top - AndroidUtilities.dpf2(1.4f) * pulse,
+                bounds.right + AndroidUtilities.dpf2(1.4f) * pulse, bounds.bottom + AndroidUtilities.dpf2(1.4f) * pulse)
+        glowPaint.color = Color.argb((170 * pulse).toInt(), 120, 196, 250)
+        canvas.drawRoundRect(rect, radius * 0.7f, radius * 0.7f, glowPaint)
     }
 }

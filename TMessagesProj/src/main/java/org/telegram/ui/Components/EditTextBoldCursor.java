@@ -1124,7 +1124,8 @@ public class EditTextBoldCursor extends EditTextEffects {
                 }
             }
         } else {
-            if (cursorDrawn && allowDrawCursor) {
+            final boolean typingGlow = com.exteragram.messenger.exinu.ExInuTypingAnimator.isActive(this);
+            if ((cursorDrawn || typingGlow) && allowDrawCursor) {
                 try {
                     canvas.save();
                     int voffsetCursor = 0;
@@ -1153,7 +1154,11 @@ public class EditTextBoldCursor extends EditTextEffects {
                     rect.top = rect.centerY() - cursorSize / 2;
                     rect.bottom = rect.top + cursorSize;
                     gradientDrawable.setBounds(rect);
-                    drawCursor(canvas, gradientDrawable);
+                    if (cursorDrawn) {
+                        drawCursor(canvas, gradientDrawable);
+                    } else {
+                        com.exteragram.messenger.exinu.ExInuTypingAnimator.drawGlowOnly(canvas, this, gradientDrawable);
+                    }
                     canvas.restore();
                     cursorDrawn = false;
                 } catch (Throwable exception) {

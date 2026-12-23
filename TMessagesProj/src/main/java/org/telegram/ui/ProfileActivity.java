@@ -608,6 +608,29 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private float onlineY;
     private float expandProgress;
     private float listViewVelocityY;
+    private float exInuProfilePulse;
+    private float exInuLastProfileDiff = -1f;
+    private boolean exInuProfileBounceRunning;
+    private final Runnable exInuProfileBounceRunnable = new Runnable() {
+        @Override
+        public void run() {
+            exInuProfilePulse *= 0.82f;
+            if (Math.abs(exInuProfilePulse) < 0.0015f) {
+                exInuProfilePulse = 0f;
+                if (avatarImage != null) {
+                    avatarImage.setBounceScale(1f);
+                }
+                exInuProfileBounceRunning = false;
+                return;
+            }
+            if (avatarImage != null) {
+                avatarImage.setBounceScale(1f + exInuProfilePulse);
+                avatarImage.postOnAnimation(this);
+            } else {
+                exInuProfileBounceRunning = false;
+            }
+        }
+    };
     private ValueAnimator expandAnimator;
     private float currentExpandAnimatorValue;
     private float currentExpanAnimatorFracture;
@@ -1037,6 +1060,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         public void setCrossfadeProgress(float crossfadeProgress) {
             this.crossfadeProgress = crossfadeProgress;
             invalidate();
+        }
+
+        @Keep
+        public void setBounceScale(float value) {
+            if (bounceScale != value) {
+                bounceScale = value;
+                invalidate();
+            }
+        }
+
+        @Keep
+        public float getBounceScale() {
+            return bounceScale;
         }
 
         public static Property<AvatarImageView, Float> CROSSFADE_PROGRESS = new AnimationProperties.FloatProperty<AvatarImageView>("crossfadeProgress") {
@@ -9617,6 +9653,27 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (diff >= 1f) {
             avatarImage.setAlpha(1f);
         }
+        exInuNotifyProfileMotion(diff, openAnimationInProgress);
+    }
+
+    /** Soft spring bounce on the profile avatar while the header shrinks or grows. */
+    private void exInuNotifyProfileMotion(float diff, boolean opening) {
+        if (!com.exteragram.messenger.exinu.ExInuConfig.getIosProfileAnimation() || avatarImage == null || opening) {
+            exInuLastProfileDiff = opening ? -1f : diff;
+            return;
+        }
+        if (exInuLastProfileDiff >= 0f) {
+            float delta = diff - exInuLastProfileDiff;
+            if (Math.abs(delta) > 0.0008f) {
+                float push = Math.max(-0.065f, Math.min(0.065f, delta * 0.20f));
+                exInuProfilePulse = Math.max(-0.08f, Math.min(0.08f, exInuProfilePulse + push));
+                if (!exInuProfileBounceRunning) {
+                    exInuProfileBounceRunning = true;
+                    avatarImage.postOnAnimation(exInuProfileBounceRunnable);
+                }
+            }
+        }
+        exInuLastProfileDiff = diff;
     }
 
     private void updateExtraViews(float newTop) {
@@ -10804,8 +10861,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             updateTimeItem();
             updateStar();
         }
+        final boolean iosProfileMotion = com.exteragram.messenger.exinu.ExInuConfig.getIosProfileAnimation();
         final AnimatorSet animatorSet = new AnimatorSet();
-        animatorSet.setDuration(playProfileAnimation == 2 ? 250 : 180);
+        animatorSet.setDuration(iosProfileMotion ? (playProfileAnimation == 2 ? 420 : 320) : (playProfileAnimation == 2 ? 250 : 180));
         listView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         // no stand-in for the chat's menu in the old action bar: the glass header comes in with the transition
 
@@ -10840,6 +10898,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             setAvatarAnimationProgress(0);
             ArrayList<Animator> animators = new ArrayList<>();
             animators.add(ObjectAnimator.ofFloat(this, "avatarAnimationProgress", 0.0f, 1.0f));
+            if (avatarImage != null && iosProfileMotion) {
+                avatarImage.setBounceScale(0.84f);
+                ObjectAnimator profileBounce = ObjectAnimator.ofFloat(avatarImage, "bounceScale", 0.84f, 1.0f);
+                profileBounce.setDuration(560);
+                profileBounce.setStartDelay(70);
+                profileBounce.setInterpolator(new android.view.animation.OvershootInterpolator(2.2f));
+                animators.add(profileBounce);
+            }
             if (writeButton != null && writeButton.getTag() == null) {
                 writeButton.setScaleX(0.2f);
                 writeButton.setScaleY(0.2f);
@@ -10969,6 +11035,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             initialAnimationExtraHeight = extraHeight;
 
             ArrayList<Animator> animators = new ArrayList<>();
+            if (avatarImage != null) {
+                avatarImage.setBounceScale(1f);
+            }
             animators.add(ObjectAnimator.ofFloat(this, "avatarAnimationProgress", 1.0f, 0.0f));
             if (writeButton != null) {
                 animators.add(ObjectAnimator.ofFloat(writeButton, View.SCALE_X, 0.2f));
@@ -11118,6 +11187,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     return;
                 }
                 avatarImage.setProgressToExpand(0);
+                avatarImage.setBounceScale(1f);
+                exInuProfilePulse = 0f;
                 listView.setLayerType(View.LAYER_TYPE_NONE, null);
                 if (animatingItem != null) {
                     ActionBarMenu menu = actionBar.createMenu();
@@ -11146,7 +11217,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 fragmentView.invalidate();
             }
         });
-        animatorSet.setInterpolator(playProfileAnimation == 2 ? CubicBezierInterpolator.DEFAULT : new DecelerateInterpolator());
+        animatorSet.setInterpolator(iosProfileMotion ? CubicBezierInterpolator.EASE_OUT_QUINT : (playProfileAnimation == 2 ? CubicBezierInterpolator.DEFAULT : new DecelerateInterpolator()));
 
         AndroidUtilities.runOnUIThread(animatorSet::start, 50);
         return animatorSet;

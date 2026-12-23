@@ -757,7 +757,7 @@ public class MessageDrawable extends Drawable {
                 if (currentType == TYPE_MEDIA || shouldRemoveMessageTail()) {
                     path.moveTo(bounds.right - dp(8) - radToUse, bounds.bottom - padding);
                 } else if (useIosTail()) {
-                    path.moveTo(bounds.right - dp(1), bounds.bottom - padding);
+                    path.moveTo(bounds.right - dp(0.8f), bounds.bottom - padding);
                 } else {
                     path.moveTo(bounds.right - dp(2.6f), bounds.bottom - padding);
                 }
@@ -814,10 +814,13 @@ public class MessageDrawable extends Drawable {
                         rect.set(bounds.right - dp(8) - radToUse * 2, bounds.bottom - padding - radToUse * 2, bounds.right - dp(8), bounds.bottom - padding);
                         path.arcTo(rect, 0, 90, false);
                     } else if (useIosTail()) {
+                        // Telegram iOS tail corner: body edge ends ~9.5pt above the
+                        // bottom, then a curved tail flows out to a rounded tip at
+                        // the bottom-right (6pt column, 8.5pt tall).
                         float br = bounds.bottom - padding;
                         float bodyRight = bounds.right - dp(8);
-                        path.lineTo(bodyRight, br - dp(12));
-                        path.cubicTo(bodyRight, br - dp(5), bounds.right - dp(4.5f), br - dp(0.5f), bounds.right - dp(1), br);
+                        path.lineTo(bodyRight, br - dp(9.5f));
+                        path.cubicTo(bodyRight + dp(0.3f), br - dp(5.4f), bounds.right - dp(3.6f), br - dp(1.4f), bounds.right - dp(0.8f), br);
                     } else {
                         path.lineTo(bounds.right - dp(8), bounds.bottom - padding - smallRad - dp(3));
                         rect.set(bounds.right - dp(8), bounds.bottom - padding - smallRad * 2 - dp(9), bounds.right - dp(7) + smallRad * 2, bounds.bottom - padding - dp(1));
@@ -834,7 +837,7 @@ public class MessageDrawable extends Drawable {
                 if (currentType == TYPE_MEDIA || shouldRemoveMessageTail()) {
                     path.moveTo(bounds.left + dp(8) + radToUse, bounds.bottom - padding);
                 } else if (useIosTail()) {
-                    path.moveTo(bounds.left + dp(1), bounds.bottom - padding);
+                    path.moveTo(bounds.left + dp(0.8f), bounds.bottom - padding);
                 } else {
                     path.moveTo(bounds.left + dp(2.6f), bounds.bottom - padding);
                 }
@@ -887,8 +890,8 @@ public class MessageDrawable extends Drawable {
                     } else if (useIosTail()) {
                         float br = bounds.bottom - padding;
                         float bodyLeft = bounds.left + dp(8);
-                        path.lineTo(bodyLeft, br - dp(12));
-                        path.cubicTo(bodyLeft, br - dp(5), bounds.left + dp(4.5f), br - dp(0.5f), bounds.left + dp(1), br);
+                        path.lineTo(bodyLeft, br - dp(9.5f));
+                        path.cubicTo(bodyLeft - dp(0.3f), br - dp(5.4f), bounds.left + dp(3.6f), br - dp(1.4f), bounds.left + dp(0.8f), br);
                     } else {
                         path.lineTo(bounds.left + dp(8), bounds.bottom - padding - smallRad - dp(3));
                         rect.set(bounds.left + dp(7) - smallRad * 2, bounds.bottom - padding - smallRad * 2 - dp(9), bounds.left + dp(8), bounds.bottom - padding - dp(1));
@@ -903,11 +906,17 @@ public class MessageDrawable extends Drawable {
     }
 
     private boolean shouldRemoveMessageTail() {
+        if (useIosTail()) {
+            return false;
+        }
         return forceRemoveMessageTail || ExteraConfig.getRemoveMessageTail();
     }
 
     private boolean useIosTail() {
-        return (previewIosTail || ExInuConfig.getIosMessageTails()) && currentType != TYPE_MEDIA && !shouldRemoveMessageTail();
+        // ExInuGram's iOS tail is an explicit user choice and wins over
+        // exteraGram's remove-message-tail default (which is true).
+        return currentType != TYPE_MEDIA && !forceRemoveMessageTail
+                && (previewIosTail || ExInuConfig.getIosMessageTails());
     }
 
     public void setPreviewIosTail(boolean value) {

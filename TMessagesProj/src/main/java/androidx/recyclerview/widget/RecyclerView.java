@@ -5489,6 +5489,16 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
         }
 
         public void fling(int velocityX, int velocityY) {
+            if (com.exteragram.messenger.exinu.ExInuScroll.isEnabled()) {
+                final int iosDx = com.exteragram.messenger.exinu.ExInuScroll.scaleFlingDistance(velocityX);
+                final int iosDy = com.exteragram.messenger.exinu.ExInuScroll.scaleFlingDistance(velocityY);
+                if (iosDx != 0 || iosDy != 0) {
+                    smoothScrollBy(iosDx, iosDy,
+                            com.exteragram.messenger.exinu.ExInuScroll.flingDuration(velocityX, velocityY),
+                            com.exteragram.messenger.exinu.ExInuScroll.getFlingInterpolator());
+                    return;
+                }
+            }
             setScrollState(SCROLL_STATE_SETTLING);
             mLastFlingX = mLastFlingY = 0;
             // Because you can't define a custom interpolator for flinging, we should make sure we

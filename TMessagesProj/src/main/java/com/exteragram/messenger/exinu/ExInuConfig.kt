@@ -257,7 +257,7 @@ object ExInuConfig {
 
     // ----- ExInuGram appearance & performance (Level 2) -----
 
-    /** Subtle full-UI motion blur while scrolling and transitioning (API 31+). */
+    /** Subtle scroll motion blur on the active list (API 31+). */
     @get:JvmStatic
     @set:JvmStatic
     var motionBlur: Boolean
@@ -284,6 +284,13 @@ object ExInuConfig {
     var smoothScroll: Boolean
         get() = getBoolean("smoothScroll", true)
         set(value) = setBoolean("smoothScroll", value)
+
+    /** iOS-like spring opening and scroll shrink/grow bounce on profile screens. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var iosProfileAnimation: Boolean
+        get() = getBoolean("iosProfileAnimation", true)
+        set(value) = setBoolean("iosProfileAnimation", value)
 
     /** Lightweight caret/typing glow animation in the message composer. */
     @get:JvmStatic
