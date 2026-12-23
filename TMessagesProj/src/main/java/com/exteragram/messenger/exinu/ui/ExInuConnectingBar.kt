@@ -77,7 +77,7 @@ class ExInuConnectingBar(context: Context) : View(context) {
         val start = max(0f, left)
         val end = minOf(w.toFloat(), right)
         if (end > start) {
-            val color = (accent and 0x00ffffff) or 0xd0000000
+            val color = (accent and 0x00ffffff) or 0xd0000000.toInt()
             segmentPaint.shader = LinearGradient(
                 start, 0f, end, 0f,
                 intArrayOf(0x00000000, color, color, 0x00000000),
