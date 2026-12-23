@@ -45,6 +45,21 @@ object ExInuConfig {
         prefs.edit { putInt(key, value) }
     }
 
+    private val stringCache = ConcurrentHashMap<String, String>()
+
+    private fun getPrefString(key: String, def: String): String {
+        val cached = stringCache[key]
+        if (cached != null) return cached
+        val value = prefs.getString(key, def) ?: def
+        stringCache[key] = value
+        return value
+    }
+
+    private fun setPrefString(key: String, value: String) {
+        stringCache[key] = value
+        prefs.edit { putString(key, value) }
+    }
+
     /** Require biometric/device credential confirmation before deleting or clearing chats. */
     @get:JvmStatic
     @set:JvmStatic
@@ -420,6 +435,36 @@ object ExInuConfig {
         get() = getBoolean("iosTabLens", true)
         set(value) = setBoolean("iosTabLens", value)
 
+    /** iOS-style connecting progress hairline at the top of the screen. */
+    @get:JvmStatic @set:JvmStatic
+    var iosConnectingBar: Boolean
+        get() = getBoolean("iosConnectingBar", true)
+        set(value) = setBoolean("iosConnectingBar", value)
+
+    /** Custom ExInu developer badge enabled. */
+    @get:JvmStatic @set:JvmStatic
+    var developerBadgeEnabled: Boolean
+        get() = getBoolean("developerBadgeEnabled", true)
+        set(value) = setBoolean("developerBadgeEnabled", value)
+
+    /** Locally assigned numeric user IDs (JSON array of strings) for the ExInu badge. */
+    @get:JvmStatic @set:JvmStatic
+    var developerBadgeIds: String
+        get() = getPrefString("developerBadgeIds", "[]")
+        set(value) = setPrefString("developerBadgeIds", value)
+
+    /** Remote manifest URL used to add new badge holders without an app update. */
+    @get:JvmStatic @set:JvmStatic
+    var developerBadgeUrl: String
+        get() = getPrefString("developerBadgeUrl", "https://raw.githubusercontent.com/SudoLunaChan/exinugram/main/exinu-badges.json")
+        set(value) = setPrefString("developerBadgeUrl", value)
+
+    @JvmStatic
+    fun getRemoteBadgeIdsCache(): String = getPrefString("developerBadgeRemoteIds", "[]")
+
+    @JvmStatic
+    fun setRemoteBadgeIdsCache(value: String) = setPrefString("developerBadgeRemoteIds", value)
+
     // Legacy engine options kept for protocol parity with the original plugin.
     @get:JvmStatic @set:JvmStatic
     var iosLegacyScrolling: Boolean
@@ -527,6 +572,20 @@ object ExInuConfig {
         get() = getInt("iosPerfQuality", 0).coerceIn(0, 3)
         set(value) = setInt("iosPerfQuality", value.coerceIn(0, 3))
 
+    /** Applies one live glass slider value by its engine key. */
+    @JvmStatic
+    fun applyGlassValue(key: String, value: Int) {
+        when (key) {
+            "glass_refract" -> iosGlassRefract = value
+            "glass_optics" -> iosGlassOptics = value
+            "glass_tint" -> iosGlassTint = value
+            "glass_blur" -> iosGlassBlur = value
+            "glass_vibrance" -> iosGlassVibrance = value
+            "glass_rim" -> iosGlassRim = value
+        }
+        iosGlassPreset = 0
+    }
+
     /** Applies one of the original glass presets; any slider edit switches to Custom (0). */
     @JvmStatic
     fun applyIosGlassPreset(index: Int) {
@@ -546,6 +605,7 @@ object ExInuConfig {
         iosDialogsButtons = true; iosDialogsHeader = true; iosDialogsSelection = true; iosHideGift = true
         iosSearchBar = true; iosSelection = true; iosBotGlass = true; iosUnreadBadge = true
         iosChatEnter = true; iosProfileOpen = true; iosPress = true; iosTabLens = true
+        iosConnectingBar = true
         iosLegacyScrolling = true; iosBubbleAdaptive = true; iosBubbleGlass = true
         iosSafeMargin = 12; iosBubbleXIdx = 3; iosBubbleYIdx = 4; iosBubblePadIdx = 2; iosLiquidIdx = 0
         applyIosGlassPreset(1)

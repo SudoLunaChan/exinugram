@@ -90,6 +90,9 @@ object ExInuIosEngine {
     fun log(): String = if (started) cmd("log") ?: "" else ""
 
     @JvmStatic
+    fun compat(): String = if (started) cmd("compat") ?: "" else ""
+
+    @JvmStatic
     fun clearLog() {
         if (started) cmd("logclear")
     }

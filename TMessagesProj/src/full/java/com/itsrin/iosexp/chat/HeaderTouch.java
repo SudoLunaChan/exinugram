@@ -317,10 +317,18 @@ public final class HeaderTouch {
             Drawable drawable;
             try {
                 Object obj = Reflect.get(methodHookParam.thisObject, "item");
-                if (obj != null && (drawable = (Drawable) HeaderTouch.OVERLAY_ICONS.remove(Integer.valueOf(System.identityHashCode(obj)))) != null) {
+                if (obj != null) {
+                    Integer key = Integer.valueOf(System.identityHashCode(obj));
                     Object objCall = Reflect.call(obj, "getIconView", new Object[0]);
+                    drawable = (Drawable) HeaderTouch.OVERLAY_ICONS.remove(key);
                     if (objCall instanceof ImageView) {
-                        ((ImageView) objCall).setImageDrawable(drawable);
+                        ImageView iconView = (ImageView) objCall;
+                        if (drawable != null) {
+                            iconView.setImageDrawable(drawable);
+                        }
+                        // ExInuGram: ensure a top button never stays invisible after its
+                        // overlay menu closes, even on an interrupted finish.
+                        iconView.setAlpha(1.0f);
                     }
                 }
             } catch (Throwable thp3) {
@@ -336,11 +344,17 @@ public final class HeaderTouch {
                 if (obj != null && String.valueOf(obj.getClass().getName()).contains("ActionBarMenuItem") && HeaderTouch.popHeaderItem(obj)) {
                     Object objCall = Reflect.call(obj, "getIconView", new Object[0]);
                     if (objCall instanceof ImageView) {
+                        ImageView iconView = (ImageView) objCall;
                         Integer numValueOf = Integer.valueOf(System.identityHashCode(obj));
-                        if (!HeaderTouch.OVERLAY_ICONS.containsKey(numValueOf)) {
-                            HeaderTouch.OVERLAY_ICONS.put(numValueOf, ((ImageView) objCall).getDrawable());
+                        Drawable original = iconView.getDrawable();
+                        // ExInuGram: never overwrite a saved icon with null (a second open of
+                        // the same item would otherwise permanently erase the top button).
+                        if (original != null && !HeaderTouch.OVERLAY_ICONS.containsKey(numValueOf)) {
+                            HeaderTouch.OVERLAY_ICONS.put(numValueOf, original);
                         }
-                        ((ImageView) objCall).setImageDrawable(null);
+                        if (HeaderTouch.OVERLAY_ICONS.containsKey(numValueOf)) {
+                            iconView.setImageDrawable(null);
+                        }
                     }
                 }
             } catch (Throwable thp4) {

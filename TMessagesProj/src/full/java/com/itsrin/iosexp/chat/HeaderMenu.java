@@ -150,7 +150,10 @@ public final class HeaderMenu {
             if (!selectionActive && z && (info.b("lone") || info.b("ab_title") || noAvatarHeader(stateMap, info) || isThreadFragment(stateMap.get("parent")))) {
                 selectionActive = true;
             }
-            boolean drawGlass = baseActive || noAv || selectionActive;
+            // ExInuGram: only suppress the stock glass menu while this engine actually draws
+            // its own pill. Suppressing it on avatar-less / action-mode screens (where we
+            // return early below) left the header with no menu pill at all.
+            boolean drawGlass = baseActive;
             if (StateMap.truthy(doNotDraw) != drawGlass) {
                 Reflect.set(view, "doNotDrawGlassMenu", Boolean.valueOf(drawGlass));
             }

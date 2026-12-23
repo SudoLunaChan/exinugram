@@ -16,12 +16,14 @@ import android.os.Bundle;
 import android.text.Layout;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.text.style.ImageSpan;
 import android.view.MotionEvent;
 import android.view.View;
 
 import androidx.annotation.NonNull;
 
 import com.exteragram.messenger.badges.BadgesController;
+import com.exteragram.messenger.exinu.ExInuBadges;
 import com.exteragram.messenger.regdate.RegDateController;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -214,7 +216,11 @@ public class UserInfoCell extends View implements NotificationCenter.Notificatio
                 if (badge != null) {
                     final SpannableStringBuilder sb = new SpannableStringBuilder("i  ");
                     footer = new Text(sb, 12);
-                    sb.setSpan(new AnimatedEmojiSpan(badge.getDocumentId(), footer.getFontMetricsInt()), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    if (ExInuBadges.isExInuBadge(badge)) {
+                        sb.setSpan(new ImageSpan(ExInuBadges.createDrawable(getContext(), 12f), ImageSpan.ALIGN_BASELINE), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    } else {
+                        sb.setSpan(new AnimatedEmojiSpan(badge.getDocumentId(), footer.getFontMetricsInt()), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    }
                     sb.append(AndroidUtilities.replaceTags(badge.getText() != null ? badge.getText() : LocaleController.getString(R.string.DeveloperCompact)));
                     footer = new Text(sb, 12).align(Layout.Alignment.ALIGN_CENTER).multiline(5).setMaxWidth(Math.min(AndroidUtilities.displaySize.x, AndroidUtilities.displaySize.y) * .5f).supportAnimatedEmojis(this);
                     height += dp(12) + footer.getHeight() + dp(15.33f);

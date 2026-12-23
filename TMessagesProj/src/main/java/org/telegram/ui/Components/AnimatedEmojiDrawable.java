@@ -1360,6 +1360,14 @@ public class AnimatedEmojiDrawable extends Drawable {
         }
 
         public boolean set(long documentId, int cacheType, boolean animated) {
+            // ExInuGram: the custom ExInu developer badge is drawn locally with the v3 mono logo.
+            if (documentId == com.exteragram.messenger.exinu.ExInuBadges.BADGE_ID) {
+                set(com.exteragram.messenger.exinu.ExInuBadges.createDrawable(
+                    org.telegram.messenger.ApplicationLoader.applicationContext,
+                    20f
+                ), animated);
+                return true;
+            }
             if (drawables[0] instanceof AnimatedEmojiDrawable && ((AnimatedEmojiDrawable) drawables[0]).getDocumentId() == documentId) {
                 return false;
             }

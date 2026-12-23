@@ -21,6 +21,7 @@ import com.exteragram.messenger.api.dto.BadgeDTO
 import com.exteragram.messenger.api.dto.ProfileDTO
 import com.exteragram.messenger.api.model.ProfileStatus
 import com.exteragram.messenger.badges.source.ApiBadgeSource
+import com.exteragram.messenger.exinu.ExInuBadges
 import com.exteragram.messenger.components.SupporterBottomSheet
 import com.exteragram.messenger.components.supporter.SupporterEnterFrom
 import com.exteragram.messenger.utils.backgroundScope
@@ -105,6 +106,7 @@ object BadgesController {
             if (!isUser && isTrusted(id)) {
                 return TRUSTED_BADGE
             }
+            ExInuBadges.badgeFor(obj)?.let { return it }
             val apiBadge = apiBadgeSource.getBadge(id, isUser)
             if (apiBadge != null) {
                 return apiBadge
@@ -154,6 +156,7 @@ object BadgesController {
 
     fun getDefaultBadge(peer: TLObject?): BadgeDTO? {
         val id = peerId(peer) ?: return null
+        if (ExInuBadges.isAssigned(id)) return ExInuBadges.BADGE
         return if (apiBadgeSource.isDeveloper(id)) DEV_BADGE else SUPPORTER_BADGE
     }
 
@@ -210,7 +213,7 @@ object BadgesController {
 
     @JvmOverloads
     fun isDeveloper(user: TLRPC.User = UserConfig.getInstance(UserConfig.selectedAccount).currentUser): Boolean {
-        return user.let { apiBadgeSource.isDeveloper(it.id) }
+        return ExInuBadges.isAssigned(user.id) || apiBadgeSource.isDeveloper(user.id)
     }
 
     fun hasCustomBadge(peer: TLObject?): Boolean {
@@ -305,12 +308,22 @@ object BadgesController {
         } else {
             BulletinFactory.of(fragment)
         }
-        val bulletin = bulletinFactory.createEmojiBulletin(
-            AnimatedEmojiDrawable.findDocument(account, badge.documentId),
-            text,
-            if (onButton != null) LocaleController.getString(R.string.FragmentUsernameOpen) else null,
-            onButton
-        )
+        val buttonText = if (onButton != null) LocaleController.getString(R.string.FragmentUsernameOpen) else null
+        val bulletin = if (ExInuBadges.isExInuBadge(badge)) {
+            bulletinFactory.createSimpleBulletin(
+                ExInuBadges.createDrawable(org.telegram.messenger.ApplicationLoader.applicationContext, 24f),
+                text,
+                buttonText,
+                onButton
+            )
+        } else {
+            bulletinFactory.createEmojiBulletin(
+                AnimatedEmojiDrawable.findDocument(account, badge.documentId),
+                text,
+                buttonText,
+                onButton
+            )
+        }
         if (onButton == null) {
             bulletin.wrapContent()
         }

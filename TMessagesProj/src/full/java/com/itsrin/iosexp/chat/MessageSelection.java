@@ -88,24 +88,8 @@ public final class MessageSelection {
                 } else {
                     z = false;
                 }
-                if (dFactor > 0.002d) {
-                    try {
-                        obj = Reflect.get(view, "doNotDrawGlassMenu");
-                        if (obj != null && !StateMap.truthy(obj)) {
-                            Reflect.set(view, "doNotDrawGlassMenu", Boolean.TRUE);
-                        }
-                    } catch (Throwable unused) {
-                    }
-                }
-                if (HeaderLayout.stockMode() && dFactor <= 0.002d) {
-                    try {
-                        obj4 = Reflect.get(view, "doNotDrawGlassMenu");
-                        if (obj4 != null && StateMap.truthy(obj4)) {
-                            Reflect.set(view, "doNotDrawGlassMenu", Boolean.FALSE);
-                        }
-                    } catch (Throwable unused2) {
-                    }
-                }
+                // ExInuGram: HeaderMenu.drawMenuPill owns doNotDrawGlassMenu. Setting it
+                // here left the stock glass menu suppressed after leaving selection mode.
                 if (HeaderLayout.stockMode() && Reflect.has(view, "setDrawGlassTitle", 1)) {
                     if (dFactor > 0.002d) {
                         try {
@@ -183,18 +167,6 @@ public final class MessageSelection {
             }
         } else {
             z = false;
-            if (dFactor > 0.002d) {
-                obj = Reflect.get(view, "doNotDrawGlassMenu");
-                if (obj != null) {
-                    Reflect.set(view, "doNotDrawGlassMenu", Boolean.TRUE);
-                }
-            }
-            if (HeaderLayout.stockMode()) {
-                obj4 = Reflect.get(view, "doNotDrawGlassMenu");
-                if (obj4 != null) {
-                    Reflect.set(view, "doNotDrawGlassMenu", Boolean.FALSE);
-                }
-            }
             if (HeaderLayout.stockMode()) {
                 if (dFactor > 0.002d) {
                     if (!stateMap.b("sel_gt_off")) {
@@ -312,7 +284,10 @@ public final class MessageSelection {
                 stateMap.put("sel_stock_hidden", obj);
             }
         }
-        if (obj3 == null && z) {
+        // ExInuGram: attach the floating selection bar whenever selection is active, even
+        // while the stock action-mode bar is mid-transition (z can flip false briefly),
+        // otherwise the bar blinks out and back in on every selection toggle.
+        if (obj3 == null) {
             if (z2) {
                 View view5 = (View) obj;
                 if (view5.getParent() instanceof ViewGroup) {

@@ -299,10 +299,16 @@ public final class ProfileOpen {
                 springAnimAnim.to(255.0d, false);
             }
             MarqueeControl.marqRelease(stateMap, true);
+            // ExInuGram: make sure an interrupted profile transition never leaves the chat
+            // header faded or its views hidden.
+            HeaderAvatar.chatViewRecover(stateMap.get("parent"));
             ((View) stateMap.get("bar")).postInvalidateOnAnimation();
         } catch (Throwable thp4) {
             Util.err("po_abort", thp4);
         }
+        PROF.put("info", null);
+        PROF.put("pf", null);
+        PROF.put("t", Double.valueOf(0.0d));
     }
 
     public static double poAccdec(double d) {

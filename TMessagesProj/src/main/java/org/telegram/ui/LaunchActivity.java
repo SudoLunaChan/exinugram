@@ -7348,6 +7348,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     @Override
     protected void onDestroy() {
+        com.exteragram.messenger.exinu.ui.ExInuConnectingBar.detach();
         GramWalletStorageAuth.onActivityDestroyed(this);
         PipCoordinator.getInstance().onActivityDestroy(this);
         isActive = false;
@@ -7477,6 +7478,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     protected void onResume() {
         super.onResume();
         getWindow().getDecorView().setVisibility(View.VISIBLE);
+        com.exteragram.messenger.exinu.ui.ExInuConnectingBar.sync(this, currentConnectionState);
         WidgetMedia.onAppPaused(false);
         isResumed = true;
         PipCoordinator.getInstance().onActivityResume(this);
@@ -8771,6 +8773,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         int titleId = 0;
         Runnable action = null;
         currentConnectionState = ConnectionsManager.getInstance(currentAccount).getConnectionState();
+        com.exteragram.messenger.exinu.ui.ExInuConnectingBar.sync(this, currentConnectionState);
         if (currentConnectionState == ConnectionsManager.ConnectionStateWaitingForNetwork) {
             title = "WaitingForNetwork";
             titleId = R.string.WaitingForNetwork;
