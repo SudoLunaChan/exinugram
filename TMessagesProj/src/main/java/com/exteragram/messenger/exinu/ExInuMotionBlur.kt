@@ -23,24 +23,26 @@ object ExInuMotionBlur {
     private var energy = 0f
     private var running = false
 
-    private val frameCallback = Choreographer.FrameCallback { frameTimeNanos ->
-        val view = target
-        if (view == null || !ExInuConfig.motionBlur || ExInuConfig.motionBlurIntensity <= 0 || Build.VERSION.SDK_INT < 31) {
-            clearEffect(view)
-            running = false
-            return@FrameCallback
+    private val frameCallback: Choreographer.FrameCallback = object : Choreographer.FrameCallback {
+        override fun doFrame(frameTimeNanos: Long) {
+            val view = target
+            if (view == null || !ExInuConfig.motionBlur || ExInuConfig.motionBlurIntensity <= 0 || Build.VERSION.SDK_INT < 31) {
+                clearEffect(view)
+                running = false
+                return
+            }
+            energy *= 0.76f
+            if (energy < 0.035f) {
+                energy = 0f
+                clearEffect(view)
+                running = false
+                return
+            }
+            val maxRadiusDp = 0.25f + ExInuConfig.motionBlurIntensity * 0.035f
+            val radius = AndroidUtilities.density * maxRadiusDp * energy
+            Api31.setBlur(view, radius)
+            Choreographer.getInstance().postFrameCallback(this)
         }
-        energy *= 0.76f
-        if (energy < 0.035f) {
-            energy = 0f
-            clearEffect(view)
-            running = false
-            return@FrameCallback
-        }
-        val maxRadiusDp = 0.25f + ExInuConfig.motionBlurIntensity * 0.035f
-        val radius = AndroidUtilities.density * maxRadiusDp * energy
-        Api31.setBlur(view, radius)
-        Choreographer.getInstance().postFrameCallback(frameCallback)
     }
 
     @JvmStatic
@@ -118,9 +120,7 @@ object ExInuMotionBlur {
 
         fun clear(view: View) {
             currentRadius = -1f
-            if (view.renderEffect != null) {
-                view.setRenderEffect(null)
-            }
+            view.setRenderEffect(null)
         }
     }
 }

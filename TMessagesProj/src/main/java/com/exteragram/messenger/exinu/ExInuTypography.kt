@@ -9,6 +9,7 @@ package com.exteragram.messenger.exinu
 import android.text.Editable
 import android.text.Selection
 import android.text.TextWatcher
+import android.view.inputmethod.BaseInputConnection
 import android.widget.EditText
 import java.util.WeakHashMap
 
@@ -35,7 +36,7 @@ object ExInuTypography {
             override fun afterTextChanged(editable: Editable) {
                 if (updating || !insertedSingle || !ExInuConfig.smartTypography) return
                 insertedSingle = false
-                if (Selection.getComposingSpanStart(editable) != -1 || Selection.getComposingSpanEnd(editable) != -1) return
+                if (BaseInputConnection.getComposingSpanStart(editable) != -1 || BaseInputConnection.getComposingSpanEnd(editable) != -1) return
                 var cursor = Selection.getSelectionEnd(editable)
                 if (cursor <= 0 || cursor > editable.length) return
 
