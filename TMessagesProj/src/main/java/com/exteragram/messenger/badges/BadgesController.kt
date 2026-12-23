@@ -310,12 +310,12 @@ object BadgesController {
         }
         val buttonText = if (onButton != null) LocaleController.getString(R.string.FragmentUsernameOpen) else null
         val bulletin = if (ExInuBadges.isExInuBadge(badge)) {
-            bulletinFactory.createSimpleBulletin(
-                ExInuBadges.createDrawable(org.telegram.messenger.ApplicationLoader.applicationContext, 24f),
-                text,
-                buttonText,
-                onButton
-            )
+            val drawable = ExInuBadges.createDrawable(org.telegram.messenger.ApplicationLoader.applicationContext, 24f)
+            if (onButton == null) {
+                bulletinFactory.createSimpleBulletin(drawable, text)
+            } else {
+                bulletinFactory.createSimpleBulletin(drawable, text, buttonText, onButton)
+            }
         } else {
             bulletinFactory.createEmojiBulletin(
                 AnimatedEmojiDrawable.findDocument(account, badge.documentId),

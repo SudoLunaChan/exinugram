@@ -29,7 +29,7 @@ class ExInuConnectingBar(context: Context) : View(context) {
     private var running = false
     private val tick = object : Runnable {
         override fun run() {
-            if (!attachedToWindow) {
+            if (!isAttachedToWindow) {
                 running = false
                 return
             }

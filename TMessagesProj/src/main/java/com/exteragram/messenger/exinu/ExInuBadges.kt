@@ -20,7 +20,6 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.PorterDuffXfermode
 import android.graphics.PixelFormat
-import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import com.exteragram.messenger.api.dto.BadgeDTO
@@ -120,14 +119,14 @@ object ExInuBadges {
     private fun parseIds(text: String): Set<Long> {
         val out = HashSet<Long>()
         val trimmed = text.trim()
-        val json = if (trimmed.startsWith("[")) JSONArray(trimmed) else JSONObject(trimmed)
-        val arrays = if (json is JSONArray) {
-            listOf(json)
+        val arrays: List<JSONArray> = if (trimmed.startsWith("[")) {
+            listOf(JSONArray(trimmed))
         } else {
+            val obj = JSONObject(trimmed)
             listOfNotNull(
-                json.optJSONArray("developers"),
-                json.optJSONArray("ids"),
-                json.optJSONArray("badges")
+                obj.optJSONArray("developers"),
+                obj.optJSONArray("ids"),
+                obj.optJSONArray("badges")
             )
         }
         for (arr in arrays) {
@@ -256,9 +255,9 @@ object ExInuBadges {
             xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
             isFilterBitmap = true
         }
-        private val boundsRect = Rect(0, 0, sizePx, sizePx)
-        private val circleRect = RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat())
-        private val logo = getLogo(context)
+        private val boundsRect = RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat())
+        private val circleRect = boundsRect
+        private val logo = ExInuBadges.getLogo(context)
 
         init {
             circlePaint.color = tint ?: try {

@@ -138,7 +138,7 @@ abstract class ExInuHubActivity : BasePreferencesActivity() {
                 getString(titleRes),
                 subtitleRes?.let { getString(it) },
                 hero
-            ), LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+            ), FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
         }
         return UItem.asCustom(bannerId(), card)
     }
@@ -224,7 +224,7 @@ abstract class ExInuHubActivity : BasePreferencesActivity() {
                     override fun onStopTrackingTouch(seekBar: SeekBar?) {}
                 })
             }
-            addView(seek, LayoutParams(MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            addView(seek, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
     }
 }

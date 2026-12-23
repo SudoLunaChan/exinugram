@@ -8,7 +8,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.view.View
-import com.exteragram.messenger.ExteraConfig
+import com.exteragram.messenger.*
 import com.exteragram.messenger.GlassOutlineStyle
 import com.exteragram.messenger.HeaderBlurStyle
 import com.exteragram.messenger.StickerTimeMode
@@ -60,36 +60,36 @@ class ExInuGlassgramHubActivity : ExInuHubActivity() {
         items.add(
             selector(
                 GgItem.GLASS_OUTLINE, R.string.ExinuGlassOutlineStyle,
-                GLASS_OUTLINE_OPTIONS, ExteraConfig.glassOutlineStyle.ordinal, "glassOutlineStyle"
+                GLASS_OUTLINE_OPTIONS, glassOutlineStyle.ordinal, "glassOutlineStyle"
             )
         )
         items.add(
             uCheck(
                 GgItem.GLASS_MESSAGE_MENU, getString(R.string.ExinuGlassMessageMenu),
-                ExteraConfig.glassMessageMenu, getString(R.string.ExinuGlassMessageMenuInfo),
+                glassMessageMenu, getString(R.string.ExinuGlassMessageMenuInfo),
                 linkAlias = "glassMessageMenu"
             )
         )
         items.add(
             selector(
                 GgItem.HEADER_BLUR, R.string.ExinuHeaderBlurStyle,
-                HEADER_BLUR_OPTIONS, ExteraConfig.headerBlurStyle.ordinal.coerceIn(0, 2), "headerBlurStyle"
+                HEADER_BLUR_OPTIONS, headerBlurStyle.ordinal.coerceIn(0, 2), "headerBlurStyle"
             )
         )
-        items.add(check(GgItem.NEW_CHAT_HEADER, R.string.ExinuNewChatHeaderStyle, ExteraConfig.newChatHeaderStyle, "newChatHeaderStyle"))
+        items.add(check(GgItem.NEW_CHAT_HEADER, R.string.ExinuNewChatHeaderStyle, newChatHeaderStyle, "newChatHeaderStyle"))
 
         items.add(UItem.asHeader(getString(R.string.ExinuGlassgramChatsSection)))
-        items.add(check(GgItem.CENTER_TITLE, R.string.ExinuCenterTitle, ExteraConfig.centerTitle, "centerTitle"))
-        items.add(check(GgItem.HIDE_STORIES, R.string.ExinuHideStories, ExteraConfig.hideStories, "hideStories"))
-        items.add(check(GgItem.HIDE_FAB, R.string.ExinuHideFloatingButton, ExteraConfig.hideFloatingButton, "hideFloatingButton"))
-        items.add(check(GgItem.HIDE_DIALOGS_SEARCH, R.string.ExinuHideDialogsSearchBar, ExteraConfig.hideDialogsSearchBar, "hideDialogsSearchBar"))
-        items.add(check(GgItem.HIDE_NAV_LABELS, R.string.ExinuHideNavBarLabels, ExteraConfig.hideNavigationBarLabels, "hideNavigationBarLabels"))
-        items.add(selector(GgItem.TAB_ICONS, R.string.ExinuTabIcons, TAB_ICON_OPTIONS, ExteraConfig.tabIcons, "tabIcons"))
-        items.add(check(GgItem.NEW_FAB_STYLE, R.string.NewFabStyle, ExteraConfig.newFabStyle, "newFabStyle"))
+        items.add(check(GgItem.CENTER_TITLE, R.string.ExinuCenterTitle, centerTitle, "centerTitle"))
+        items.add(check(GgItem.HIDE_STORIES, R.string.ExinuHideStories, hideStories, "hideStories"))
+        items.add(check(GgItem.HIDE_FAB, R.string.ExinuHideFloatingButton, hideFloatingButton, "hideFloatingButton"))
+        items.add(check(GgItem.HIDE_DIALOGS_SEARCH, R.string.ExinuHideDialogsSearchBar, hideDialogsSearchBar, "hideDialogsSearchBar"))
+        items.add(check(GgItem.HIDE_NAV_LABELS, R.string.ExinuHideNavBarLabels, hideNavigationBarLabels, "hideNavigationBarLabels"))
+        items.add(selector(GgItem.TAB_ICONS, R.string.ExinuTabIcons, TAB_ICON_OPTIONS, tabIcons, "tabIcons"))
+        items.add(check(GgItem.NEW_FAB_STYLE, R.string.NewFabStyle, newFabStyle, "newFabStyle"))
 
         items.add(UItem.asHeader(getString(R.string.ExinuGlassgramMessagesSection)))
-        items.add(check(GgItem.MINI_AVATARS, R.string.ExinuSenderMiniAvatars, ExteraConfig.senderMiniAvatars, "senderMiniAvatars"))
-        items.add(selector(GgItem.STICKER_TIME, R.string.ExinuStickerTimeMode, STICKER_TIME_OPTIONS, ExteraConfig.stickerTimeMode.ordinal, "stickerTimeMode"))
+        items.add(check(GgItem.MINI_AVATARS, R.string.ExinuSenderMiniAvatars, senderMiniAvatars, "senderMiniAvatars"))
+        items.add(selector(GgItem.STICKER_TIME, R.string.ExinuStickerTimeMode, STICKER_TIME_OPTIONS, stickerTimeMode.ordinal, "stickerTimeMode"))
         items.add(
             uCheck(
                 GgItem.IOS_TAILS, getString(R.string.ExinuIosTails),
@@ -164,29 +164,29 @@ class ExInuGlassgramHubActivity : ExInuHubActivity() {
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
         when (item.id) {
-            GgItem.GLASS_OUTLINE.ordinal + 1 -> showListDialog(item, optionTexts(GLASS_OUTLINE_OPTIONS), getString(R.string.ExinuGlassOutlineStyle), ExteraConfig.glassOutlineStyle.ordinal) { i ->
-                ExteraConfig.glassOutlineStyle = GlassOutlineStyle.entries[i.coerceIn(0, 2)]
+            GgItem.GLASS_OUTLINE.ordinal + 1 -> showListDialog(item, optionTexts(GLASS_OUTLINE_OPTIONS), getString(R.string.ExinuGlassOutlineStyle), glassOutlineStyle.ordinal) { i ->
+                glassOutlineStyle = GlassOutlineStyle.entries[i.coerceIn(0, 2)]
                 parentLayout.rebuildFragments(0)
             }
-            GgItem.GLASS_MESSAGE_MENU.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { ExteraConfig.glassMessageMenu = it }
-            GgItem.HEADER_BLUR.ordinal + 1 -> showListDialog(item, optionTexts(HEADER_BLUR_OPTIONS), getString(R.string.ExinuHeaderBlurStyle), ExteraConfig.headerBlurStyle.ordinal.coerceIn(0, 2)) { i ->
-                ExteraConfig.headerBlurStyle = HeaderBlurStyle.entries[i.coerceIn(0, 2)]
+            GgItem.GLASS_MESSAGE_MENU.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { glassMessageMenu = it }
+            GgItem.HEADER_BLUR.ordinal + 1 -> showListDialog(item, optionTexts(HEADER_BLUR_OPTIONS), getString(R.string.ExinuHeaderBlurStyle), headerBlurStyle.ordinal.coerceIn(0, 2)) { i ->
+                headerBlurStyle = HeaderBlurStyle.entries[i.coerceIn(0, 2)]
                 parentLayout.rebuildFragments(0)
             }
-            GgItem.NEW_CHAT_HEADER.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { ExteraConfig.newChatHeaderStyle = it }
-            GgItem.CENTER_TITLE.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { ExteraConfig.centerTitle = it }
-            GgItem.HIDE_STORIES.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { ExteraConfig.hideStories = it }
-            GgItem.HIDE_FAB.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { ExteraConfig.hideFloatingButton = it }
-            GgItem.HIDE_DIALOGS_SEARCH.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { ExteraConfig.hideDialogsSearchBar = it }
-            GgItem.HIDE_NAV_LABELS.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { ExteraConfig.hideNavigationBarLabels = it }
-            GgItem.TAB_ICONS.ordinal + 1 -> showListDialog(item, optionTexts(TAB_ICON_OPTIONS), getString(R.string.ExinuTabIcons), ExteraConfig.tabIcons.ordinal) { i ->
-                ExteraConfig.tabIcons = TabIconsMode.entries[i.coerceIn(0, 2)]
+            GgItem.NEW_CHAT_HEADER.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { newChatHeaderStyle = it }
+            GgItem.CENTER_TITLE.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { centerTitle = it }
+            GgItem.HIDE_STORIES.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { hideStories = it }
+            GgItem.HIDE_FAB.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { hideFloatingButton = it }
+            GgItem.HIDE_DIALOGS_SEARCH.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { hideDialogsSearchBar = it }
+            GgItem.HIDE_NAV_LABELS.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { hideNavigationBarLabels = it }
+            GgItem.TAB_ICONS.ordinal + 1 -> showListDialog(item, optionTexts(TAB_ICON_OPTIONS), getString(R.string.ExinuTabIcons), tabIcons.ordinal) { i ->
+                tabIcons = TabIconsMode.entries[i.coerceIn(0, 2)]
                 showRestartBulletin()
             }
-            GgItem.NEW_FAB_STYLE.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { ExteraConfig.newFabStyle = it }
-            GgItem.MINI_AVATARS.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { ExteraConfig.senderMiniAvatars = it }
-            GgItem.STICKER_TIME.ordinal + 1 -> showListDialog(item, optionTexts(STICKER_TIME_OPTIONS), getString(R.string.ExinuStickerTimeMode), ExteraConfig.stickerTimeMode.ordinal) { i ->
-                ExteraConfig.stickerTimeMode = StickerTimeMode.entries[i.coerceIn(0, 2)]
+            GgItem.NEW_FAB_STYLE.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { newFabStyle = it }
+            GgItem.MINI_AVATARS.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { senderMiniAvatars = it }
+            GgItem.STICKER_TIME.ordinal + 1 -> showListDialog(item, optionTexts(STICKER_TIME_OPTIONS), getString(R.string.ExinuStickerTimeMode), stickerTimeMode.ordinal) { i ->
+                stickerTimeMode = StickerTimeMode.entries[i.coerceIn(0, 2)]
                 parentLayout.rebuildFragments(0)
             }
             GgItem.IOS_TAILS.ordinal + 1 -> {

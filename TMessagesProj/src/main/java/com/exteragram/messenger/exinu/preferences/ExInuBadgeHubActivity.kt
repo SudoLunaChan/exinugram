@@ -175,9 +175,10 @@ class ExInuBadgeHubActivity : ExInuHubActivity() {
             bulletin(getString(R.string.ExinuBadgeManageEmpty))
             return
         }
-        val labels: Array<CharSequence> = ids.map<CharSequence> { id ->
+        val labels = Array<CharSequence>(ids.size) { i ->
+            val id = ids[i]
             if (id == ExInuBadges.OWNER_ID) "$id — ${getString(R.string.ExinuBadgeOwner)}" else id.toString()
-        }.toTypedArray()
+        }
         AlertDialog.Builder(ctx)
             .setTitle(getString(R.string.ExinuBadgeManage))
             .setItems(labels) { _, which ->

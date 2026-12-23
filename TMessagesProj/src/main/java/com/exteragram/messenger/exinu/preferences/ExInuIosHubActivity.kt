@@ -36,8 +36,6 @@ class ExInuIosHubActivity : ExInuHubActivity() {
         RESET_ALL
     }
 
-    private var tailPreview: TailPreviewView? = null
-
     override fun getTitle(): String = getString(R.string.ExinuIosSection)
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
