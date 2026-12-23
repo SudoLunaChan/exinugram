@@ -84,7 +84,7 @@ class ExInuGlassgramHubActivity : ExInuHubActivity() {
         items.add(check(GgItem.HIDE_FAB, R.string.ExinuHideFloatingButton, hideFloatingButton, "hideFloatingButton"))
         items.add(check(GgItem.HIDE_DIALOGS_SEARCH, R.string.ExinuHideDialogsSearchBar, hideDialogsSearchBar, "hideDialogsSearchBar"))
         items.add(check(GgItem.HIDE_NAV_LABELS, R.string.ExinuHideNavBarLabels, hideNavigationBarLabels, "hideNavigationBarLabels"))
-        items.add(selector(GgItem.TAB_ICONS, R.string.ExinuTabIcons, TAB_ICON_OPTIONS, tabIcons, "tabIcons"))
+        items.add(selector(GgItem.TAB_ICONS, R.string.ExinuTabIcons, TAB_ICON_OPTIONS, tabIcons.ordinal, "tabIcons"))
         items.add(check(GgItem.NEW_FAB_STYLE, R.string.NewFabStyle, newFabStyle, "newFabStyle"))
 
         items.add(UItem.asHeader(getString(R.string.ExinuGlassgramMessagesSection)))
