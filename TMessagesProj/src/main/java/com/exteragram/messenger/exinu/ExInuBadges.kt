@@ -218,6 +218,7 @@ object ExInuBadges {
     }
 
     @JvmStatic
+    @JvmOverloads
     fun createDrawable(context: Context, sizeDp: Float = 20f, tint: Int? = null): Drawable =
         ExInuBadgeDrawable(context, AndroidUtilities.dp(sizeDp), tint)
 
