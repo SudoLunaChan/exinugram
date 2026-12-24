@@ -490,10 +490,10 @@ half4 main(float2 xy) {
         private val view: View,
         var cx: Float,
         var cy: Float,
-        private val radius: Float,
-        private val power: Float,
-        private val bouncy: Boolean,
-        private val rim: Float
+        val radius: Float,
+        val power: Float,
+        val bouncy: Boolean,
+        val rim: Float
     ) : Effect {
         var target = 1.0f
         var p = 0.0f
@@ -519,7 +519,7 @@ half4 main(float2 xy) {
             }
             if (heavy) {
                 val cur = p * power
-                if (showedP.isNaN() || abs(cur - shownP) > 0.004f || abs(cx - shownX) > 0.5f || abs(cy - shownY) > 0.5f) {
+                if (shownP.isNaN() || abs(cur - shownP) > 0.004f || abs(cx - shownX) > 0.5f || abs(cy - shownY) > 0.5f) {
                     shownP = cur
                     shownX = cx
                     shownY = cy
@@ -533,14 +533,14 @@ half4 main(float2 xy) {
     }
 
     private class BackTrack(
-        private val view: View,
+        val view: View,
         private val container: View,
         width: Int,
         private val scaleDelta: Float,
         private val predictive: Boolean
     ) : Effect {
         private val w = max(width.toFloat(), 1f)
-        private var fading = false
+        var fading = false
         private var fadeT0 = 0L
         private var fadeK0 = 1f
         private var fadeMs = BACK_FADE_MS
@@ -692,7 +692,7 @@ half4 main(float2 xy) {
 
         private fun create() {
             slots.clear()
-            for (i in 0 until (layout as? ViewGroup)?.childCount.orZero()) {
+            for (i in 0 until ((layout as? ViewGroup)?.childCount ?: 0)) {
                 val child = (layout as? ViewGroup)?.getChildAt(i) ?: continue
                 if (child.visibility != View.VISIBLE) continue
                 val w = child.width.toFloat()

@@ -239,7 +239,7 @@ object ExInuBadges {
     fun createWordmarkDrawable(context: Context, textSizeDp: Float = 13f, color: Int? = null): Drawable {
         val sizePx = AndroidUtilities.dp(textSizeDp)
         val key = (sizePx.toLong() shl 32) or ((color ?: 0).toLong() and 0xffffffffL) or 1L.shl(40)
-        return drawableCache.getOrPut(key) { ExInuBadgeWordmark(context.applicationContext, sizePx, color) }
+        return drawableCache.getOrPut(key) { ExInuBadgeWordmark(context.applicationContext, sizePx.toFloat(), color) }
     }
 
     /** A single, stable drawable instance per (size, tint) so SwapAnimatedEmojiDrawable never

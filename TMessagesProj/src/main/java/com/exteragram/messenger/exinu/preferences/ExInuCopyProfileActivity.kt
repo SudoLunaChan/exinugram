@@ -44,7 +44,7 @@ class ExInuCopyProfileActivity : ExInuHubActivity() {
         if (!ExInuConfig.cpBackupExists) return getString(R.string.ExinuCopyProfileNoBackup)
         val name = (ExInuConfig.cpBackupFirstName + " " + ExInuConfig.cpBackupLastName).trim()
         return if (name.isEmpty()) getString(R.string.ExinuCopyProfileBackupSaved)
-        else getString(R.string.ExinuCopyProfileBackupSavedName, name)
+        else org.telegram.messenger.LocaleController.formatString(R.string.ExinuCopyProfileBackupSavedName, name)
     }
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
