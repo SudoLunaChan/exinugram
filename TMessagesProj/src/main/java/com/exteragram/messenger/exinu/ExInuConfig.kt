@@ -405,6 +405,24 @@ object ExInuConfig {
         get() = getBoolean("iosBotGlass", true)
         set(value) = setBoolean("iosBotGlass", value)
 
+    /** Liquid-glass bot keyboard buttons (ios_bot_liquid). */
+    @get:JvmStatic @set:JvmStatic
+    var iosBotLiquid: Boolean
+        get() = getBoolean("iosBotLiquid", true)
+        set(value) = setBoolean("iosBotLiquid", value)
+
+    /** Soft edge blur / glow on glass surfaces (ios_edge_effect). */
+    @get:JvmStatic @set:JvmStatic
+    var iosEdgeEffect: Boolean
+        get() = getBoolean("iosEdgeEffect", true)
+        set(value) = setBoolean("iosEdgeEffect", value)
+
+    /** Dot indicator on collapsed bot panel (ios_panel_dots). */
+    @get:JvmStatic @set:JvmStatic
+    var iosPanelDots: Boolean
+        get() = getBoolean("iosPanelDots", true)
+        set(value) = setBoolean("iosPanelDots", value)
+
     /** Unread counter inside the header capsule (unread_badge). */
     @get:JvmStatic @set:JvmStatic
     var iosUnreadBadge: Boolean
@@ -474,18 +492,126 @@ object ExInuConfig {
     /** 0 = soft squeeze, 1 = spring, 2 = jelly. */
     @get:JvmStatic @set:JvmStatic
     var glassTouchStyle: Int
-        get() = getInt("glassTouchStyle", 1).coerceIn(0, 2)
-        set(value) = setInt("glassTouchStyle", value.coerceIn(0, 2))
+        get() = gtPressStyle
+        set(value) = setGtInt("press_style", value.coerceIn(0, 4))
 
     @get:JvmStatic @set:JvmStatic
     var glassTouchLens: Boolean
-        get() = getBoolean("glassTouchLens", true)
-        set(value) = setBoolean("glassTouchLens", value)
+        get() = gtLens
+        set(value) = setGtBool("lens", value)
 
     @get:JvmStatic @set:JvmStatic
     var glassTouchHaptic: Boolean
-        get() = getBoolean("glassTouchHaptic", true)
-        set(value) = setBoolean("glassTouchHaptic", value)
+        get() = gtHaptic != 0
+        set(value) = setGtInt("haptic", if (value) 1 else 0)
+
+    // ----- Glass Touch 1.0 (native port of glass_touch.plugin) -----
+    // Keys and defaults match the original plugin one-to-one.
+
+    @JvmStatic private fun gtBool(key: String, def: Boolean) = getBoolean("gt_$key", def)
+    @JvmStatic private fun setGtBool(key: String, v: Boolean) = setBoolean("gt_$key", v)
+    @JvmStatic private fun gtInt(key: String, def: Int) = getInt("gt_$key", def)
+    @JvmStatic private fun setGtInt(key: String, v: Int) = setInt("gt_$key", v)
+
+    @get:JvmStatic @set:JvmStatic var gtLanguage: Int get() = gtInt("language", 0).coerceIn(0, 2); set(v) = setGtInt("language", v.coerceIn(0, 2))
+    @get:JvmStatic @set:JvmStatic var gtPressEnabled: Boolean get() = gtBool("press_enabled", true); set(v) = setGtBool("press_enabled", v)
+    /** 0 soft squeeze, 1 spring, 2 jelly, 3 lift, 4 no squeeze. */
+    @get:JvmStatic @set:JvmStatic var gtPressStyle: Int get() = gtInt("press_style", 1).coerceIn(0, 4); set(v) = setGtInt("press_style", v.coerceIn(0, 4))
+    @get:JvmStatic @set:JvmStatic var gtPressDepth: Int get() = gtInt("press_depth", 1).coerceIn(0, 2); set(v) = setGtInt("press_depth", v.coerceIn(0, 2))
+    @get:JvmStatic @set:JvmStatic var gtPressButtons: Boolean get() = gtBool("press_buttons", true); set(v) = setGtBool("press_buttons", v)
+    @get:JvmStatic @set:JvmStatic var gtLists: Boolean get() = gtBool("lists", true); set(v) = setGtBool("lists", v)
+    @get:JvmStatic @set:JvmStatic var gtPressTiles: Boolean get() = gtBool("press_tiles", true); set(v) = setGtBool("press_tiles", v)
+    @get:JvmStatic @set:JvmStatic var gtTabbar: Boolean get() = gtBool("tabbar", true); set(v) = setGtBool("tabbar", v)
+    @get:JvmStatic @set:JvmStatic var gtMenuItems: Boolean get() = gtBool("menu_items", true); set(v) = setGtBool("menu_items", v)
+    @get:JvmStatic @set:JvmStatic var gtInputs: Boolean get() = gtBool("inputs", true); set(v) = setGtBool("inputs", v)
+    @get:JvmStatic @set:JvmStatic var gtVoiceCancel: Boolean get() = gtBool("voice_cancel", true); set(v) = setGtBool("voice_cancel", v)
+    @get:JvmStatic @set:JvmStatic var gtLens: Boolean get() = gtBool("lens", true); set(v) = setGtBool("lens", v)
+    @get:JvmStatic @set:JvmStatic var gtLensFollow: Boolean get() = gtBool("lens_follow", true); set(v) = setGtBool("lens_follow", v)
+    @get:JvmStatic @set:JvmStatic var gtShine: Boolean get() = gtBool("shine", true); set(v) = setGtBool("shine", v)
+    @get:JvmStatic @set:JvmStatic var gtShineLevel: Int get() = gtInt("shine_level", 1).coerceIn(0, 2); set(v) = setGtInt("shine_level", v.coerceIn(0, 2))
+    @get:JvmStatic @set:JvmStatic var gtHaptic: Int get() = gtInt("haptic", 1).coerceIn(0, 2); set(v) = setGtInt("haptic", v.coerceIn(0, 2))
+
+    @get:JvmStatic @set:JvmStatic var gtSelect: Boolean get() = gtBool("select", true); set(v) = setGtBool("select", v)
+    @get:JvmStatic @set:JvmStatic var gtSelectAnim: Int get() = gtInt("select_anim", 3).coerceIn(0, 3); set(v) = setGtInt("select_anim", v.coerceIn(0, 3))
+    @get:JvmStatic @set:JvmStatic var gtSelectHaptic: Boolean get() = gtBool("select_haptic", true); set(v) = setGtBool("select_haptic", v)
+    @get:JvmStatic @set:JvmStatic var gtSelectChats: Boolean get() = gtBool("select_chats", true); set(v) = setGtBool("select_chats", v)
+
+    @get:JvmStatic @set:JvmStatic var gtTransEnabled: Boolean get() = gtBool("trans_enabled", true); set(v) = setGtBool("trans_enabled", v)
+    @get:JvmStatic @set:JvmStatic var gtTransOpen: Boolean get() = gtBool("trans_open", true); set(v) = setGtBool("trans_open", v)
+    @get:JvmStatic @set:JvmStatic var gtTransClose: Boolean get() = gtBool("trans_close", true); set(v) = setGtBool("trans_close", v)
+    @get:JvmStatic @set:JvmStatic var gtTransStyle: Int get() = gtInt("trans_style", 0).coerceIn(0, 4); set(v) = setGtInt("trans_style", v.coerceIn(0, 4))
+    @get:JvmStatic @set:JvmStatic var gtTransLevel: Int get() = gtInt("trans_level", 1).coerceIn(0, 2); set(v) = setGtInt("trans_level", v.coerceIn(0, 2))
+    @get:JvmStatic @set:JvmStatic var gtGlass: Int get() = gtInt("glass", 2).coerceIn(0, 5); set(v) = setGtInt("glass", v.coerceIn(0, 5))
+    @get:JvmStatic @set:JvmStatic var gtGlassLevel: Int get() = gtInt("glass_level", 1).coerceIn(0, 2); set(v) = setGtInt("glass_level", v.coerceIn(0, 2))
+    @get:JvmStatic @set:JvmStatic var gtBackFollow: Boolean get() = gtBool("back_follow", true); set(v) = setGtBool("back_follow", v)
+    @get:JvmStatic @set:JvmStatic var gtBackScale: Boolean get() = gtBool("back_scale", true); set(v) = setGtBool("back_scale", v)
+    @get:JvmStatic @set:JvmStatic var gtFastBack: Boolean get() = gtBool("fast_back", false); set(v) = setGtBool("fast_back", v)
+    @get:JvmStatic @set:JvmStatic var gtTabSwitch: Boolean get() = gtBool("tab_switch", true); set(v) = setGtBool("tab_switch", v)
+    @get:JvmStatic @set:JvmStatic var gtFolderSwitch: Boolean get() = gtBool("folder_switch", true); set(v) = setGtBool("folder_switch", v)
+
+    @get:JvmStatic @set:JvmStatic var gtMenus: Boolean get() = gtBool("menus", true); set(v) = setGtBool("menus", v)
+    @get:JvmStatic @set:JvmStatic var gtMenuBlur: Boolean get() = gtBool("menu_blur", true); set(v) = setGtBool("menu_blur", v)
+    @get:JvmStatic @set:JvmStatic var gtDialogs: Boolean get() = gtBool("dialogs", true); set(v) = setGtBool("dialogs", v)
+    @get:JvmStatic @set:JvmStatic var gtDialogZoom: Boolean get() = gtBool("dialog_zoom", true); set(v) = setGtBool("dialog_zoom", v)
+
+    @get:JvmStatic @set:JvmStatic var gtSpeed: Int get() = gtInt("speed", 1).coerceIn(0, 2); set(v) = setGtInt("speed", v.coerceIn(0, 2))
+    @get:JvmStatic @set:JvmStatic var gtTrace: Boolean get() = gtBool("trace", false); set(v) = setGtBool("trace", v)
+
+    /** Resets every Glass Touch setting to the plugin defaults. */
+    @JvmStatic
+    fun resetGlassTouchSettings() {
+        gtLanguage = 0; gtPressEnabled = true; gtPressStyle = 1; gtPressDepth = 1
+        gtPressButtons = true; gtLists = true; gtPressTiles = true; gtTabbar = true
+        gtMenuItems = true; gtInputs = true; gtVoiceCancel = true
+        gtLens = true; gtLensFollow = true; gtShine = true; gtShineLevel = 1; gtHaptic = 1
+        gtSelect = true; gtSelectAnim = 3; gtSelectHaptic = true; gtSelectChats = true
+        gtTransEnabled = true; gtTransOpen = true; gtTransClose = true; gtTransStyle = 0
+        gtTransLevel = 1; gtGlass = 2; gtGlassLevel = 1; gtBackFollow = true; gtBackScale = true
+        gtFastBack = false; gtTabSwitch = true; gtFolderSwitch = true
+        gtMenus = true; gtMenuBlur = true; gtDialogs = true; gtDialogZoom = true
+        gtSpeed = 1; gtTrace = false
+    }
+
+    // ----- Copy Profile (native port of copyprofile.plugin) -----
+
+    @JvmStatic private fun cpBool(key: String, def: Boolean) = getBoolean("cp_$key", def)
+    @JvmStatic private fun setCpBool(key: String, v: Boolean) = setBoolean("cp_$key", v)
+    @JvmStatic private fun cpStr(key: String, def: String = "") = getPrefString("cp_$key", def)
+    @JvmStatic private fun setCpStr(key: String, v: String) = setPrefString("cp_$key", v)
+
+    @get:JvmStatic @set:JvmStatic var cpCopyName: Boolean get() = cpBool("copy_name", true); set(v) = setCpBool("copy_name", v)
+    @get:JvmStatic @set:JvmStatic var cpCopyBio: Boolean get() = cpBool("copy_bio", true); set(v) = setCpBool("copy_bio", v)
+    @get:JvmStatic @set:JvmStatic var cpCopyEmojiStatus: Boolean get() = cpBool("copy_emoji_status", true); set(v) = setCpBool("copy_emoji_status", v)
+    @get:JvmStatic @set:JvmStatic var cpCopyNameColor: Boolean get() = cpBool("copy_name_color", true); set(v) = setCpBool("copy_name_color", v)
+    @get:JvmStatic @set:JvmStatic var cpCopyProfileColor: Boolean get() = cpBool("copy_profile_color", true); set(v) = setCpBool("copy_profile_color", v)
+    @get:JvmStatic @set:JvmStatic var cpCopyAvatar: Boolean get() = cpBool("copy_avatar", true); set(v) = setCpBool("copy_avatar", v)
+    @get:JvmStatic @set:JvmStatic var cpCopyProfilePhoto: Boolean get() = cpBool("copy_profile_photo", false); set(v) = setCpBool("copy_profile_photo", v)
+    @get:JvmStatic @set:JvmStatic var cpCopyPersonalPhoto: Boolean get() = cpBool("copy_personal_photo", false); set(v) = setCpBool("copy_personal_photo", v)
+    @get:JvmStatic @set:JvmStatic var cpCopyFallbackPhoto: Boolean get() = cpBool("copy_fallback_photo", false); set(v) = setCpBool("copy_fallback_photo", v)
+    @get:JvmStatic @set:JvmStatic var cpEnableBackup: Boolean get() = cpBool("enable_backup", true); set(v) = setCpBool("enable_backup", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupName: Boolean get() = cpBool("backup_name", true); set(v) = setCpBool("backup_name", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupBio: Boolean get() = cpBool("backup_bio", true); set(v) = setCpBool("backup_bio", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupEmojiStatus: Boolean get() = cpBool("backup_emoji_status", true); set(v) = setCpBool("backup_emoji_status", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupNameColor: Boolean get() = cpBool("backup_name_color", true); set(v) = setCpBool("backup_name_color", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupProfileColor: Boolean get() = cpBool("backup_profile_color", true); set(v) = setCpBool("backup_profile_color", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupAvatar: Boolean get() = cpBool("backup_avatar", true); set(v) = setCpBool("backup_avatar", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupProfilePhoto: Boolean get() = cpBool("backup_profile_photo", false); set(v) = setCpBool("backup_profile_photo", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupPersonalPhoto: Boolean get() = cpBool("backup_personal_photo", false); set(v) = setCpBool("backup_personal_photo", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupFallbackPhoto: Boolean get() = cpBool("backup_fallback_photo", false); set(v) = setCpBool("backup_fallback_photo", v)
+    @get:JvmStatic @set:JvmStatic var cpShowDetailedLogs: Boolean get() = cpBool("show_detailed_logs", false); set(v) = setCpBool("show_detailed_logs", v)
+    @get:JvmStatic @set:JvmStatic var cpAutoSaveAvatars: Boolean get() = cpBool("auto_save_avatars", true); set(v) = setCpBool("auto_save_avatars", v)
+
+    @get:JvmStatic @set:JvmStatic var cpBackupFirstName: String get() = cpStr("backup_first_name"); set(v) = setCpStr("backup_first_name", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupLastName: String get() = cpStr("backup_last_name"); set(v) = setCpStr("backup_last_name", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupBioData: String get() = cpStr("backup_bio"); set(v) = setCpStr("backup_bio", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupEmojiStatusData: String get() = cpStr("backup_emoji_status"); set(v) = setCpStr("backup_emoji_status", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupNameColorData: String get() = cpStr("backup_name_color"); set(v) = setCpStr("backup_name_color", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupProfileColorData: String get() = cpStr("backup_profile_color"); set(v) = setCpStr("backup_profile_color", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupExists: Boolean get() = cpBool("backup_exists", false); set(v) = setCpBool("backup_exists", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupAvatarPath: String get() = cpStr("backup_avatar_path"); set(v) = setCpStr("backup_avatar_path", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupProfilePhotoData: String get() = cpStr("backup_profile_photo_data"); set(v) = setCpStr("backup_profile_photo_data", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupPersonalPhotoData: String get() = cpStr("backup_personal_photo_data"); set(v) = setCpStr("backup_personal_photo_data", v)
+    @get:JvmStatic @set:JvmStatic var cpBackupFallbackPhotoData: String get() = cpStr("backup_fallback_photo_data"); set(v) = setCpStr("backup_fallback_photo_data", v)
 
     /** Custom ExInu developer badge enabled. */
     @get:JvmStatic @set:JvmStatic
@@ -651,7 +777,7 @@ object ExInuConfig {
         iosDialogsButtons = true; iosDialogsHeader = true; iosDialogsSelection = true; iosHideGift = true
         iosSearchBar = true; iosSelection = true; iosBotGlass = true; iosUnreadBadge = true
         iosChatEnter = true; iosProfileOpen = true; iosPress = true; iosTabLens = true
-        iosConnectingBar = true
+        iosConnectingBar = true; iosBotLiquid = true; iosEdgeEffect = true; iosPanelDots = true
         iosLegacyScrolling = true; iosBubbleAdaptive = true; iosBubbleGlass = true
         iosSafeMargin = 12; iosBubbleXIdx = 3; iosBubbleYIdx = 4; iosBubblePadIdx = 2; iosLiquidIdx = 0
         applyIosGlassPreset(1)

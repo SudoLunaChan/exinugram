@@ -1486,6 +1486,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                 containerViewBack.setTranslationX(0);
                 containerView.setLayerType(LAYER_TYPE_NONE, null);
                 setInnerTranslationX(0);
+                com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onSlideEnd(backAnimation);
                 return;
             }
             BaseFragment lastFragment = fragmentsStack.get(fragmentsStack.size() - 1);
@@ -1556,6 +1557,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         predictiveBackBackgroundDrawable = null;
         springRouteBackgroundDrawable = null;
         setInnerTranslationX(0);
+        com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onSlideEnd(backAnimation);
     }
 
     private void prepareForMoving() {
@@ -1614,6 +1616,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             springRouteYRatio = 0f;
             springRouteBackgroundDrawable = PredictiveBackAnimationHelper.getTransitionBackground(fragmentsStack, getLastFragment());
         }
+        com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onBackStart(this);
     }
 
     @Override
@@ -1842,6 +1845,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     }
 
     public void onBackProgress(float t) {
+        com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onBackProgress(t);
         onBackProgress(t, predictiveBackY);
     }
 
@@ -1888,6 +1892,11 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     private boolean backAnimatorIsBack;
     private AnimatorSet backAnimator;
     private void animateBackEndAnimation(boolean backAnimation) {
+        animateBackEndAnimationImpl(backAnimation);
+        com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onBackEnd(this, backAnimation);
+    }
+
+    private void animateBackEndAnimationImpl(boolean backAnimation) {
         final BaseFragment currentFragment = !fragmentsStack.isEmpty() ? fragmentsStack.get(fragmentsStack.size() - 1) : null;
         if (currentFragment == null) return;
 
@@ -2680,6 +2689,9 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             bottomSheetParams.transitionFromLeft = true;
             bottomSheetParams.allowNestedScroll = false;
             lastFragment.showAsSheet(fragment, bottomSheetParams);
+            if (!params.preview && !params.noAnimation) {
+                com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onTransition(getLastFragment(), false);
+            }
             return true;
         }
         if (BuildVars.LOGS_ENABLED) {
@@ -3031,6 +3043,9 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             fragment.onTransitionAnimationEnd(true, false);
             fragment.onBecomeFullyVisible();
         }
+        if (!params.preview && !params.noAnimation) {
+            com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onTransition(getLastFragment(), false);
+        }
         return true;
     }
 
@@ -3343,6 +3358,20 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
     }
 
     public void closeLastFragment(boolean animated, boolean forceNoAnimation) {
+        BaseFragment glassTouchPrevious = null;
+        if (animated && !forceNoAnimation && fragmentsStack.size() > 1) {
+            glassTouchPrevious = fragmentsStack.get(fragmentsStack.size() - 2);
+        }
+        try {
+            closeLastFragmentImpl(animated, forceNoAnimation);
+        } finally {
+            if (glassTouchPrevious != null) {
+                com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onTransition(glassTouchPrevious, true);
+            }
+        }
+    }
+
+    private void closeLastFragmentImpl(boolean animated, boolean forceNoAnimation) {
         BaseFragment fragment = getLastFragment();
         if (fragment != null && fragment.closeLastFragment()) {
             return;

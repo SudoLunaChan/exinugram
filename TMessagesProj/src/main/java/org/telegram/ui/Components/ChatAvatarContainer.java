@@ -1064,17 +1064,28 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             rightDrawable2ContentDescription = LocaleController.getString(R.string.AccDescrVerified);
             rightDrawableIsScamOrVerified = true;
         }
+        // ExInuGram: the developer badge is a cached local wordmark (mono logo + "InuXGram"),
+        // never a Telegram badge document. It sits directly after the name in the primary slot,
+        // ahead of any premium emoji, so it cannot drift or swap into a secondary slot.
+        final boolean exinuBadge = com.exteragram.messenger.exinu.ExInuBadges.isExInuBadge(badge);
+        Drawable exinuWordmark = exinuBadge
+                ? com.exteragram.messenger.exinu.ExInuBadges.wordmark(getThemedColor(Theme.key_profile_verifiedBackground), 11f)
+                : null;
         boolean badgeIsPrimary = false;
         if (badge != null) {
-            emojiStatusDrawable2.set(badge.getDocumentId(), animated);
-            emojiStatusDrawable2.setParticles(true, false);
-            emojiStatusDrawable2.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
+            if (exinuBadge) {
+                emojiStatusDrawable2.set((Drawable) null, false);
+            } else {
+                emojiStatusDrawable2.set(badge.getDocumentId(), animated);
+                emojiStatusDrawable2.setParticles(true, false);
+                emojiStatusDrawable2.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
+            }
             if (hasStatus && !statusIcons.isEmpty()) {
                 statusIcons.remove(statusIcons.size() - 1);
             }
-            // ExInuGram: the badge stays directly after the name (primary slot), ahead
-            // of the premium emoji, and never swaps to the far-left secondary slot.
-            if (hasStatus) {
+            if (exinuBadge) {
+                badgeIsPrimary = true;
+            } else if (hasStatus) {
                 badgeIsPrimary = true;
             } else {
                 statusIcons.add(emojiStatusDrawable2);
@@ -1086,7 +1097,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             emojiStatusDrawable.set(DialogObject.getEmojiStatusDocumentId(emojiStatus), animated);
             emojiStatusDrawable.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
             if (badgeIsPrimary) {
-                drawable1 = emojiStatusDrawable2;
+                drawable1 = exinuBadge ? exinuWordmark : emojiStatusDrawable2;
                 drawable2 = emojiStatusDrawable;
             } else {
                 drawable1 = emojiStatusDrawable;
@@ -1096,8 +1107,10 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             }
         } else if (premium) {
             if (badge != null) {
-                drawable1 = emojiStatusDrawable2;
-                statusIcons.remove(statusIcons.size() - 1);
+                drawable1 = exinuBadge ? exinuWordmark : emojiStatusDrawable2;
+                if (!exinuBadge) {
+                    statusIcons.remove(statusIcons.size() - 1);
+                }
                 if (!statusIcons.isEmpty()) {
                     drawable2 = statusIcons.get(0);
                 }
@@ -1114,11 +1127,18 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                 }
             }
         } else {
-            if (!statusIcons.isEmpty()) {
-                drawable1 = statusIcons.get(0);
-            }
-            if (statusIcons.size() > 1) {
-                drawable2 = statusIcons.get(1);
+            if (exinuBadge) {
+                drawable1 = exinuWordmark;
+                if (!statusIcons.isEmpty()) {
+                    drawable2 = statusIcons.get(0);
+                }
+            } else {
+                if (!statusIcons.isEmpty()) {
+                    drawable1 = statusIcons.get(0);
+                }
+                if (statusIcons.size() > 1) {
+                    drawable2 = statusIcons.get(1);
+                }
             }
         }
         if (!rightDrawableIsScamOrVerified && mutedIcon != null) {

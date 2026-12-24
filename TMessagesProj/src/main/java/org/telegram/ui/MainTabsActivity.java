@@ -906,7 +906,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     public boolean onBackPressed(boolean invoked) {
+        com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onTabsBackBefore(this);
         final boolean result = super.onBackPressed(invoked);
+        com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onTabsBackAfter(this, invoked);
         if (result) {
             final int startPosition = getStartPosition();
             if (viewPager.getCurrentPosition() != startPosition) {
@@ -1009,6 +1011,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             GlassTabView tab = tabs[a];
             tab.setSelected(indexToPosition(a) == position, animated);
         }
+        com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onTab(this, position, animated);
     }
 
     public void setGestureSelectedOverride(float animatedPosition, boolean allow) {

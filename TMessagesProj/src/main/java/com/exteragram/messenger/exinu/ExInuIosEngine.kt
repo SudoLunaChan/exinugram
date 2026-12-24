@@ -184,6 +184,9 @@ object ExInuIosEngine {
             // avoid duplicate top menus and crashes on chat open.
             "ios_dialogs_header" to bool(!fast && ExInuConfig.iosDialogsHeader && !ExInuConfig.iosChatsHeader),
             "ios_bot_glass" to on(ExInuConfig.iosBotGlass),
+            "ios_bot_liquid" to on(ExInuConfig.iosBotLiquid),
+            "ios_edge_effect" to on(ExInuConfig.iosEdgeEffect),
+            "ios_panel_dots" to on(ExInuConfig.iosPanelDots),
             "ios_dialogs_buttons" to bool(!fast && ExInuConfig.iosDialogsButtons && !ExInuConfig.iosChatsHeader),
             "ios_dialogs_selection" to on(ExInuConfig.iosDialogsSelection),
             "hide_gift" to bool(ExInuConfig.iosHideGift),

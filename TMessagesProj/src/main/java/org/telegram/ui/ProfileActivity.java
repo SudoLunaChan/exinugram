@@ -134,6 +134,7 @@ import androidx.viewpager.widget.PagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
 import com.exteragram.messenger.ExteraConfig;
+import com.exteragram.messenger.exinu.ExInuCopyProfile;
 import com.exteragram.messenger.player.PlayerLauncher;
 import com.exteragram.messenger.config.BottomNavigationBar;
 import com.exteragram.messenger.debug.DebugConfig;
@@ -711,6 +712,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int disable_no_forwards = 47;
     private final static int send_money = 48;
     private final static int export_history = 49;
+    private final static int copy_profile_button = 50;
 
     private final static int add_to_folder = 99;
 
@@ -2961,6 +2963,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (button != null) {
                         ThemeBind.textColor(button, Theme.key_text_RedBold);
                     }
+                } else if (id == copy_profile_button) {
+                    ExInuCopyProfile.copyFromProfile(currentAccount, getMessagesController().getUser(userId));
                 } else if (id == report) {
                     ReportBottomSheet.openChat(ProfileActivity.this, getDialogId());
                 } else if (id == edit_channel) {
@@ -12171,6 +12175,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private Drawable getBadgeDrawable(BadgeDTO badge, boolean animated) {
+        // ExInuGram: the developer badge is a cached local wordmark (mono logo + "InuXGram"),
+        // never a Telegram badge document, so it stays fixed right after the name.
+        if (com.exteragram.messenger.exinu.ExInuBadges.isExInuBadge(badge)) {
+            return com.exteragram.messenger.exinu.ExInuBadges.wordmark(
+                getThemedColor(Theme.key_profile_verifiedBackground), 11f);
+        }
         if (badgeDrawable == null) {
             badgeDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameTextView, AndroidUtilities.dp(24), AnimatedEmojiDrawable.CACHE_TYPE_KEYBOARD);
             if (fragmentViewAttached) {
@@ -12548,6 +12558,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                 }
 
+                if (com.exteragram.messenger.exinu.ExInuBadges.isExInuBadge(badge)) {
+                    nameTextView.setRightDrawableOutside(true);
+                }
                 nameTextView.setRightDrawable(rightDrawable1);
                 nameTextView.setRightDrawable2(rightDrawable2);
 
@@ -12835,19 +12848,28 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     statusIcons.add(getVerifiedCrossfadeDrawable());
                     nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.AccDescrVerified);
                 }
+                boolean chatBadgeIsPrimary = false;
                 if (badge != null) {
                     if (hasStatus && !statusIcons.isEmpty()) {
                         statusIcons.remove(statusIcons.size() - 1);
                     }
-                    statusIcons.add(getBadgeDrawable(badge, true));
+                    if (hasStatus) {
+                        chatBadgeIsPrimary = true;
+                    } else {
+                        statusIcons.add(getBadgeDrawable(badge, true));
+                    }
                 }
 
                 if (hasStatus) {
-                    rightDrawable1 = getEmojiStatusDrawable(chat.emoji_status, true, false);
-                    nameTextView.setRightDrawableOutside(true);
-
-                    if (!statusIcons.isEmpty()) {
-                        rightDrawable2 = statusIcons.get(0);
+                    if (chatBadgeIsPrimary) {
+                        rightDrawable1 = getBadgeDrawable(badge, true);
+                        rightDrawable2 = getEmojiStatusDrawable(chat.emoji_status, true, false);
+                    } else {
+                        rightDrawable1 = getEmojiStatusDrawable(chat.emoji_status, true, false);
+                        nameTextView.setRightDrawableOutside(true);
+                        if (!statusIcons.isEmpty()) {
+                            rightDrawable2 = statusIcons.get(0);
+                        }
                     }
                 } else {
                     if (!statusIcons.isEmpty()) {
@@ -12858,6 +12880,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                 }
 
+                if (com.exteragram.messenger.exinu.ExInuBadges.isExInuBadge(badge)) {
+                    nameTextView.setRightDrawableOutside(true);
+                }
                 nameTextView.setRightDrawable(rightDrawable1);
                 nameTextView.setRightDrawable2(rightDrawable2);
 
@@ -13437,6 +13462,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         if (selfUser && !myProfile) {
             otherItem.addSubItem(logout, R.drawable.msg_leave, LocaleController.getString(R.string.LogOut));
+        }
+        if (userId != 0) {
+            otherItem.addSubItem(copy_profile_button, R.drawable.msg_openprofile, LocaleController.getString(R.string.ExinuCopyProfileMenu));
         }
 
         profileMenuContextData = MenuContextBuilder.from(ProfileActivity.this)

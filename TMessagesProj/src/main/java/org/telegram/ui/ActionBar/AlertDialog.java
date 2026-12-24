@@ -398,6 +398,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         }
         shownAt = System.currentTimeMillis();
         SensitiveRequestConfirmation.onDialogShown(this);
+        com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onPopup("dialog", this);
     }
 
     public void setCancelDialog(boolean enable) {

@@ -955,6 +955,7 @@ public class ActionBarPopupWindow extends PopupWindow {
         } catch (Exception e) {
             FileLog.e(e);
         }
+        com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onPopup("menu", this);
     }
 
     public static AnimatorSet startAnimation(ActionBarPopupWindowLayout content) {
@@ -1127,6 +1128,7 @@ public class ActionBarPopupWindow extends PopupWindow {
     public void showAtLocation(View parent, int gravity, int x, int y) {
         super.showAtLocation(parent, gravity, x, y);
         unregisterListener();
+        com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onPopup("menu", this);
     }
 
     @Override

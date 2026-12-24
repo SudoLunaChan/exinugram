@@ -1847,6 +1847,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private String nameStatusSlug;
     public AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable currentNameStatusDrawable;
     public AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable currentNameEmojiStatusDrawable;
+    private boolean currentNameExInuBadge;
+    private boolean currentNameExInuBadgeOnStatus;
+    private int currentNameExInuBadgeWidth;
 
     TLRPC.User currentForwardUser;
     private TLRPC.User currentViaBotUser;
@@ -17126,6 +17129,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             nameStatusSlug = null;
             currentNameBotVerificationId = 0;
             currentNameBotVerificationIsBadge = false;
+            currentNameExInuBadge = false;
+            currentNameExInuBadgeOnStatus = false;
+            currentNameExInuBadgeWidth = 0;
             if (messageObject.customName != null) {
                 currentNameString = messageObject.customName;
             } else if (needAuthorName) {
@@ -17141,11 +17147,19 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             } else {
                 currentNameString = "";
             }
-            if (currentNameStatus != null && !viaBot) {
-                nameWidth -= dp(4 + 12 + 4);
-            }
-            if (currentNameBotVerificationId != 0) {
-                nameWidth -= dp(4 + 12 + 4);
+            if (currentNameExInuBadge) {
+                currentNameExInuBadgeWidth = com.exteragram.messenger.exinu.ExInuBadges.wordmarkWidthPx(13f) + dp(6);
+                nameWidth -= currentNameExInuBadgeWidth;
+                if (currentNameStatus != null && !viaBot) {
+                    nameWidth -= dp(4 + 16);
+                }
+            } else {
+                if (currentNameStatus != null && !viaBot) {
+                    nameWidth -= dp(4 + 12 + 4);
+                }
+                if (currentNameBotVerificationId != 0) {
+                    nameWidth -= dp(4 + 12 + 4);
+                }
             }
             if (adminString != null) {
                 nameWidth -= dp(8);
@@ -17255,11 +17269,18 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (drawTopic && topicButton != null) {
                     nameWidth += topicButton.width + dp(8);
                 }
-                if (currentNameStatus != null && !viaBot) {
-                    nameWidth += dp(4 + 12 + 4);
-                }
-                if (currentNameBotVerificationId != 0) {
-                    nameWidth += dp(4 + 12 + 4);
+                if (currentNameExInuBadge) {
+                    nameWidth += currentNameExInuBadgeWidth;
+                    if (currentNameStatus != null && !viaBot) {
+                        nameWidth += dp(4 + 16);
+                    }
+                } else {
+                    if (currentNameStatus != null && !viaBot) {
+                        nameWidth += dp(4 + 12 + 4);
+                    }
+                    if (currentNameBotVerificationId != 0) {
+                        nameWidth += dp(4 + 12 + 4);
+                    }
                 }
                 nameWidth -= additionalWidth;
                 if (adminString != null) {
@@ -17296,11 +17317,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 } else if (currentNameStatus instanceof Long) {
                     currentNameStatusDrawable.set((long) currentNameStatus, false);
                 } else if (currentNameStatus instanceof BadgeDTO badge) {
-                    currentNameStatusDrawable.set(badge.getDocumentId(), false);
+                    if (!com.exteragram.messenger.exinu.ExInuBadges.isExInuBadge(badge)) {
+                        currentNameStatusDrawable.set(badge.getDocumentId(), false);
+                    } else {
+                        currentNameStatusDrawable.set((Drawable) null, false);
+                    }
                 } else if (currentNameStatus instanceof Drawable) {
                     currentNameStatusDrawable.set((Drawable) currentNameStatus, false);
                 }
-                currentNameStatusDrawable.setParticles(currentNameStatus instanceof BadgeDTO, false, 5);
+                currentNameStatusDrawable.setParticles(currentNameStatus instanceof BadgeDTO && !currentNameExInuBadgeOnStatus, false, 5);
             }
             if (currentNameEmojiStatusDrawable == null && currentNameBotVerificationId != 0) {
                 currentNameEmojiStatusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(this, true, dp(18));
@@ -18285,10 +18310,27 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private Object getAuthorStatus() {
+        currentNameExInuBadge = false;
+        currentNameExInuBadgeOnStatus = false;
         TLRPC.User authorUser = getOnlineStatusUser();
         if (authorUser != null) {
             Long emojiStatusId = UserObject.getEmojiStatusDocumentId(authorUser);
             var badge = BadgesController.INSTANCE.getBadge(authorUser);
+            boolean exinu = com.exteragram.messenger.exinu.ExInuBadges.isExInuBadge(badge);
+            if (exinu && !UserObject.isUserSelf(authorUser)) {
+                // ExInu developer badge: mono logo + "InuXGram" directly after the name.
+                currentNameExInuBadge = true;
+                if (emojiStatusId != null) {
+                    // Premium emoji stays after the badge as a separate status drawable.
+                    currentNameExInuBadgeOnStatus = true;
+                    if (authorUser.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
+                        nameStatusSlug = ((TLRPC.TL_emojiStatusCollectible) authorUser.emoji_status).slug;
+                    }
+                    return emojiStatusId;
+                }
+                currentNameExInuBadgeOnStatus = true;
+                return null;
+            }
             if (emojiStatusId != null) {
                 if (authorUser.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
                     nameStatusSlug = ((TLRPC.TL_emojiStatusCollectible) authorUser.emoji_status).slug;
@@ -18326,7 +18368,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private BadgeDTO getAuthorSecondaryBadge() {
-        return BadgesController.INSTANCE.getSecondaryBadge(getOnlineStatusUser());
+        TLRPC.User u = getOnlineStatusUser();
+        BadgeDTO b = BadgesController.INSTANCE.getSecondaryBadge(u);
+        return com.exteragram.messenger.exinu.ExInuBadges.isExInuBadge(b) ? null : b;
     }
 
     private long getAuthorBotVerificationId() {
@@ -19908,7 +19952,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private void drawNameOverlays(Canvas canvas, float x, float y, float right, float avatarY, int color) {
-        if (currentNameEmojiStatusDrawable != null) {
+        if (currentNameEmojiStatusDrawable != null && !currentNameExInuBadge) {
             currentNameEmojiStatusDrawable.setBounds(
                 (int) (x - dp(22)),
                 (int) (y + nameLayout.getHeight() / 2f - dp(9)),
@@ -19918,7 +19962,27 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             currentNameEmojiStatusDrawable.setColor(ColorUtils.setAlphaComponent(color, 150));
             currentNameEmojiStatusDrawable.draw(canvas);
         }
-        if (drawNameStatus && currentNameStatusDrawable != null) {
+        if (currentNameExInuBadge) {
+            // ExInuGram: badge then (if present) premium emoji, both right after the name.
+            final int badgeW = com.exteragram.messenger.exinu.ExInuBadges.wordmarkWidthPx(13f);
+            final int badgeH = dp(20);
+            final float bx = x + nameStatusOffsetX + dp(4);
+            final float by = y + (nameLayout.getHeight() - badgeH) / 2f + dp(1);
+            android.graphics.drawable.Drawable wm = com.exteragram.messenger.exinu.ExInuBadges.wordmark(color, 13f);
+            wm.setBounds((int) bx, (int) by, (int) bx + badgeW, (int) by + badgeH);
+            wm.draw(canvas);
+            if (drawNameStatus && currentNameStatusDrawable != null && currentNameStatus != null) {
+                final int ex = (int) (bx + badgeW + dp(6));
+                currentNameStatusDrawable.setBounds(
+                    ex,
+                    (int) (y + nameLayout.getHeight() / 2 - dp(9)),
+                    ex + dp(18),
+                    (int) (y + nameLayout.getHeight() / 2 + dp(9))
+                );
+                currentNameStatusDrawable.setColor(ColorUtils.setAlphaComponent(color, 150));
+                currentNameStatusDrawable.draw(canvas);
+            }
+        } else if (drawNameStatus && currentNameStatusDrawable != null) {
             currentNameStatusDrawable.setBounds(
                 (int) (x + nameStatusOffsetX + dp(2)),
                 (int) (y + nameLayout.getHeight() / 2 - dp(10)),
@@ -21097,7 +21161,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 nameLayoutSelector.setAlpha((int) (0xFF * nameContentAlpha));
                 nameLayoutSelector.draw(canvas);
 
-                if (drawNameStatus && currentNameStatus != null) {
+                if (drawNameStatus && currentNameStatus != null && !currentNameExInuBadge) {
                     if (nameStatusSelector == null) {
                         nameStatusSelector = Theme.createRadSelectorDrawable(nameStatusSelectorColor = selectorColor, selectorRadius, selectorRadius);
                         nameStatusSelector.setCallback(this);
@@ -22198,6 +22262,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             mediaCheckBox.setChecked(checked, animated);
         }
         backgroundDrawable.setSelected(allChecked, animated);
+        com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onChecked(this, checked, animated, "msg", allChecked);
     }
 
     public void setLastTouchCoords(float x, float y) {

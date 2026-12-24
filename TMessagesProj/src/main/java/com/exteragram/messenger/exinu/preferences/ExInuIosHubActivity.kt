@@ -38,12 +38,11 @@ class ExInuIosHubActivity : ExInuHubActivity() {
         PROFILE_OPEN,
         CHAT_ENTER,
         BOT_GLASS,
+        BOT_LIQUID,
+        EDGE_EFFECT,
+        PANEL_DOTS,
         RESET_ALL
     }
-
-    private val GLASS_TOUCH_STYLES = intArrayOf(
-        R.string.ExinuGlassTouchSoft, R.string.ExinuGlassTouchSpring, R.string.ExinuGlassTouchJelly
-    )
 
     override fun getTitle(): String = getString(R.string.ExinuIosSection)
 
@@ -54,12 +53,6 @@ class ExInuIosHubActivity : ExInuHubActivity() {
         items.add(check(IosItem.CONNECTING_BAR, R.string.ExinuIosConnectingBar, R.string.ExinuIosConnectingBarInfo, ExInuConfig.iosConnectingBar, "exinuIosConnectingBar"))
         items.add(check(IosItem.IOS_CHATS_HEADER, R.string.ExinuIosChatsHeader, null, ExInuConfig.iosChatsHeader, "exinuIosChatsHeader"))
         items.add(check(IosItem.IOS_COMPOSE, R.string.ExinuIosCompose, null, ExInuConfig.iosCompose, "exinuIosCompose"))
-        if (ExInuConfig.glassTouch) {
-            items.add(UItem.asHeader(getString(R.string.ExinuGlassTouch)))
-            items.add(uButton(IosItem.GLASS_TOUCH_STYLE, getString(R.string.ExinuGlassTouchStyle), value = label(GLASS_TOUCH_STYLES, ExInuConfig.glassTouchStyle), linkAlias = "exinuGlassTouchStyle"))
-            items.add(check(IosItem.GLASS_TOUCH_LENS, R.string.ExinuGlassTouchLens, null, ExInuConfig.glassTouchLens, "exinuGlassTouchLens"))
-            items.add(check(IosItem.GLASS_TOUCH_HAPTIC, R.string.ExinuGlassTouchHaptic, null, ExInuConfig.glassTouchHaptic, "exinuGlassTouchHaptic"))
-        }
         items.add(check(IosItem.CAPSULE, R.string.ExinuIosCapsule, R.string.ExinuIosCapsuleInfo, ExInuConfig.iosHeaderCapsule, "exinuIosCapsule"))
         if (ExInuConfig.iosHeaderCapsule) {
             items.add(check(IosItem.PROFILE_FADE, R.string.ExinuIosProfileFade, null, ExInuConfig.iosBubbleProfileFade, "exinuIosProfileFade"))
@@ -77,6 +70,9 @@ class ExInuIosHubActivity : ExInuHubActivity() {
         items.add(check(IosItem.PROFILE_OPEN, R.string.ExinuIosProfileOpen, null, ExInuConfig.iosProfileOpen, "exinuIosProfileOpen"))
         items.add(check(IosItem.CHAT_ENTER, R.string.ExinuIosChatEnter, null, ExInuConfig.iosChatEnter, "exinuIosChatEnter"))
         items.add(check(IosItem.BOT_GLASS, R.string.ExinuIosBotGlass, null, ExInuConfig.iosBotGlass, "exinuIosBotGlass"))
+        items.add(check(IosItem.BOT_LIQUID, R.string.ExinuIosBotLiquid, null, ExInuConfig.iosBotLiquid, "exinuIosBotLiquid"))
+        items.add(check(IosItem.EDGE_EFFECT, R.string.ExinuIosEdgeEffect, null, ExInuConfig.iosEdgeEffect, "exinuIosEdgeEffect"))
+        items.add(check(IosItem.PANEL_DOTS, R.string.ExinuIosPanelDots, null, ExInuConfig.iosPanelDots, "exinuIosPanelDots"))
 
         if (ExInuIosEngine.active) {
             ExInuIosEngine.preview(context, true)?.let { items.add(UItem.asCustom(1100, it)) }
@@ -100,11 +96,6 @@ class ExInuIosHubActivity : ExInuHubActivity() {
                 toggleBooleanSettingAndRefresh(item) { ExInuConfig.iosCompose = it }
                 parentLayout.rebuildFragments(0)
             }
-            IosItem.GLASS_TOUCH_STYLE.ordinal + 1 -> showListDialog(item, optionTexts(GLASS_TOUCH_STYLES), getString(R.string.ExinuGlassTouchStyle), ExInuConfig.glassTouchStyle) { i ->
-                ExInuConfig.glassTouchStyle = i
-            }
-            IosItem.GLASS_TOUCH_LENS.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.glassTouchLens = it }
-            IosItem.GLASS_TOUCH_HAPTIC.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.glassTouchHaptic = it }
             IosItem.CAPSULE.ordinal + 1 -> toggleIos(item, rebuild = true) { ExInuConfig.iosHeaderCapsule = it }
             IosItem.PROFILE_FADE.ordinal + 1 -> toggleIos(item) { ExInuConfig.iosBubbleProfileFade = it }
             IosItem.UNREAD_BADGE.ordinal + 1 -> toggleIos(item) { ExInuConfig.iosUnreadBadge = it }
@@ -120,6 +111,9 @@ class ExInuIosHubActivity : ExInuHubActivity() {
             IosItem.PROFILE_OPEN.ordinal + 1 -> toggleIos(item) { ExInuConfig.iosProfileOpen = it }
             IosItem.CHAT_ENTER.ordinal + 1 -> toggleIos(item) { ExInuConfig.iosChatEnter = it }
             IosItem.BOT_GLASS.ordinal + 1 -> toggleIos(item) { ExInuConfig.iosBotGlass = it }
+            IosItem.BOT_LIQUID.ordinal + 1 -> toggleIos(item) { ExInuConfig.iosBotLiquid = it }
+            IosItem.EDGE_EFFECT.ordinal + 1 -> toggleIos(item) { ExInuConfig.iosEdgeEffect = it }
+            IosItem.PANEL_DOTS.ordinal + 1 -> toggleIos(item) { ExInuConfig.iosPanelDots = it }
             IosItem.RESET_ALL.ordinal + 1 -> {
                 ExInuConfig.resetIosSettings()
                 ExInuIosEngine.liveEnd()

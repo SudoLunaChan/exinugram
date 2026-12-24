@@ -4464,6 +4464,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     private final PluginsHooks hooks = PluginsController.getInstance();
 
     public void sendMessage(SendMessageParams sendMessageParams) {
+        if (com.exteragram.messenger.exinu.ExInuCopyProfile.onSendMessage(currentAccount, sendMessageParams)) {
+            return;
+        }
         SendMessageParams modifiedParams = hooks.executeSendMessageHook(currentAccount, sendMessageParams);
         if (modifiedParams != null) {
             sendMessageParams = modifiedParams;

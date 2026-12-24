@@ -15,9 +15,12 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.ColorFilter
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import com.exteragram.messenger.api.dto.BadgeDTO
 import org.json.JSONArray
@@ -203,22 +206,53 @@ object ExInuBadges {
     fun isExInuBadge(badge: BadgeDTO?): Boolean =
         ExInuConfig.developerBadgeEnabled && badge?.documentId == BADGE_ID
 
+    /** Stable, colour-aware "InuXGram" wordmark for a display name. The cached instance is
+     *  keyed by size and tint; pass the resolved theme colour so every screen matches. */
     @JvmStatic
-    fun setBadge(
-        swap: AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable?,
-        badge: BadgeDTO?,
-        animated: Boolean,
-        tint: Int? = null
-    ): Boolean {
-        if (swap == null || !isExInuBadge(badge)) return false
-        swap.set(createDrawable(ApplicationLoader.applicationContext, 20f, tint), animated)
-        return true
-    }
+    @JvmOverloads
+    fun wordmark(color: Int, textSizeDp: Float = 13f): Drawable =
+        createWordmarkDrawable(ApplicationLoader.applicationContext, textSizeDp, color)
 
     @JvmStatic
     @JvmOverloads
-    fun createDrawable(context: Context, sizeDp: Float = 20f, tint: Int? = null): Drawable =
-        ExInuBadgeDrawable(context, AndroidUtilities.dp(sizeDp), tint)
+    fun wordmarkWidth(color: Int, textSizeDp: Float = 13f): Int =
+        wordmark(color, textSizeDp).intrinsicWidth
+
+    /** Width of the inline wordmark at 13dp (independent of tint), cached per density. */
+    @JvmStatic
+    fun wordmarkWidthPx(textSizeDp: Float = 13f): Int {
+        val sizePx = AndroidUtilities.dp(textSizeDp)
+        return wordmarkWidthCache.getOrPut(sizePx) {
+            createWordmarkDrawable(ApplicationLoader.applicationContext, textSizeDp, 0xff000000.toInt()).intrinsicWidth
+        }
+    }
+
+    private val wordmarkWidthCache = ConcurrentHashMap<Int, Int>()
+
+    /** True when [drawable] is the cached mono badge instance (any tint/size). */
+    @JvmStatic
+    fun isBadgeDrawable(drawable: Drawable?): Boolean =
+        drawable is ExInuBadgeDrawable
+
+    /** A small inline "InuXGram" pill: mono logo + name, no background plate. */
+    @JvmStatic
+    fun createWordmarkDrawable(context: Context, textSizeDp: Float = 13f, color: Int? = null): Drawable {
+        val sizePx = AndroidUtilities.dp(textSizeDp)
+        val key = (sizePx.toLong() shl 32) or ((color ?: 0).toLong() and 0xffffffffL) or 1L.shl(40)
+        return drawableCache.getOrPut(key) { ExInuBadgeWordmark(context.applicationContext, sizePx, color) }
+    }
+
+    /** A single, stable drawable instance per (size, tint) so SwapAnimatedEmojiDrawable never
+     *  sees a "new" object on the next bind and never triggers its swap/scale animation. */
+    private val drawableCache = ConcurrentHashMap<Long, Drawable>()
+
+    @JvmStatic
+    @JvmOverloads
+    fun createDrawable(context: Context, sizeDp: Float = 20f, tint: Int? = null): Drawable {
+        val sizePx = AndroidUtilities.dp(sizeDp)
+        val key = (sizePx.toLong() shl 32) or ((tint ?: 0).toLong() and 0xffffffffL)
+        return drawableCache.getOrPut(key) { ExInuBadgeDrawable(context.applicationContext, sizePx, tint) }
+    }
 
     @JvmStatic
     fun notifyChanged() {
@@ -243,19 +277,86 @@ object ExInuBadges {
         }
     }
 
+    /** Mono logo + "InuXGram" wordmark used next to a display name. */
+    class ExInuBadgeWordmark(
+        context: Context,
+        private val textPx: Float,
+        private val explicitColor: Int? = null
+    ) : Drawable() {
+        private val logo = ExInuBadges.getLogo(context)
+        private val logoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            isFilterBitmap = true
+            colorFilter = PorterDuffColorFilter(resolvedColor(), PorterDuff.Mode.SRC_IN)
+        }
+        private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            textSize = textPx
+            color = resolvedColor()
+        }
+
+        private fun resolvedColor(): Int = explicitColor ?: try {
+            Theme.getColor(Theme.key_chats_verifiedBackground)
+        } catch (_: Throwable) {
+            -0x7c3f00
+        }
+        private val gap = textPx * 0.28f
+        private val iconSize = textPx * 1.28f
+        private val sidePadding = textPx * 0.12f
+        private val textWidth = textPaint.measureText("InuXGram")
+
+        // Symmetric side padding so the drawn content never overflows (and is never clipped by)
+        // the intrinsic bounds, and so the wordmark is optically centred in its allocated slot.
+        override fun getIntrinsicWidth(): Int = (sidePadding + iconSize + gap + textWidth + sidePadding + 0.5f).toInt()
+        override fun getIntrinsicHeight(): Int = (textPx * 1.5f).toInt()
+        override fun setAlpha(alpha: Int) {
+            logoPaint.alpha = alpha
+            textPaint.alpha = alpha
+            invalidateSelf()
+        }
+        override fun setColorFilter(colorFilter: ColorFilter?) {
+            logoPaint.colorFilter = colorFilter ?: PorterDuffColorFilter(resolvedColor(), PorterDuff.Mode.SRC_IN)
+            textPaint.colorFilter = colorFilter
+            invalidateSelf()
+        }
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+
+        override fun draw(canvas: Canvas) {
+            val b = bounds
+            if (explicitColor == null) {
+                val color = resolvedColor()
+                logoPaint.colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
+                textPaint.color = color
+            }
+            val left = b.left.toFloat() + textPx * 0.12f
+            val cy = b.exactCenterY()
+            logo?.let {
+                canvas.drawBitmap(
+                    it, null,
+                    RectF(left, cy - iconSize / 2f, left + iconSize, cy + iconSize / 2f),
+                    logoPaint
+                )
+            }
+            val fm = textPaint.fontMetrics
+            val baseline = cy - (fm.ascent + fm.descent) / 2f
+            canvas.drawText("InuXGram", left + iconSize + gap, baseline, textPaint)
+        }
+    }
+
     /** Pure mono logo mark with no background circle; theme tint is applied by the host. */
     class ExInuBadgeDrawable(
         context: Context,
         private val sizePx: Int,
         tint: Int? = null
     ) : Drawable() {
+        private val explicitTint = tint
+        private fun resolvedTint(): Int = explicitTint ?: try {
+            Theme.getColor(Theme.key_chats_verifiedBackground)
+        } catch (_: Throwable) {
+            -0x7c3f00
+        }
         private val logoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             isFilterBitmap = true
-            color = tint ?: try {
-                Theme.getColor(Theme.key_chats_verifiedBackground)
-            } catch (_: Throwable) {
-                -0x7c3f00
-            }
+            colorFilter = PorterDuffColorFilter(resolvedTint(), PorterDuff.Mode.SRC_IN)
         }
         private val logo = ExInuBadges.getLogo(context)
         private val dstRect = RectF(sizePx * 0.06f, sizePx * 0.06f, sizePx * 0.94f, sizePx * 0.94f)
@@ -267,12 +368,15 @@ object ExInuBadges {
             invalidateSelf()
         }
         override fun setColorFilter(colorFilter: ColorFilter?) {
-            logoPaint.colorFilter = colorFilter
+            logoPaint.colorFilter = colorFilter ?: PorterDuffColorFilter(resolvedTint(), PorterDuff.Mode.SRC_IN)
             invalidateSelf()
         }
         override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 
         override fun draw(canvas: Canvas) {
+            if (explicitTint == null) {
+                logoPaint.colorFilter = PorterDuffColorFilter(resolvedTint(), PorterDuff.Mode.SRC_IN)
+            }
             logo?.let { canvas.drawBitmap(it, null, dstRect, logoPaint) }
         }
     }

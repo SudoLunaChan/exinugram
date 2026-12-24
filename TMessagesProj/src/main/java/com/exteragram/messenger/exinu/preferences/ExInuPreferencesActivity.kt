@@ -28,6 +28,7 @@ class ExInuPreferencesActivity : ExInuHubActivity() {
         HUB_GLASSGRAM,
         HUB_SECURITY,
         HUB_BADGE,
+        HUB_COPY,
         DIAG_COMPAT,
         DIAG_LOG,
         DIAG_COPY,
@@ -57,13 +58,13 @@ class ExInuPreferencesActivity : ExInuHubActivity() {
             )
         )
         items.add(
-            uCheck(
+            uButton(
                 MainItem.GLASS_TOUCH,
                 getString(R.string.ExinuGlassTouch),
-                ExInuConfig.glassTouch,
-                getString(R.string.ExinuGlassTouchInfo),
-                linkAlias = "exinuGlassTouch",
-                icon = R.drawable.msg_blur_linear
+                R.drawable.msg_blur_linear,
+                subtext = getString(R.string.ExinuGlassTouchInfo) + " · " +
+                        getString(if (ExInuConfig.glassTouch) R.string.ExinuGtOn else R.string.ExinuGtOff),
+                linkAlias = "exinuGlassTouch"
             )
         )
         items.add(
@@ -119,6 +120,15 @@ class ExInuPreferencesActivity : ExInuHubActivity() {
                 R.drawable.exinu_logo_mark,
                 subtext = getString(R.string.ExinuHubBadgeInfo),
                 linkAlias = "exinuBadgeHub"
+            )
+        )
+        items.add(
+            uButton(
+                MainItem.HUB_COPY,
+                getString(R.string.ExinuHubCopy),
+                R.drawable.msg_openprofile,
+                subtext = getString(R.string.ExinuHubCopyInfo),
+                linkAlias = "exinuCopyHub"
             )
         )
 
@@ -178,7 +188,7 @@ class ExInuPreferencesActivity : ExInuHubActivity() {
                     parentLayout.rebuildFragments(0)
                 }
             }
-            MainItem.GLASS_TOUCH.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.glassTouch = it }
+            MainItem.GLASS_TOUCH.ordinal + 1 -> presentFragment(ExInuGlassTouchActivity())
             MainItem.ENGINE_LOG.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) {
                 ExInuConfig.iosEngineLog = it
                 ExInuIosEngine.syncLogging()
@@ -197,6 +207,7 @@ class ExInuPreferencesActivity : ExInuHubActivity() {
             MainItem.HUB_GLASSGRAM.ordinal + 1 -> presentFragment(ExInuGlassgramHubActivity())
             MainItem.HUB_SECURITY.ordinal + 1 -> presentFragment(ExInuSecurityHubActivity())
             MainItem.HUB_BADGE.ordinal + 1 -> presentFragment(ExInuBadgeHubActivity())
+            MainItem.HUB_COPY.ordinal + 1 -> presentFragment(ExInuCopyProfileActivity())
             MainItem.DIAG_COMPAT.ordinal + 1 -> showLogDialog()
             MainItem.DIAG_LOG.ordinal + 1 -> showLogDialog()
             MainItem.DIAG_COPY.ordinal + 1 -> {

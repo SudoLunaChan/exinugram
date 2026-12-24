@@ -7476,6 +7476,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
+        com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onWindowTouch(ev);
         com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onTouch(this, ev);
         return super.dispatchTouchEvent(ev);
     }

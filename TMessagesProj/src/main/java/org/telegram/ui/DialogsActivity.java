@@ -7077,6 +7077,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     public void switchToCurrentSelectedMode(boolean animated) {
+        final long exInuGlassTouchStart = android.os.SystemClock.uptimeMillis();
         for (int a = 0; a < viewPages.length; a++) {
             viewPages[a].listView.stopScroll();
         }
@@ -7106,6 +7107,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         viewPages[a].layoutManager.scrollToPositionWithOffset(viewPages[a].dialogsType == DIALOGS_TYPE_DEFAULT && hasHiddenArchive() && viewPages[a].archivePullViewState == ARCHIVE_ITEM_STATE_HIDDEN ? 1 : 0, (int) scrollYOffset);
         checkListLoad(viewPages[a]);
         updateFloatingButtonVisibility(animated);
+        if (animated) {
+            if (com.exteragram.messenger.exinu.ExInuConfig.getGtTrace()) {
+                android.util.Log.d("ExInuGlassTouch", "switchToCurrentSelectedMode: " + (android.os.SystemClock.uptimeMillis() - exInuGlassTouchStart) + "ms");
+            }
+            com.exteragram.messenger.exinu.ui.ExInuGlassTouch.onFolder(this);
+        }
     }
 
     private boolean areFilterTabsSame(ArrayList<MessagesController.DialogFilter> filters) {
