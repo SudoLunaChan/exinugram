@@ -18,6 +18,7 @@ import android.widget.Toast
 import com.exteragram.messenger.exinu.iosexp.iOSExpEngine
 import com.exteragram.messenger.exinu.preferences.ExInuHubActivity
 import org.telegram.messenger.ApplicationLoader
+import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.R
 import org.telegram.messenger.MessagesController
 import org.telegram.messenger.UserConfig
