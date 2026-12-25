@@ -3,6 +3,8 @@ package com.exteragram.messenger.exinu.iosexp;
 import android.content.Context;
 import android.view.View;
 
+import com.exteragram.messenger.exinu.iosexp.i18n.IosExpStrings;
+
 import java.util.Locale;
 
 /** Process-wide entry point for the native iOS Experience implementation. */

@@ -24,6 +24,18 @@ public final class IosExpPrefs {
     private static final CopyOnWriteArrayList<Listener> LISTENERS = new CopyOnWriteArrayList<>();
     private static SharedPreferences prefs;
     private static boolean listening;
+    // Strong reference required: SharedPreferences keeps listeners weakly.
+    private static final SharedPreferences.OnSharedPreferenceChangeListener PREFS_LISTENER = (sp, key) -> {
+        if (key == null) {
+            return;
+        }
+        for (Listener l : LISTENERS) {
+            try {
+                l.onIosExpChanged(key);
+            } catch (Throwable ignored) {
+            }
+        }
+    };
 
     private IosExpPrefs() {
     }
@@ -39,17 +51,7 @@ public final class IosExpPrefs {
         prefs = ctx.getSharedPreferences("exinu_settings", Context.MODE_PRIVATE);
         if (!listening) {
             listening = true;
-            prefs.registerOnSharedPreferenceChangeListener((sp, key) -> {
-                if (key == null) {
-                    return;
-                }
-                for (Listener l : LISTENERS) {
-                    try {
-                        l.onIosExpChanged(key);
-                    } catch (Throwable ignored) {
-                    }
-                }
-            });
+            prefs.registerOnSharedPreferenceChangeListener(PREFS_LISTENER);
         }
     }
 

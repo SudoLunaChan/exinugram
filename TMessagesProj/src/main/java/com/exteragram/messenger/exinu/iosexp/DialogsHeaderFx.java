@@ -1,6 +1,7 @@
 package com.exteragram.messenger.exinu.iosexp;
 
 import android.view.View;
+import android.view.ViewGroup;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -24,7 +25,9 @@ public final class DialogsHeaderFx {
             int h = AndroidUtilities.dp(7);
             int v = AndroidUtilities.dp(4);
             searchField.setPadding(h, v, h, v);
-            searchField.setClipToPadding(false);
+            if (searchField instanceof ViewGroup) {
+                ((ViewGroup) searchField).setClipToPadding(false);
+            }
             searchField.setElevation(AndroidUtilities.dp(1.5f));
         }
         IosExpLog.write("dialogs", "headerFx header=" + IosExpSettings.dialogsHeader()
