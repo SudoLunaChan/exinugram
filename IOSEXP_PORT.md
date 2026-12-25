@@ -9,7 +9,7 @@
 - Ported behaviour is implemented as ordinary compiled source in the fork; the original work
   remains the property of its authors.
 
-## Native implementation (ExInuGram 7312)
+## Native implementation (ExInuGram 7313)
 
 The old decompiled/dynamic plugin engine (`com.itsrin.iosexp`) and its reflection bridge have been
 removed. Everything now lives in the clearly separated package

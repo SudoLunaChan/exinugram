@@ -31,8 +31,15 @@ public final class TabBarLens extends View {
     public static void install(FrameLayout container, View tabs) {
         if (container == null || tabs == null) return;
         final TabBarLens lens = new TabBarLens(tabs.getContext());
+        // IMPORTANT: tabsViewWrapper is a wrap_content FrameLayout. Adding a full-height
+        // (MATCH_PARENT) child here makes the wrapper measure to the whole screen, covering
+        // the app and swallowing every touch. Match the tab bar's own height instead.
+        ViewGroup.LayoutParams tabsLp = tabs.getLayoutParams();
+        int lensHeight = tabsLp != null && tabsLp.height > 0
+                ? tabsLp.height
+                : org.telegram.messenger.AndroidUtilities.dp(60);
         container.addView(lens, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                ViewGroup.LayoutParams.MATCH_PARENT, lensHeight));
         tabs.setOnTouchListener((v, event) -> {
             lens.handleTouch(event);
             return false;
