@@ -16,15 +16,16 @@ public final class DialogsHeaderFx {
             if (clean) {
                 actionBar.setCenterTitleAndGlass(true);
             }
-            actionBar.setTitleRightMargin(AndroidUtilities.dp(IosExpSettings.dialogsButtons() ? 4 : 0));
+            if (IosExpSettings.dialogsButtons()) {
+                actionBar.setTitleRightMargin(AndroidUtilities.dp(4));
+            }
         }
-        if (searchField != null) {
-            boolean ios = IosExpSettings.searchBar();
-            int h = AndroidUtilities.dp(ios ? 7 : 4);
-            int v = AndroidUtilities.dp(ios ? 4 : 4);
+        if (searchField != null && IosExpSettings.searchBar()) {
+            int h = AndroidUtilities.dp(7);
+            int v = AndroidUtilities.dp(4);
             searchField.setPadding(h, v, h, v);
-            searchField.setClipToPadding(!ios);
-            searchField.setElevation(ios ? AndroidUtilities.dp(1.5f) : 0f);
+            searchField.setClipToPadding(false);
+            searchField.setElevation(AndroidUtilities.dp(1.5f));
         }
         IosExpLog.write("dialogs", "headerFx header=" + IosExpSettings.dialogsHeader()
                 + " buttons=" + IosExpSettings.dialogsButtons()
