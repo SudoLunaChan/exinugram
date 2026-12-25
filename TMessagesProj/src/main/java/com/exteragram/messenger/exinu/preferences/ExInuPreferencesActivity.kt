@@ -10,6 +10,7 @@ import android.widget.TextView
 import com.exteragram.messenger.exinu.ExInuConfig
 import com.exteragram.messenger.exinu.ExInuIosEngine
 import com.exteragram.messenger.exinu.ExInuMotionBlur
+import com.exteragram.messenger.exinu.iosexp.IosExpSettingsFragment
 import com.exteragram.messenger.exinu.ui.ExInuConnectingBar
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController.getString
@@ -202,7 +203,7 @@ class ExInuPreferencesActivity : ExInuHubActivity() {
                 } catch (_: Throwable) {
                 }
             }
-            MainItem.HUB_IOS.ordinal + 1 -> presentFragment(ExInuIosHubActivity())
+            MainItem.HUB_IOS.ordinal + 1 -> presentFragment(IosExpSettingsFragment())
             MainItem.HUB_GLASS.ordinal + 1 -> presentFragment(ExInuGlassHubActivity())
             MainItem.HUB_GLASSGRAM.ordinal + 1 -> presentFragment(ExInuGlassgramHubActivity())
             MainItem.HUB_SECURITY.ordinal + 1 -> presentFragment(ExInuSecurityHubActivity())

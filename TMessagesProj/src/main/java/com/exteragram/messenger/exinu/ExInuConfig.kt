@@ -429,10 +429,10 @@ object ExInuConfig {
         get() = getBoolean("iosUnreadBadge", true)
         set(value) = setBoolean("iosUnreadBadge", value)
 
-    /** Chat open animation (ios_chat_enter); enabled by default natively. */
+    /** Chat open animation (ios_chat_enter). */
     @get:JvmStatic @set:JvmStatic
     var iosChatEnter: Boolean
-        get() = getBoolean("iosChatEnter", true)
+        get() = getBoolean("iosChatEnter", false)
         set(value) = setBoolean("iosChatEnter", value)
 
     /** Profile transition (ios_profile_open). */
@@ -741,7 +741,7 @@ object ExInuConfig {
     /** Effects quality: 0 high, 1 medium, 2 low, 3 auto. */
     @get:JvmStatic @set:JvmStatic
     var iosPerfQuality: Int
-        get() = getInt("iosPerfQuality", 3).coerceIn(0, 3)
+        get() = getInt("iosPerfQuality", 0).coerceIn(0, 3)
         set(value) = setInt("iosPerfQuality", value.coerceIn(0, 3))
 
     /** Applies one live glass slider value by its engine key. */
@@ -776,11 +776,11 @@ object ExInuConfig {
         iosHeaderCapsule = true; iosBubbleProfileFade = true; iosLiquidGlass = true; iosFade = true
         iosDialogsButtons = true; iosDialogsHeader = true; iosDialogsSelection = true; iosHideGift = true
         iosSearchBar = true; iosSelection = true; iosBotGlass = true; iosUnreadBadge = true
-        iosChatEnter = true; iosProfileOpen = true; iosPress = true; iosTabLens = true
+        iosChatEnter = false; iosProfileOpen = true; iosPress = true; iosTabLens = true
         iosConnectingBar = true; iosBotLiquid = true; iosEdgeEffect = true; iosPanelDots = true
         iosLegacyScrolling = true; iosBubbleAdaptive = true; iosBubbleGlass = true
         iosSafeMargin = 12; iosBubbleXIdx = 3; iosBubbleYIdx = 4; iosBubblePadIdx = 2; iosLiquidIdx = 0
         applyIosGlassPreset(1)
-        iosPerfQuality = 3
+        iosPerfQuality = 0
     }
 }

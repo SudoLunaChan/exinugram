@@ -519,4 +519,16 @@
     <string name="ExinuIosCreditsAuthor">Author — @itsRin</string>
     <string name="ExinuIosCreditsChannel">Channel — @rPlugin</string>
     <string name="ExinuIosCreditsVersion">iOS Experience v2.0.0</string>
+    <string name="ExinuIosLayoutSection">Layout</string>
+    <string name="ExinuIosLanguageSection">Language</string>
+    <string name="ExinuIosLanguage">Interface language</string>
+    <string name="ExinuIosLanguageInfo">Language used by the native iOS Experience labels and plurals (English, Russian, Arabic/RTL).</string>
+    <string name="ExinuIosLanguageSystem">System</string>
+    <string name="ExinuIosLanguageEnglish">English</string>
+    <string name="ExinuIosLanguageRussian">Русский</string>
+    <string name="ExinuIosLanguageArabic">العربية</string>
+    <plurals name="ExinuChatsSelected">
+        <item quantity="one">%d Chat Selected</item>
+        <item quantity="other">%d Chats Selected</item>
+    </plurals>
 </resources>

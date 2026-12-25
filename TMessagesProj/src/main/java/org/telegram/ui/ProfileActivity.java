@@ -6395,6 +6395,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         setupHeaderGlass();
 
         ViewCompat.setOnApplyWindowInsetsListener(fragmentView, this::onApplyWindowInsets);
+        // IOSEXP: native profile opening transition
+        com.exteragram.messenger.exinu.iosexp.ProfileTransition.apply(fragmentView);
         return fragmentView;
     }
 

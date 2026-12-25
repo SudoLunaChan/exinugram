@@ -357,7 +357,8 @@ public class ApplicationLoader extends Application implements Provider {
         }
         SensitiveRequestSwitch.init(applicationContext);
         configureEmbeddedExteraHook();
-        com.exteragram.messenger.exinu.ExInuIosEngine.start(applicationContext);
+        // IOSEXP: native iOS Experience startup (no dex, no reflection)
+        com.exteragram.messenger.exinu.iosexp.IosExpNative.start(applicationContext);
         com.exteragram.messenger.exinu.ExInuBadges.start();
         PluginsController.applyArtOpts();
         new ForegroundDetector(this) {

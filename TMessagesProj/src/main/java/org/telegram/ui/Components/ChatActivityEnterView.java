@@ -11794,6 +11794,13 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     public void updateGiftButton(boolean animated) {
+        // IOSEXP: native hide gift button preference
+        if (com.exteragram.messenger.exinu.iosexp.HideGiftButton.shouldHide()) {
+            if (giftButton != null) {
+                giftButton.setVisibility(View.GONE);
+            }
+            return;
+        }
 
         final TLRPC.UserFull userInfo = getParentFragment() == null ? null : getParentFragment().getCurrentUserInfo();
         final TLRPC.UserFull myUserInfo = MessagesController.getInstance(currentAccount).getUserFull(UserConfig.getInstance(currentAccount).getClientUserId());

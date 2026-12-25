@@ -94,6 +94,11 @@ public class BotKeyboardView extends LinearLayout implements InAppKeyboardInsetV
         for (int i = 0; i < buttonViews.size(); i++) {
             buttonViews.get(i).updateColors();
         }
+        // IOSEXP: native glass bot keyboard
+        com.exteragram.messenger.exinu.iosexp.BotKeyboardGlass.apply(this, resourcesProvider);
+        for (int i = 0; i < buttonViews.size(); i++) {
+            com.exteragram.messenger.exinu.iosexp.BotKeyboardGlass.styleButton(buttonViews.get(i), resourcesProvider);
+        }
         invalidate();
     }
 
@@ -174,6 +179,8 @@ public class BotKeyboardView extends LinearLayout implements InAppKeyboardInsetV
                     buttonViews.add(textView);
 
                     textView.updateColors();
+                    // IOSEXP: native glass styling for each bot key
+                    com.exteragram.messenger.exinu.iosexp.BotKeyboardGlass.styleButton(textView, resourcesProvider);
                 }
             }
 

@@ -9491,6 +9491,11 @@ public class ChatActivity extends BaseFragment implements
             });
         }
 
+        // IOSEXP: native iOS Experience chat hooks (header capsule, top fade, enter animation, press)
+        com.exteragram.messenger.exinu.iosexp.IosExpChat.attach(contentView, actionBar, fragmentView);
+        if (chatListView != null) {
+            com.exteragram.messenger.exinu.iosexp.PressFeedback.attachList(chatListView);
+        }
         return fragmentView;
     }
 

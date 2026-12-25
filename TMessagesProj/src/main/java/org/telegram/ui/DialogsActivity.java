@@ -5887,6 +5887,21 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         glassEngine.setPositionsMerger(new GlassPositionsMerger(Float.POSITIVE_INFINITY, dp(48)));
 
         ViewCompat.setOnApplyWindowInsetsListener(fragmentView, this::onApplyWindowInsets);
+        // IOSEXP: native iOS Experience overlays on the chat list
+        int iosExpUnread = 0;
+        try {
+            iosExpUnread = FolderCounters.getInstance(currentAccount).getMainUnreadCount();
+        } catch (Throwable ignore) {
+        }
+        com.exteragram.messenger.exinu.iosexp.IosExpDialogs.attach(contentView, actionBar, fragmentSearchField, iosExpUnread, currentAccount);
+        if (viewPages != null) {
+            for (int iosExpPage = 0; iosExpPage < viewPages.length; iosExpPage++) {
+                if (viewPages[iosExpPage] != null && viewPages[iosExpPage].listView != null) {
+                    // IOSEXP: liquid press feedback on chat list rows
+                    com.exteragram.messenger.exinu.iosexp.PressFeedback.attachList(viewPages[iosExpPage].listView);
+                }
+            }
+        }
         return fragmentView;
     }
 

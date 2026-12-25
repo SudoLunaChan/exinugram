@@ -1527,7 +1527,8 @@ public class LocaleController {
             currentLocale = newLocale;
             currentLocaleInfo = localeInfo;
             try {
-                com.exteragram.messenger.exinu.ExInuIosEngine.pushLanguage(currentLocale.getLanguage());
+                // IOSEXP: native iOS Experience language/plurals hook
+                com.exteragram.messenger.exinu.iosexp.IosExpNative.pushLanguage(currentLocale.getLanguage());
             } catch (Throwable ignore) {
             }
             // checkLocalizationInternal();
