@@ -449,26 +449,29 @@ public final class GlassKeeper {
     }
 
     public static void refresh() {
+        Object[] targets;
         try {
-            ArrayList arrayList = new ArrayList();
-            WeakHashMap<Object, WeakReference<View>> weakHashMap = REG;
-            synchronized (weakHashMap) {
-                try {
-                    arrayList.addAll(weakHashMap.keySet());
-                } catch (Throwable thp8) {
-                    throw thp8;
-                }
+            synchronized (REG) {
+                targets = REG.keySet().toArray();
             }
-            Iterator it = arrayList.iterator();
-            while (it.hasNext()) {
-                try {
-                    Reflect.call(it.next(), "invalidateDisplayList", new Object[0]);
-                } catch (Throwable unused) {
-                }
+        } catch (Throwable th) {
+            Util.err("keep_refresh_snapshot", th);
+            targets = new Object[0];
+        }
+        for (int i = 0; i < targets.length; i++) {
+            Object target = targets[i];
+            if (target == null) {
+                continue;
             }
+            try {
+                Reflect.call(target, "invalidateDisplayList", new Object[0]);
+            } catch (Throwable ignored) {
+            }
+        }
+        try {
             LiveRefresh.invalidateScreen();
-        } catch (Throwable th2) {
-            Util.err("keep_refresh", th2);
+        } catch (Throwable th) {
+            Util.err("keep_refresh", th);
         }
     }
 

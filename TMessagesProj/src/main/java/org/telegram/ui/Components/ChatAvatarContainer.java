@@ -1064,7 +1064,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             rightDrawable2ContentDescription = LocaleController.getString(R.string.AccDescrVerified);
             rightDrawableIsScamOrVerified = true;
         }
-        // ExInuGram: the developer badge is a cached local wordmark (mono logo + "InuXGram"),
+        // ExInuGram: the developer badge is a cached local wordmark (mono logo + "ExInuGram"),
         // never a Telegram badge document. It sits directly after the name in the primary slot,
         // ahead of any premium emoji, so it cannot drift or swap into a secondary slot.
         final boolean exinuBadge = com.exteragram.messenger.exinu.ExInuBadges.isExInuBadge(badge);

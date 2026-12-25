@@ -514,4 +514,9 @@
     <string name="ExinuCpDetailedLogsInfo">Write detailed debug information to the log</string>
     <string name="ExinuCpAutoSaveAvatars">Auto-save avatars</string>
     <string name="ExinuCpAutoSaveAvatarsInfo">Save copied avatars to Download/exteraGram automatically</string>
+    <string name="ExinuIosCreditsTitle">About / Credits</string>
+    <string name="ExinuIosCreditsDesign">iOS Experience — original design by @itsRin, channel @rPlugin</string>
+    <string name="ExinuIosCreditsAuthor">Author — @itsRin</string>
+    <string name="ExinuIosCreditsChannel">Channel — @rPlugin</string>
+    <string name="ExinuIosCreditsVersion">iOS Experience v2.0.0</string>
 </resources>

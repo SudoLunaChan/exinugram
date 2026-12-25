@@ -4,6 +4,8 @@
 
 package com.exteragram.messenger.exinu.preferences
 
+import android.content.Intent
+import android.net.Uri
 import android.view.View
 import com.exteragram.messenger.exinu.ExInuConfig
 import com.exteragram.messenger.exinu.ExInuIosEngine
@@ -41,7 +43,10 @@ class ExInuIosHubActivity : ExInuHubActivity() {
         BOT_LIQUID,
         EDGE_EFFECT,
         PANEL_DOTS,
-        RESET_ALL
+        RESET_ALL,
+        CREDITS_AUTHOR,
+        CREDITS_CHANNEL,
+        CREDITS_VERSION
     }
 
     override fun getTitle(): String = getString(R.string.ExinuIosSection)
@@ -77,6 +82,32 @@ class ExInuIosHubActivity : ExInuHubActivity() {
         if (ExInuIosEngine.active) {
             ExInuIosEngine.preview(context, true)?.let { items.add(UItem.asCustom(1100, it)) }
         }
+
+        items.add(UItem.asHeader(getString(R.string.ExinuIosCreditsTitle)))
+        items.add(
+            uButton(
+                IosItem.CREDITS_AUTHOR,
+                getString(R.string.ExinuIosCreditsAuthor),
+                subtext = getString(R.string.ExinuIosCreditsDesign),
+                linkAlias = "exinuIosCreditsAuthor",
+                accent = true
+            )
+        )
+        items.add(
+            uButton(
+                IosItem.CREDITS_CHANNEL,
+                getString(R.string.ExinuIosCreditsChannel),
+                linkAlias = "exinuIosCreditsChannel",
+                accent = true
+            )
+        )
+        items.add(
+            uButton(
+                IosItem.CREDITS_VERSION,
+                getString(R.string.ExinuIosCreditsVersion),
+                linkAlias = "exinuIosCreditsVersion"
+            )
+        )
 
         items.add(uButton(IosItem.RESET_ALL, getString(R.string.ExinuIosResetAll), linkAlias = "exinuIosResetAll", red = true))
     }
@@ -114,6 +145,8 @@ class ExInuIosHubActivity : ExInuHubActivity() {
             IosItem.BOT_LIQUID.ordinal + 1 -> toggleIos(item) { ExInuConfig.iosBotLiquid = it }
             IosItem.EDGE_EFFECT.ordinal + 1 -> toggleIos(item) { ExInuConfig.iosEdgeEffect = it }
             IosItem.PANEL_DOTS.ordinal + 1 -> toggleIos(item) { ExInuConfig.iosPanelDots = it }
+            IosItem.CREDITS_AUTHOR.ordinal + 1 -> openTelegramLink("https://t.me/itsRin")
+            IosItem.CREDITS_CHANNEL.ordinal + 1 -> openTelegramLink("https://t.me/rPlugin")
             IosItem.RESET_ALL.ordinal + 1 -> {
                 ExInuConfig.resetIosSettings()
                 ExInuIosEngine.liveEnd()
@@ -122,6 +155,13 @@ class ExInuIosHubActivity : ExInuHubActivity() {
                     .createSimpleBulletin(R.raw.info, getString(R.string.ExinuIosResetAllDone))
                     .show()
             }
+        }
+    }
+
+    private fun openTelegramLink(url: String) {
+        try {
+            parentActivity?.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: Throwable) {
         }
     }
 

@@ -12175,7 +12175,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private Drawable getBadgeDrawable(BadgeDTO badge, boolean animated) {
-        // ExInuGram: the developer badge is a cached local wordmark (mono logo + "InuXGram"),
+        // ExInuGram: the developer badge is a cached local wordmark (mono logo + "ExInuGram"),
         // never a Telegram badge document, so it stays fixed right after the name.
         if (com.exteragram.messenger.exinu.ExInuBadges.isExInuBadge(badge)) {
             return com.exteragram.messenger.exinu.ExInuBadges.wordmark(

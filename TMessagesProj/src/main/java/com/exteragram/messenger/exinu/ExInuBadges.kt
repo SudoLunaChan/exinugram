@@ -46,7 +46,7 @@ object ExInuBadges {
     /** Sentinel document ID: never collides with a real Telegram custom emoji document. */
     const val BADGE_ID = -7307132L
 
-    val BADGE = BadgeDTO(BADGE_ID, "InuXGram")
+    val BADGE = BadgeDTO(BADGE_ID, "ExInuGram")
 
     private val localIds = ConcurrentHashMap.newKeySet<Long>()
     private val remoteIds = ConcurrentHashMap.newKeySet<Long>()
@@ -206,7 +206,7 @@ object ExInuBadges {
     fun isExInuBadge(badge: BadgeDTO?): Boolean =
         ExInuConfig.developerBadgeEnabled && badge?.documentId == BADGE_ID
 
-    /** Stable, colour-aware "InuXGram" wordmark for a display name. The cached instance is
+    /** Stable, colour-aware "ExInuGram" wordmark for a display name. The cached instance is
      *  keyed by size and tint; pass the resolved theme colour so every screen matches. */
     @JvmStatic
     @JvmOverloads
@@ -234,7 +234,7 @@ object ExInuBadges {
     fun isBadgeDrawable(drawable: Drawable?): Boolean =
         drawable is ExInuBadgeDrawable
 
-    /** A small inline "InuXGram" pill: mono logo + name, no background plate. */
+    /** A small inline "ExInuGram" pill: mono logo + name, no background plate. */
     @JvmStatic
     fun createWordmarkDrawable(context: Context, textSizeDp: Float = 13f, color: Int? = null): Drawable {
         val sizePx = AndroidUtilities.dp(textSizeDp)
@@ -277,7 +277,7 @@ object ExInuBadges {
         }
     }
 
-    /** Mono logo + "InuXGram" wordmark used next to a display name. */
+    /** Mono logo + "ExInuGram" wordmark used next to a display name. */
     class ExInuBadgeWordmark(
         context: Context,
         private val textPx: Float,
@@ -302,7 +302,7 @@ object ExInuBadges {
         private val gap = textPx * 0.28f
         private val iconSize = textPx * 1.28f
         private val sidePadding = textPx * 0.12f
-        private val textWidth = textPaint.measureText("InuXGram")
+        private val textWidth = textPaint.measureText("ExInuGram")
 
         // Symmetric side padding so the drawn content never overflows (and is never clipped by)
         // the intrinsic bounds, and so the wordmark is optically centred in its allocated slot.
@@ -338,7 +338,7 @@ object ExInuBadges {
             }
             val fm = textPaint.fontMetrics
             val baseline = cy - (fm.ascent + fm.descent) / 2f
-            canvas.drawText("InuXGram", left + iconSize + gap, baseline, textPaint)
+            canvas.drawText("ExInuGram", left + iconSize + gap, baseline, textPaint)
         }
     }
 

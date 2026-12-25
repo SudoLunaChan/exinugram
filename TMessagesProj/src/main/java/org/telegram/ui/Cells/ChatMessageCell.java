@@ -18318,7 +18318,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             var badge = BadgesController.INSTANCE.getBadge(authorUser);
             boolean exinu = com.exteragram.messenger.exinu.ExInuBadges.isExInuBadge(badge);
             if (exinu && !UserObject.isUserSelf(authorUser)) {
-                // ExInu developer badge: mono logo + "InuXGram" directly after the name.
+                // ExInu developer badge: mono logo + "ExInuGram" directly after the name.
                 currentNameExInuBadge = true;
                 if (emojiStatusId != null) {
                     // Premium emoji stays after the badge as a separate status drawable.

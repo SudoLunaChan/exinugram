@@ -2544,7 +2544,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         nameAdditionalsForChannelSubscriber = 0;
         final boolean reserveMuteSlot = (dialogMuted || isHiddenInCommunity || drawUnmute || dialogMutedProgress > 0) && !drawVerified && !drawBadge && !drawExInuBadge && drawScam == 0;
         if (drawExInuBadge) {
-            // The InuXGram badge (mono logo + label) sits directly after the name and always
+            // The ExInuGram badge (mono logo + label) sits directly after the name and always
             // before any premium emoji, so it never slides to the far end or swaps slots.
             final int badgeW = exinuBadgeWidth();
             int w = dp(6) + badgeW + (drawPremium ? dp(6 + 24) : 0);
