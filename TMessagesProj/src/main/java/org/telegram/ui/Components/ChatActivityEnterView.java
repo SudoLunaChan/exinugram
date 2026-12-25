@@ -2975,7 +2975,6 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
             attachButton.setContentDescription(getString(R.string.AccDescrAttachButton));
             updateFieldRight(1);
-            com.exteragram.messenger.exinu.ui.ExInuIosCompose.apply(messageEditTextContainer, attachButton);
         }
 
         aiButton = new ImageView(context) {
@@ -3680,7 +3679,6 @@ public class ChatActivityEnterView extends FrameLayout implements
             if ((messageSendPreview != null && messageSendPreview.isShowing()) || (runningAnimationAudio != null && runningAnimationAudio.isRunning()) || moveToSendStateRunnable != null) {
                 return;
             }
-            com.exteragram.messenger.exinu.ui.ExInuIosCompose.animateSend(view);
             sendMessage();
         });
         sendButton.setOnTouchListener(this::onSendOptionsTouch);
@@ -11794,14 +11792,6 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     public void updateGiftButton(boolean animated) {
-        // IOSEXP: native hide gift button preference
-        if (com.exteragram.messenger.exinu.iosexp.HideGiftButton.shouldHide()) {
-            if (giftButton != null) {
-                giftButton.setVisibility(View.GONE);
-            }
-            return;
-        }
-
         final TLRPC.UserFull userInfo = getParentFragment() == null ? null : getParentFragment().getCurrentUserInfo();
         final TLRPC.UserFull myUserInfo = MessagesController.getInstance(currentAccount).getUserFull(UserConfig.getInstance(currentAccount).getClientUserId());
         final TLRPC.User user = getParentFragment() == null ? null : getParentFragment().getCurrentUser();

@@ -1,51 +1,71 @@
-# iOS Experience — native port notes
+# iOS Experience — original engine port notes
 
 ## Credits and licence
 
-- **iOS Experience — original design by @itsRin, channel @rPlugin.**
+- **iOS Experience — original design and engine by @itsRin, channel @rPlugin.**
 - Author: https://t.me/itsRin — channel: https://t.me/rPlugin.
-- This repository contains an independent native Android port for ExInuGram. The credits above are
-  shown in the iOS Experience settings screen (About / Credits) and must not be removed.
-- Ported behaviour is implemented as ordinary compiled source in the fork; the original work
-  remains the property of its authors.
+- The original engine (`res/ios_experience.dex`, v2.0.0, `com.itsrin.iosexp.core.Bridge`) is
+  bundled unchanged and verified by SHA-1. The original work remains the property of its authors;
+  credits are shown in the iOS Experience settings screen (front page + Support links).
 
-## Native implementation (ExInuGram 7313)
+## How it works (ExInuGram 7314)
 
-The old decompiled/dynamic plugin engine (`com.itsrin.iosexp`) and its reflection bridge have been
-removed. Everything now lives in the clearly separated package
-`com.exteragram.messenger.exinu.iosexp` and is compiled directly into the app:
+ExInuGram boots the **original iOS Experience DEX engine** instead of re-implementing its glass,
+shaders and settings rows natively.
 
-| Class | Responsibility |
+| File | Responsibility |
 |---|---|
-| `IosExpPrefs` / `IosExpSettings` | SharedPreferences-backed storage, defaults, hard ranges and live listeners |
-| `GlassPresets` | Exact Custom / iOS / Clear / Frosted / Vivid presets |
-| `GlassRenderer` | Native glass drawing: continuous-corner paths, tint/rim/refraction/light/fringe/glare, AGSL `RuntimeShader` on API 33+ isolated in `ShaderApi33`, Paint fallback on older APIs, quality tiers + Auto frame tracking |
-| `GlassDrawable` | Drawable wrapper used for glass surfaces such as the bot keyboard |
-| `GlassPreviewView` | Live preview card in settings |
-| `GlassCapsuleHeader` | Chat/dialog header capsule overlay |
-| `ChatTopFade` | Soft top fade under the header |
-| `UnreadBadge` | Live unread pill next to the dialog title (NotificationCenter observer) |
-| `DialogsHeaderFx` | Chat-list header/search-bar styling |
-| `TabBarLens` | Touch-following liquid lens on the bottom tab bar |
-| `PressFeedback` | Scale/opacity press feedback for lists and bot keys |
-| `ProfileTransition` / `ChatOpenAnimation` | Profile and chat open transitions |
-| `BotKeyboardGlass` | Glass bot keyboard panel and keys |
-| `HideGiftButton` | Hides the gift button when enabled |
-| `IosExpSettingsFragment` | Full native settings screen with preview, presets, sliders, quality, language, logs and reset |
-| `IosExpStrings` / `i18n` | Localized string/plural helpers (English, Russian, Arabic + RTL resources) |
+| `TMessagesProj/src/main/assets/ios_experience.dex` | Original engine, 529,456 bytes, SHA-1 `3f274b68a04ac894631a518baee0a07f1588d06a` |
+| `TMessagesProj/src/main/assets/iosexp_locales.json` | The plugin's shipped locale tables (en / ru / ar) |
+| `.../exinu/iosexp/iOSExpEngine.kt` | DEX extraction/verification, `DexClassLoader`, `Bridge.init`, string protocol (`cfg:`, `strings:`, `live:`, `engine:full`, `log`, `hubtitles:`, `hubcount:`, `glass:resync`), fast/idle/slow poller, DEX row wrappers |
+| `.../exinu/ExInuIosEngine.kt` | Compatibility entry point called from stock Java/Kotlin |
+| `.../exinu/iosexp/IosExpSettingsFragment.kt` | Settings hub built from the DEX's own rows (`Bridge.front`, `links`, `prefs`, `toggle`, `choice`, `choose`, `slider`, `group`/`groupAdd`/`setOpen`, `preview`/`previewList`) |
+| `.../exinu/iosexp/IosExpPrefs.java` / `IosExpSettings.java` | Storage in the existing `exinu_settings` prefs (`ExInuConfig` keys), defaults, ranges and presets aligned with the plugin |
 
-### Hooks
+### Engine lifecycle
 
-All hooks are marked `// IOSEXP:` in the Telegram sources:
+1. `ApplicationLoader` calls `ExInuIosEngine.start(applicationContext)` after hook-core is
+   configured.
+2. `iOSExpEngine` extracts `assets/ios_experience.dex` to
+   `filesDir/iosexp/iOSExp-<sha1[:10]>.dex` through a temp file + rename, verifies the SHA-1, marks
+   the file read-only (`chmod 0444`) and removes older `iOSExp-*.dex` files.
+3. It loads `com.itsrin.iosexp.core.Bridge` with `DexClassLoader`, calls
+   `Bridge.init(context, dexPath)`, checks `cmd("version") == "2.0.0"` and logs
+   `version=2.0.0` under the `iOSExperience` logcat tag.
+4. It pushes `strings:<json>` (all `engine.*` keys in the active language chain), pushes
+   `cfg:k=v;...` (all 34 keys the plugin's `read_settings` sends) only when the line changes,
+   then calls `engine:full`; `running` is true when hooks were installed.
+5. A daemon poller re-pushes settings/strings at 0.4 s (for 60 s after any settings interaction),
+   then 2 s for 5 minutes, then 8 s. No settings row is refreshed by the poller.
+6. Slider drags send `live:<key>=<value>` only on change and finish with the stored value,
+   `live:end`, `pushSettings`; presets call `choiceTo`/`sliderTo` to sync the live rows.
 
-- `ApplicationLoader` — starts the native prefs/logging.
-- `LocaleController` — language/plurals notification.
-- `DialogsActivity` — overlays, live unread badge, press feedback.
-- `ChatActivity` — header capsule, top fade, chat open animation, press feedback.
-- `ProfileActivity` — profile opening transition.
-- `MainTabsActivity` — tab bar glass lens.
-- `BotKeyboardView` — glass panel and keys.
-- `ChatActivityEnterView.updateGiftButton` — hide gift button.
+### Settings rows
+
+The pages are built from the DEX's own views, matching the original plugin layout:
+
+- Front page: `Bridge.front` (hero + 5 cards) and `Bridge.links` (author, channel, language).
+- Chat header / Main Screen / Motion: DEX glass toggles (`Bridge.toggle`), live previews
+  (`Bridge.preview`, `Bridge.previewList`) and a folding badge group (`Bridge.group`).
+- Liquid glass: live preview, master switch + folding group with the style selector
+  (`Bridge.choice`) and four bars (`Bridge.slider`: refraction, frost, blur, edge light).
+- Preferences: `Bridge.prefs` card with the four quality rows in Auto/High/Medium/Low order.
+- All other values (`glass_optics`, `glass_vibrance`, `glass_light`, `glass_fringe`, `glare_v4`,
+  `ios_bot_glass`, legacy scrolling/adaptive/bubble keys) stay stored with exact defaults, bounds
+  and presets and are sent in `cfg:` so the engine reads them exactly as the plugin did.
+
+Stock views are used as fallbacks only when the DEX cannot build a row (for example when the
+engine failed to start); no fake native glass/UI emulation is compiled into the app.
+
+### Stock call sites
+
+Only two tiny `// IOSEXP:` hooks remain in stock sources:
+
+- `ApplicationLoader` — starts the DEX engine at app startup.
+- `LocaleController` — notifies the engine so `strings:` follows the app locale.
+
+All native glass/header/tab/profile/keyboard overlays and the fake `com.itsrin.iosexp` Java
+classes that previously lived in the fork were deleted in this port.
 
 ## Settings and defaults
 
@@ -71,25 +91,26 @@ All hooks are marked `// IOSEXP:` in the Telegram sources:
 | Capsule margin / scrolling / position / padding / adaptive / glass / liquid mode | `iosSafeMargin`, `iosLegacyScrolling`, `iosBubbleXIdx`, `iosBubbleYIdx`, `iosBubblePadIdx`, `iosBubbleAdaptive`, `iosBubbleGlass`, `iosLiquidIdx` | 12 / true / 3 / 4 / 2 / true / true / 0 |
 | Interface language | `iosexp_ui_language` (system / en / ru / ar) | system |
 
-All values are clamped to their valid ranges on read and write. Preferences use the existing
-`exinu_settings` store so older ExInuGram settings keep working.
+Values live in the existing `exinu_settings` store via `ExInuConfig`, so older ExInuGram
+settings keep working. Bounds and presets match the plugin's `_DEFAULTS`, `_RANGES` and
+`_PRESETS` tables; `Reset all` restores those defaults without touching the chosen language.
 
 ## Localization
 
-- `res/values/exinu.xml` — English base strings, including `ExinuChatsSelected` plurals.
-- `res/values-ru/exinu.xml` — Russian strings and Russian plural forms.
-- `res/values-ar/exinu.xml` — Arabic strings (RTL) and all Arabic plural categories.
-
-Changing **Interface language** applies the selected built-in locale through `LocaleController`, so
-Telegram and the iOS Experience screen switch language, layout direction and plural rules.
+- The settings rows and engine strings use the bundled `iosexp_locales.json` tables with the
+  plugin's language chain (selected `ui_language`, then device `language_COUNTRY`, `language`,
+  then `en`).
+- The language picker is the DEX `Bridge.choose` menu (`System`, `العربية`, `English`,
+  `Русский`).
+- Engine texts (`engine.*` keys) are pushed as `strings:<json>`; the engine's own plural rules
+  are included (`engine.plural_rule`).
 
 ## Known limits / honest status
 
-- This is an independent behavioural port built with native Android/Telegram code; it does not
-  reproduce the old decompiled plugin code line-for-line.
-- Settings that describe deep Telegram internals without a dedicated hook yet (selection-checkbox
-  restyling, profile capsule fade, legacy scrolling, adaptive bubble geometry/safe-margin/index
-  overrides) are stored, clamped, shown in the UI and logged, but only the wired hooks above have
-  a visible runtime effect. No disabled feature runs code that changes the stock look.
-- `GlassRenderer` uses AGSL `RuntimeShader` only on Android 13+ when available; it automatically
-  falls back to a cached gradient/edge Paint path and to a lower quality tier for Auto mode.
+- The engine is the original DEX, loaded dynamically. Its hooks depend on the host app having
+  hook-core (`full` flavor) and on the Telegram/exteraGram classes it targets; this port was
+  compiled in CI but runtime behaviour on a device has not been verified in this environment.
+- On Android below 13 the DEX's own glass hook is disabled by the engine; the rest of the engine
+  still loads as it did in the original plugin.
+- `IosExpSettingsFragment` pages are rebuilt by `UniversalAdapter.update(true)` after a setting
+  that changes other rows; pure toggles update hub counts in place through `hubcount:`.

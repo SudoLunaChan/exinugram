@@ -1,303 +1,805 @@
 /*
- * ExInuGram: native iOS Experience settings screen.
- * Implements the prompt's settings layout with live preview, presets, sliders,
- * language picker, diagnostics and reset, backed by IosExpSettings/IosExpPrefs.
+ * ExInuGram: iOS Experience settings screen built from the DEX engine's own rows.
+ *
+ * Every row comes from com.itsrin.iosexp.core.Bridge: the front page (Bridge.front),
+ * the links card (Bridge.links), the preferences card (Bridge.prefs), toggles
+ * (Bridge.toggle), choices (Bridge.choice/choose), sliders (Bridge.slider) and
+ * folding groups (Bridge.group/groupAdd/setOpen). The page only stores values in
+ * ExInuConfig/IosExpPrefs and talks to the engine through iOSExpEngine.
  */
 
 package com.exteragram.messenger.exinu.iosexp
 
-import android.content.Intent
-import android.net.Uri
+import android.content.Context
 import android.view.View
-import android.widget.FrameLayout
-import com.exteragram.messenger.exinu.ExInuIosEngine
+import android.widget.CompoundButton
+import android.widget.SeekBar
+import android.widget.Toast
+import com.exteragram.messenger.exinu.iosexp.iOSExpEngine
 import com.exteragram.messenger.exinu.preferences.ExInuHubActivity
-import org.telegram.messenger.AndroidUtilities
-import org.telegram.messenger.AndroidUtilities.dp
-import org.telegram.messenger.LocaleController
-import org.telegram.messenger.LocaleController.getString
+import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.R
-import org.telegram.ui.Components.BulletinFactory
+import org.telegram.messenger.MessagesController
+import org.telegram.messenger.UserConfig
+import org.telegram.messenger.browser.Browser
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 import java.util.ArrayList
 
-class IosExpSettingsFragment : ExInuHubActivity() {
+private const val SEP_FIELD = "\u001f"
+private const val SEP_ROW = "\u001d"
+private const val ENGINE_VERSION = "2.0.0"
 
-    private enum class Item {
-        BUBBLE_ENABLED,
-        UNREAD_BADGE,
-        SEARCH_BAR,
-        SELECTION,
-        FADE,
-        HIDE_GIFT,
-        BUBBLE_PROFILE_FADE,
-        DIALOGS_BUTTONS,
-        DIALOGS_HEADER,
-        DIALOGS_SELECTION,
-        TAB_LENS,
-        PRESS,
-        PROFILE_OPEN,
-        CHAT_ENTER,
-        LIQUID_GLASS,
-        BOT_GLASS,
-        BUBBLE_ADAPTIVE,
-        BUBBLE_GLASS,
-        SCROLLING_ENABLED,
-        X_IDX,
-        Y_IDX,
-        BUBBLE_PAD,
-        LIQUID_IDX,
-        PRESET,
-        LIGHT,
-        FRINGE,
-        GLARE,
-        PERF_QUALITY,
-        LANGUAGE,
-        VIEW_LOG,
-        COPY_LOG,
-        CLEAR_LOG,
-        RESET_ALL,
-        CREDITS_AUTHOR,
-        CREDITS_CHANNEL
+private val FRONT_CARDS = listOf(
+    "hub_header" to "menu_edit_appearance",
+    "hub_list" to "msg2_chats_add",
+    "glass_hub" to "msg_customize",
+    "hub_motion" to "msg2_animations",
+    "hub_prefs" to "msg2_battery"
+)
+
+private val FRONT_LINKS = listOf(
+    Triple("link_author", "itsRin", "msg_fave|msg_star|msg_profile"),
+    Triple("link_channel", "rPlugin", "msg_channel|msg_channelviews")
+)
+
+private val LANGUAGE_NAMES = linkedMapOf(
+    "ar" to "\u0627\u0644\u0639\u0631\u0628\u064a\u0629",
+    "en" to "English",
+    "ru" to "\u0420\u0443\u0441\u0441\u043a\u0438\u0439"
+)
+
+private val PERF_ORDER = intArrayOf(3, 0, 1, 2)
+
+private val HUBS = listOf(
+    HubDef("hub_header", listOf(
+        "bubble_enabled", "unread_badge", "ios_search_bar", "ios_selection", "ios_fade", "hide_gift"
+    )),
+    HubDef("hub_list", listOf(
+        "ios_dialogs_buttons", "ios_dialogs_header", "ios_dialogs_selection", "ios_tab_lens"
+    )),
+    HubDef("hub_motion", listOf(
+        "ios_press", "ios_profile_open", "ios_chat_enter"
+    )),
+    HubDef("hub_perf", emptyList(), "quality")
+)
+
+private data class HubDef(val key: String, val keys: List<String>, val summary: String? = null)
+private data class SliderDef(val key: String, val low: Int, val high: Int, val step: Int, val default: Int)
+private class SliderHandle(val view: View, val low: Int, val step: Int, val default: Int)
+
+private val GLASS_BARS = listOf(
+    SliderDef("glass_refract", 40, 180, 5, 100),
+    SliderDef("glass_tint", 10, 100, 5, 30),
+    SliderDef("glass_blur", 0, 100, 5, 0),
+    SliderDef("glass_rim", 0, 200, 5, 100)
+)
+
+private val RANGES = mapOf(
+    "glass_preset" to (0 to 4),
+    "glass_light" to (0 to 4),
+    "glass_fringe" to (0 to 2),
+    "glare_v4" to (0 to 4),
+    "perf_quality" to (0 to 3),
+    "glass_refract" to (40 to 180),
+    "glass_optics" to (0 to 150),
+    "glass_tint" to (10 to 100),
+    "glass_blur" to (0 to 100),
+    "glass_vibrance" to (0 to 150),
+    "glass_rim" to (0 to 200)
+)
+
+private val DEFAULTS_BOOL = linkedMapOf(
+    IosExpSettings.BUBBLE_ENABLED to true,
+    IosExpSettings.BUBBLE_PROFILE_FADE to true,
+    IosExpSettings.LIQUID_GLASS to true,
+    IosExpSettings.FADE to true,
+    IosExpSettings.DIALOGS_BUTTONS to true,
+    IosExpSettings.DIALOGS_HEADER to true,
+    IosExpSettings.DIALOGS_SELECTION to true,
+    IosExpSettings.HIDE_GIFT to true,
+    IosExpSettings.SEARCH_BAR to true,
+    IosExpSettings.SELECTION to true,
+    IosExpSettings.BOT_GLASS to true,
+    IosExpSettings.UNREAD_BADGE to true,
+    IosExpSettings.CHAT_ENTER to false,
+    IosExpSettings.PROFILE_OPEN to true,
+    IosExpSettings.PRESS to true,
+    IosExpSettings.TAB_LENS to true
+)
+
+private val DEFAULTS_INT = linkedMapOf(
+    "glass_refract" to 100,
+    "glass_optics" to 100,
+    "glass_tint" to 30,
+    "glass_blur" to 0,
+    "glass_vibrance" to 100,
+    "glass_rim" to 100,
+    "glass_light" to 0,
+    "glass_fringe" to 0,
+    "glare_v4" to 0,
+    "glass_preset" to 1,
+    "perf_quality" to 0
+)
+
+private val PRESETS: Map<Int, Map<String, Int>> = mapOf(
+    1 to linkedMapOf(
+        "glass_refract" to 100, "glass_optics" to 100, "glass_tint" to 30, "glass_blur" to 0,
+        "glass_vibrance" to 100, "glass_rim" to 100, "glass_light" to 0, "glass_fringe" to 0, "glare_v4" to 0
+    ),
+    2 to linkedMapOf(
+        "glass_refract" to 120, "glass_optics" to 100, "glass_tint" to 10, "glass_blur" to 0,
+        "glass_vibrance" to 100, "glass_rim" to 100, "glass_light" to 0, "glass_fringe" to 0, "glare_v4" to 0
+    ),
+    3 to linkedMapOf(
+        "glass_refract" to 70, "glass_optics" to 60, "glass_tint" to 70, "glass_blur" to 40,
+        "glass_vibrance" to 80, "glass_rim" to 70, "glass_light" to 0, "glass_fringe" to 2, "glare_v4" to 0
+    ),
+    4 to linkedMapOf(
+        "glass_refract" to 140, "glass_optics" to 140, "glass_tint" to 20, "glass_blur" to 0,
+        "glass_vibrance" to 150, "glass_rim" to 140, "glass_light" to 0, "glass_fringe" to 1, "glare_v4" to 3
+    )
+)
+
+class IosExpSettingsFragment(private val page: String? = null) : ExInuHubActivity() {
+
+    private var nextIdValue = 7200
+    private val clickHandlers = HashMap<Int, (View) -> Unit>()
+    private val keepRefs = ArrayList<Any>()
+
+    private var glassChoice: View? = null
+    private val glassSliders = LinkedHashMap<String, SliderHandle>()
+
+    private val appCtx: Context
+        get() = ApplicationLoader.applicationContext ?: context
+
+    override fun getTitle(): String = when {
+        page.isNullOrEmpty() -> getString(R.string.ExinuIosSection)
+        else -> iOSExpEngine.text("$page.title")
     }
-
-    override fun getTitle(): String = getString(R.string.ExinuIosSection)
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
-        items.add(banner(R.drawable.exinu_banner_marin_1, R.string.ExinuIosSection, R.string.ExinuHubIosInfo))
+        clickHandlers.clear()
+        keepRefs.clear()
+        glassChoice = null
+        glassSliders.clear()
+        nextIdValue = 7200
+        iOSExpEngine.boost()
+        sendHubTitles()
 
-        // Live native glass preview (updates from IosExpPrefs listener while sliders move).
-        val previewWrap = FrameLayout(context).apply {
-            setPadding(dp(12f), dp(8f), dp(12f), dp(8f))
-            addView(GlassPreviewView(context), FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, dp(220f)))
+        when (page) {
+            null, "" -> fillFront(items)
+            "hub_header" -> fillHeader(items)
+            "hub_list" -> fillList(items)
+            "glass_hub" -> fillGlass(items)
+            "hub_motion" -> fillMotion(items)
+            "hub_prefs" -> fillPrefs(items)
+            "hub_perf" -> fillPerf(items)
+            else -> fillFront(items)
         }
-        items.add(UItem.asCustom(1500, previewWrap))
+    }
 
-        items.add(UItem.asHeader(getString(R.string.ExinuIosLayoutSection)))
-        items.add(check(Item.BUBBLE_ENABLED, R.string.ExinuIosCapsule, R.string.ExinuIosCapsuleInfo, IosExpSettings.bubbleEnabled()))
-        items.add(check(Item.UNREAD_BADGE, R.string.ExinuIosUnreadBadge, null, IosExpSettings.unreadBadge()))
-        items.add(check(Item.BUBBLE_PROFILE_FADE, R.string.ExinuIosProfileFade, null, IosExpSettings.bubbleProfileFade()))
-        items.add(check(Item.SEARCH_BAR, R.string.ExinuIosSearchBar, null, IosExpSettings.searchBar()))
-        items.add(check(Item.SELECTION, R.string.ExinuIosSelection, null, IosExpSettings.selection()))
-        items.add(check(Item.FADE, R.string.ExinuIosFade, null, IosExpSettings.fade()))
-        items.add(check(Item.DIALOGS_BUTTONS, R.string.ExinuIosDialogsButtons, null, IosExpSettings.dialogsButtons()))
-        items.add(check(Item.DIALOGS_HEADER, R.string.ExinuIosDialogsHeader, null, IosExpSettings.dialogsHeader()))
-        items.add(check(Item.DIALOGS_SELECTION, R.string.ExinuIosDialogsSelection, null, IosExpSettings.dialogsSelection()))
-        items.add(check(Item.TAB_LENS, R.string.ExinuIosTabLens, null, IosExpSettings.tabLens()))
-        items.add(check(Item.PRESS, R.string.ExinuIosPress, null, IosExpSettings.press()))
-        items.add(check(Item.PROFILE_OPEN, R.string.ExinuIosProfileOpen, null, IosExpSettings.profileOpen()))
-        items.add(check(Item.CHAT_ENTER, R.string.ExinuIosChatEnter, null, IosExpSettings.chatEnter()))
-        items.add(check(Item.HIDE_GIFT, R.string.ExinuIosHideGift, null, IosExpSettings.hideGift()))
-        items.add(check(Item.BOT_GLASS, R.string.ExinuIosBotGlass, null, IosExpSettings.botGlass()))
-        items.add(check(Item.SCROLLING_ENABLED, R.string.ExinuIosAdvScrolling, null, IosExpSettings.scrollingEnabled()))
-        items.add(check(Item.BUBBLE_ADAPTIVE, R.string.ExinuIosAdvAdaptive, null, IosExpSettings.bubbleAdaptive()))
-        items.add(check(Item.BUBBLE_GLASS, R.string.ExinuIosAdvBubbleGlass, null, IosExpSettings.bubbleGlass()))
-        items.add(glassSlider(1507, R.string.ExinuIosAdvMargin, IosExpSettings.MARGIN_MIN, IosExpSettings.MARGIN_MAX, 1, IosExpSettings.getSafeMargin()) { IosExpSettings.setSafeMargin(it) })
-        items.add(selector(Item.X_IDX, R.string.ExinuIosAdvXIdx, INDEX_OPTIONS, IosExpSettings.getXIdx()))
-        items.add(selector(Item.Y_IDX, R.string.ExinuIosAdvYIdx, INDEX_OPTIONS, IosExpSettings.getYIdx()))
-        items.add(selector(Item.BUBBLE_PAD, R.string.ExinuIosAdvPadIdx, INDEX_OPTIONS, IosExpSettings.getBubblePad()))
-        items.add(selector(Item.LIQUID_IDX, R.string.ExinuIosAdvLiquidIdx, LIQUID_OPTIONS, IosExpSettings.getLiquidIdx()))
+    // -- front page ---------------------------------------------------------------------------------------------
 
-        items.add(UItem.asHeader(getString(R.string.ExinuIosLiquidGlass)))
-        items.add(check(Item.LIQUID_GLASS, R.string.ExinuIosLiquidGlass, R.string.ExinuIosLiquidGlassInfo, IosExpSettings.liquidGlass()))
-        if (IosExpSettings.liquidGlass()) {
-            items.add(selector(Item.PRESET, R.string.ExinuIosGlassPreset, PRESET_OPTIONS, IosExpSettings.getGlassPreset()))
-            items.add(glassSlider(1501, R.string.ExinuIosGlassRefract, IosExpSettings.REFRACT_MIN, IosExpSettings.REFRACT_MAX, 5, IosExpSettings.getGlassRefract()) { IosExpSettings.setGlassRefract(it) })
-            items.add(glassSlider(1502, R.string.ExinuIosGlassOptics, IosExpSettings.OPTICS_MIN, IosExpSettings.OPTICS_MAX, 5, IosExpSettings.getGlassOptics()) { IosExpSettings.setGlassOptics(it) })
-            items.add(glassSlider(1503, R.string.ExinuIosGlassTint, IosExpSettings.TINT_MIN, IosExpSettings.TINT_MAX, 5, IosExpSettings.getGlassTint()) { IosExpSettings.setGlassTint(it) })
-            items.add(glassSlider(1504, R.string.ExinuIosGlassBlur, IosExpSettings.BLUR_MIN, IosExpSettings.BLUR_MAX, 5, IosExpSettings.getGlassBlur()) { IosExpSettings.setGlassBlur(it) })
-            items.add(glassSlider(1505, R.string.ExinuIosGlassVibrance, IosExpSettings.VIBRANCE_MIN, IosExpSettings.VIBRANCE_MAX, 5, IosExpSettings.getGlassVibrance()) { IosExpSettings.setGlassVibrance(it) })
-            items.add(glassSlider(1506, R.string.ExinuIosGlassRim, IosExpSettings.RIM_MIN, IosExpSettings.RIM_MAX, 5, IosExpSettings.getGlassRim()) { IosExpSettings.setGlassRim(it) })
-            items.add(selector(Item.LIGHT, R.string.ExinuIosGlassLight, LIGHT_OPTIONS, IosExpSettings.getGlassLight()))
-            items.add(selector(Item.FRINGE, R.string.ExinuIosGlassFringe, FRINGE_OPTIONS, IosExpSettings.getGlassFringe()))
-            items.add(selector(Item.GLARE, R.string.ExinuIosGlassGlare, GLARE_OPTIONS, IosExpSettings.getGlareV4()))
+    private fun fillFront(items: ArrayList<UItem>) {
+        val front = buildFrontView()
+        if (front != null) {
+            items.add(custom(front, true))
+            val links = buildLinksView()
+            if (links != null) items.add(custom(links, true)) else addFallbackLinks(items)
+            return
         }
-        items.add(selector(Item.PERF_QUALITY, R.string.ExinuIosPerfQuality, PERF_OPTIONS, IosExpSettings.getPerfQuality()))
+        addFallbackHubs(items)
+    }
 
-        items.add(UItem.asHeader(getString(R.string.ExinuIosLanguageSection)))
+    private fun buildFrontView(): View? {
+        val fields = ArrayList<String>()
+        fields.add(iOSExpEngine.text("front_title"))
+        fields.add("v$ENGINE_VERSION")
+        fields.add("stikerpack_54_by_Stickerss2bot")
+        fields.add("3")
+        fields.add(iOSExpEngine.text("log_copied"))
+        fields.add(iOSExpEngine.text("log_copy_failed"))
+        for ((alias, icon) in FRONT_CARDS) {
+            fields.add(alias)
+            fields.add(iOSExpEngine.text("$alias.title"))
+            fields.add(icon)
+        }
+        val listener = View.OnClickListener { view ->
+            val alias = view.tag?.toString() ?: return@OnClickListener
+            if (alias.isNotEmpty()) openPage(alias)
+        }
+        keepRefs.add(listener)
+        val view = iOSExpEngine.front(appCtx, fields.joinToString(SEP_FIELD), listener)
+        if (view == null) {
+            iOSExpEngine.cmd("note:front page view not built: " + iOSExpEngine.frontError())
+        }
+        return view
+    }
+
+    private fun buildLinksView(): View? {
+        val fields = ArrayList<String>()
+        fields.add(iOSExpEngine.text("sec_links"))
+        for ((key, username, icon) in FRONT_LINKS) {
+            val title = iOSExpEngine.text("$key.title")
+            val subtitle = iOSExpEngine.text("$key.subtitle").ifEmpty { "@$username" }
+            fields.add(listOf(username, title, subtitle, icon).joinToString(SEP_ROW))
+        }
+        fields.add(listOf("language", iOSExpEngine.text("language.title"), languageLabel(), "msg_language").joinToString(SEP_ROW))
+        val listener = View.OnClickListener { view ->
+            val tag = view.tag?.toString() ?: return@OnClickListener
+            when {
+                tag == "language" -> pickLanguage(view)
+                tag.isNotEmpty() -> openUsername(tag, profile = tag == "itsRin")
+            }
+        }
+        keepRefs.add(listener)
+        val view = iOSExpEngine.links(appCtx, fields.joinToString(SEP_FIELD), listener)
+        if (view == null) {
+            iOSExpEngine.cmd("note:links section not built: " + iOSExpEngine.linksError())
+        }
+        return view
+    }
+
+    private fun addFallbackHubs(items: ArrayList<UItem>) {
+        items.add(UItem.asHeader(iOSExpEngine.text("sec_sections")))
+        addFallbackHub(items, "hub_header", R.drawable.menu_edit_appearance)
+        addFallbackHub(items, "hub_list", R.drawable.msg2_chats_add)
+        addFallbackHub(items, "glass_hub", R.drawable.msg_customize)
+        addFallbackHub(items, "hub_motion", R.drawable.msg2_animations)
+        addFallbackHub(items, "hub_perf", R.drawable.msg2_battery)
+        items.add(UItem.asShadow())
+        items.add(UItem.asShadow(iOSExpEngine.text("about").format(ENGINE_VERSION)))
+    }
+
+    private fun addFallbackHub(items: ArrayList<UItem>, key: String, icon: Int) {
+        val id = nextId()
+        clickHandlers[id] = { _ -> openPage(key) }
+        val def = HUBS.firstOrNull { it.key == key }
+        val subtitle = if (def != null) hubSubtitle(def) else iOSExpEngine.text("$key.subtitle")
         items.add(
             uButton(
-                Item.LANGUAGE,
-                getString(R.string.ExinuIosLanguage),
-                subtext = getString(R.string.ExinuIosLanguageInfo),
-                value = getString(LANGUAGE_OPTIONS[languageIndex(IosExpSettings.getLanguage())]),
-                linkAlias = "iosexpLanguage"
+                id,
+                iOSExpEngine.text("$key.title"),
+                icon,
+                subtext = subtitle.ifEmpty { null },
+                searchable = false,
+                linkAlias = "iosexp$key"
             )
         )
-
-        items.add(UItem.asHeader(getString(R.string.ExinuIosDiagnosticsSection)))
-        items.add(uButton(Item.VIEW_LOG, getString(R.string.ExinuIosLogView), linkAlias = "exinuIosLogView"))
-        items.add(uButton(Item.COPY_LOG, getString(R.string.ExinuIosLogCopy), linkAlias = "exinuIosLogCopy"))
-        items.add(uButton(Item.CLEAR_LOG, getString(R.string.ExinuIosLogClear), linkAlias = "exinuIosLogClear", red = true))
-
-        items.add(UItem.asHeader(getString(R.string.ExinuIosCreditsTitle)))
-        items.add(uButton(Item.CREDITS_AUTHOR, getString(R.string.ExinuIosCreditsAuthor), subtext = getString(R.string.ExinuIosCreditsDesign), linkAlias = "exinuIosCreditsAuthor", accent = true))
-        items.add(uButton(Item.CREDITS_CHANNEL, getString(R.string.ExinuIosCreditsChannel), linkAlias = "exinuIosCreditsChannel", accent = true))
-
-        items.add(uButton(Item.RESET_ALL, getString(R.string.ExinuIosResetAll), linkAlias = "exinuIosResetAll", red = true))
     }
 
-    private fun check(item: Item, titleRes: Int, infoRes: Int?, checked: Boolean): UItem =
-        uCheck(item, getString(titleRes), checked, infoRes?.let { getString(it) }, linkAlias = "iosexp" + item.name)
-
-    private fun selector(item: Item, titleRes: Int, options: IntArray, index: Int): UItem =
-        uButton(item, getString(titleRes), value = label(options, index), linkAlias = "iosexp" + item.name)
-
-    private fun glassSlider(id: Int, titleRes: Int, min: Int, max: Int, step: Int, value: Int, apply: (Int) -> Unit): UItem =
-        iosSlider(id, titleRes, min, max, step, value) { v ->
-            apply(v)
-            ExInuIosEngine.refresh()
-        }
-
-    private fun toggleIosNative(item: UItem, key: String, rebuild: Boolean = false, getter: () -> Unit = {}) {
-        toggleBooleanSettingAndRefresh(item) { value ->
-            IosExpSettings.setBool(key, value)
-            getter()
-            ExInuIosEngine.refresh()
-        }
-        if (rebuild) listView.adapter?.update(true)
-    }
-
-    override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
-        when (item.id) {
-            Item.BUBBLE_ENABLED.ordinal + 1 -> toggleIosNative(item, IosExpSettings.BUBBLE_ENABLED, rebuild = true)
-            Item.UNREAD_BADGE.ordinal + 1 -> toggleIosNative(item, IosExpSettings.UNREAD_BADGE)
-            Item.SEARCH_BAR.ordinal + 1 -> toggleIosNative(item, IosExpSettings.SEARCH_BAR)
-            Item.SELECTION.ordinal + 1 -> toggleIosNative(item, IosExpSettings.SELECTION)
-            Item.FADE.ordinal + 1 -> toggleIosNative(item, IosExpSettings.FADE)
-            Item.HIDE_GIFT.ordinal + 1 -> toggleIosNative(item, IosExpSettings.HIDE_GIFT)
-            Item.BUBBLE_PROFILE_FADE.ordinal + 1 -> toggleIosNative(item, IosExpSettings.BUBBLE_PROFILE_FADE)
-            Item.DIALOGS_BUTTONS.ordinal + 1 -> toggleIosNative(item, IosExpSettings.DIALOGS_BUTTONS)
-            Item.DIALOGS_HEADER.ordinal + 1 -> toggleIosNative(item, IosExpSettings.DIALOGS_HEADER)
-            Item.DIALOGS_SELECTION.ordinal + 1 -> toggleIosNative(item, IosExpSettings.DIALOGS_SELECTION)
-            Item.TAB_LENS.ordinal + 1 -> toggleIosNative(item, IosExpSettings.TAB_LENS)
-            Item.PRESS.ordinal + 1 -> toggleIosNative(item, IosExpSettings.PRESS)
-            Item.PROFILE_OPEN.ordinal + 1 -> toggleIosNative(item, IosExpSettings.PROFILE_OPEN)
-            Item.CHAT_ENTER.ordinal + 1 -> toggleIosNative(item, IosExpSettings.CHAT_ENTER)
-            Item.LIQUID_GLASS.ordinal + 1 -> toggleIosNative(item, IosExpSettings.LIQUID_GLASS, rebuild = true)
-            Item.BOT_GLASS.ordinal + 1 -> toggleIosNative(item, IosExpSettings.BOT_GLASS)
-            Item.BUBBLE_ADAPTIVE.ordinal + 1 -> toggleIosNative(item, IosExpSettings.BUBBLE_ADAPTIVE)
-            Item.BUBBLE_GLASS.ordinal + 1 -> toggleIosNative(item, IosExpSettings.BUBBLE_GLASS)
-            Item.SCROLLING_ENABLED.ordinal + 1 -> toggleIosNative(item, IosExpSettings.SCROLLING_ENABLED)
-            Item.X_IDX.ordinal + 1 -> showListDialog(item, optionTexts(INDEX_OPTIONS), getString(R.string.ExinuIosAdvXIdx), IosExpSettings.getXIdx()) { i ->
-                IosExpSettings.setXIdx(i)
-            }
-            Item.Y_IDX.ordinal + 1 -> showListDialog(item, optionTexts(INDEX_OPTIONS), getString(R.string.ExinuIosAdvYIdx), IosExpSettings.getYIdx()) { i ->
-                IosExpSettings.setYIdx(i)
-            }
-            Item.BUBBLE_PAD.ordinal + 1 -> showListDialog(item, optionTexts(INDEX_OPTIONS), getString(R.string.ExinuIosAdvPadIdx), IosExpSettings.getBubblePad()) { i ->
-                IosExpSettings.setBubblePad(i)
-            }
-            Item.LIQUID_IDX.ordinal + 1 -> showListDialog(item, optionTexts(LIQUID_OPTIONS), getString(R.string.ExinuIosAdvLiquidIdx), IosExpSettings.getLiquidIdx()) { i ->
-                IosExpSettings.setLiquidIdx(i)
-            }
-            Item.PRESET.ordinal + 1 -> showListDialog(item, optionTexts(PRESET_OPTIONS), getString(R.string.ExinuIosGlassPreset), IosExpSettings.getGlassPreset()) { i ->
-                IosExpSettings.setGlassPreset(i)
-                ExInuIosEngine.refresh()
-                listView.adapter?.update(true)
-            }
-            Item.LIGHT.ordinal + 1 -> showListDialog(item, optionTexts(LIGHT_OPTIONS), getString(R.string.ExinuIosGlassLight), IosExpSettings.getGlassLight()) { i ->
-                IosExpSettings.setGlassLight(i)
-                ExInuIosEngine.refresh()
-            }
-            Item.FRINGE.ordinal + 1 -> showListDialog(item, optionTexts(FRINGE_OPTIONS), getString(R.string.ExinuIosGlassFringe), IosExpSettings.getGlassFringe()) { i ->
-                IosExpSettings.setGlassFringe(i)
-                ExInuIosEngine.refresh()
-            }
-            Item.GLARE.ordinal + 1 -> showListDialog(item, optionTexts(GLARE_OPTIONS), getString(R.string.ExinuIosGlassGlare), IosExpSettings.getGlareV4()) { i ->
-                IosExpSettings.setGlareV4(i)
-                ExInuIosEngine.refresh()
-            }
-            Item.PERF_QUALITY.ordinal + 1 -> showListDialog(item, optionTexts(PERF_OPTIONS), getString(R.string.ExinuIosPerfQuality), IosExpSettings.getPerfQuality()) { i ->
-                IosExpSettings.setPerfQuality(i)
-                ExInuIosEngine.refresh()
-            }
-            Item.LANGUAGE.ordinal + 1 -> showListDialog(item, optionTexts(LANGUAGE_OPTIONS), getString(R.string.ExinuIosLanguage), languageIndex(IosExpSettings.getLanguage())) { i ->
-                val code = LANGUAGE_CODES[i]
-                IosExpSettings.setLanguage(code)
-                val target = if (code.isEmpty()) LocaleController.getSystemLocaleStringIso639() else code
-                val info = LocaleController.getInstance().getLanguageFromDict(target)
-                if (info != null) {
-                    try {
-                        LocaleController.getInstance().applyLanguage(info, true, false, false, true, currentAccount, null)
-                    } catch (_: Throwable) {
-                    }
-                }
-                ExInuIosEngine.pushLanguage(if (code.isEmpty()) null else code)
-                listView.adapter?.update(true)
-            }
-            Item.VIEW_LOG.ordinal + 1 -> showLogDialog()
-            Item.COPY_LOG.ordinal + 1 -> {
-                AndroidUtilities.addToClipboard(ExInuIosEngine.log())
-                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, getString(R.string.ExinuIosLogCopied)).show()
-            }
-            Item.CLEAR_LOG.ordinal + 1 -> {
-                ExInuIosEngine.clearLog()
-                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, getString(R.string.ExinuIosLogCleared)).show()
-            }
-            Item.CREDITS_AUTHOR.ordinal + 1 -> openLink("https://t.me/itsRin")
-            Item.CREDITS_CHANNEL.ordinal + 1 -> openLink("https://t.me/rPlugin")
-            Item.RESET_ALL.ordinal + 1 -> {
-                IosExpSettings.resetAll()
-                ExInuIosEngine.refresh()
-                listView.adapter?.update(true)
-                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, getString(R.string.ExinuIosResetAllDone)).show()
-            }
+    private fun addFallbackLinks(items: ArrayList<UItem>) {
+        items.add(UItem.asHeader(iOSExpEngine.text("sec_links")))
+        for ((key, username, _) in FRONT_LINKS) {
+            val id = nextId()
+            clickHandlers[id] = { _ -> openUsername(username, profile = username == "itsRin") }
+            val subtitle = iOSExpEngine.text("$key.subtitle").ifEmpty { "@$username" }
+            items.add(
+                uButton(
+                    id,
+                    iOSExpEngine.text("$key.title"),
+                    subtext = subtitle,
+                    searchable = false,
+                    linkAlias = "iosexp$username"
+                )
+            )
         }
     }
 
-    private fun openLink(url: String) {
+    private fun openPage(alias: String) {
+        if (alias.isEmpty()) return
+        presentFragment(IosExpSettingsFragment(alias))
+    }
+
+    private fun languageLabel(): String {
+        val language = iOSExpEngine.effectiveLanguage()
+        val name = LANGUAGE_NAMES[language] ?: language.uppercase()
+        return if (IosExpPrefs.getLanguage().isEmpty()) {
+            "$name (${iOSExpEngine.text("language_system")})"
+        } else {
+            name
+        }
+    }
+
+    private fun pickLanguage(anchor: View?) {
+        val codes = ArrayList<String>()
+        codes.add("")
+        codes.addAll(LANGUAGE_NAMES.keys.sorted())
+        val labels = ArrayList<String>()
+        labels.add(iOSExpEngine.text("language_system"))
+        for (i in 1 until codes.size) labels.add(LANGUAGE_NAMES[codes[i]] ?: codes[i])
+        val selected = IosExpPrefs.getLanguage()
+        val current = codes.indexOf(selected).let { if (it < 0) 0 else it }
+        val listener = object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (progress in codes.indices) setLanguage(codes[progress])
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        }
+        keepRefs.add(listener)
+        iOSExpEngine.choose(
+            appCtx,
+            anchor,
+            iOSExpEngine.text("language.title"),
+            labels.joinToString(SEP_FIELD),
+            current.toString(),
+            listener
+        )
+    }
+
+    private fun setLanguage(code: String) {
+        IosExpPrefs.setLanguage(code)
+        iOSExpEngine.pushStrings()
+        refreshPage()
+    }
+
+    private fun openUsername(username: String, profile: Boolean) {
         try {
-            parentActivity?.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            val controller = MessagesController.getInstance(UserConfig.selectedAccount)
+            controller.openByUserName(username, this, if (profile) 0 else 1)
+            return
+        } catch (_: Throwable) {
+        }
+        try {
+            Browser.openUrl(appCtx, "https://t.me/$username")
         } catch (_: Throwable) {
         }
     }
 
-    private fun languageIndex(code: String): Int = when (code) {
-        "en" -> 1
-        "ru" -> 2
-        "ar" -> 3
-        else -> 0
+    // -- hub counts ---------------------------------------------------------------------------------------------
+
+    private fun sendHubTitles() {
+        val titles = HUBS.map { iOSExpEngine.text("${it.key}.title") }
+        iOSExpEngine.cmd("hubtitles:" + titles.joinToString(SEP_FIELD))
     }
 
-    companion object {
-        private val LANGUAGE_CODES = arrayOf("", "en", "ru", "ar")
-        private val LANGUAGE_OPTIONS = intArrayOf(
-            R.string.ExinuIosLanguageSystem,
-            R.string.ExinuIosLanguageEnglish,
-            R.string.ExinuIosLanguageRussian,
-            R.string.ExinuIosLanguageArabic
-        )
-        private val PRESET_OPTIONS = intArrayOf(
-            R.string.ExinuIosGlassPresetCustom, R.string.ExinuIosGlassPresetIos,
-            R.string.ExinuIosGlassPresetClear, R.string.ExinuIosGlassPresetFrosted,
-            R.string.ExinuIosGlassPresetVivid
-        )
-        private val LIGHT_OPTIONS = intArrayOf(
-            R.string.ExinuIosLightTopLeft, R.string.ExinuIosLightTop, R.string.ExinuIosLightTopRight,
-            R.string.ExinuIosLightBottomLeft, R.string.ExinuIosLightBottomRight
-        )
-        private val FRINGE_OPTIONS = intArrayOf(
-            R.string.ExinuIosFringeAuto, R.string.ExinuIosFringeAlways, R.string.ExinuIosFringeOff
-        )
-        private val GLARE_OPTIONS = intArrayOf(
-            R.string.ExinuIosGlareDefault, R.string.ExinuIosGlareStroke, R.string.ExinuIosGlareOff,
-            R.string.ExinuIosGlareExtra, R.string.ExinuIosGlareIos
-        )
-        private val PERF_OPTIONS = intArrayOf(
-            R.string.ExinuIosPerfHigh, R.string.ExinuIosPerfMedium,
-            R.string.ExinuIosPerfLow, R.string.ExinuIosPerfAuto
-        )
-        private val INDEX_OPTIONS = intArrayOf(
-            R.string.ExinuIosIdx0, R.string.ExinuIosIdx1, R.string.ExinuIosIdx2, R.string.ExinuIosIdx3,
-            R.string.ExinuIosIdx4, R.string.ExinuIosIdx5, R.string.ExinuIosIdx6, R.string.ExinuIosIdx7,
-            R.string.ExinuIosIdx8, R.string.ExinuIosIdx9
-        )
-        private val LIQUID_OPTIONS = intArrayOf(
-            R.string.ExinuIosLiquid0, R.string.ExinuIosLiquid1,
-            R.string.ExinuIosLiquid2, R.string.ExinuIosLiquid3
-        )
+    private fun hubSubtitle(hub: HubDef): String {
+        val base = iOSExpEngine.text("${hub.key}.subtitle")
+        val extra: String? = when {
+            hub.keys.isNotEmpty() -> "%d/%d".format(hub.keys.count { isOn(it) }, hub.keys.size)
+            hub.summary == "quality" -> qualityName()
+            else -> null
+        }
+        return if (!extra.isNullOrEmpty()) {
+            if (base.isNotEmpty()) "$extra  \u00b7  $base" else extra
+        } else {
+            base
+        }
+    }
+
+    private fun qualityName(): String {
+        val items = iOSExpEngine.items("perf_quality.items")
+        val index = IosExpSettings.getPerfQuality()
+        return if (index in items.indices) items[index] else ""
+    }
+
+    private fun updateHubCounts(): Boolean {
+        var ok = true
+        for (hub in HUBS) {
+            val title = iOSExpEngine.text("${hub.key}.title")
+            val subtitle = hubSubtitle(hub)
+            if (iOSExpEngine.cmd("hubcount:$title$SEP_FIELD$subtitle") != "1") ok = false
+        }
+        return ok
+    }
+
+    // -- rows ---------------------------------------------------------------------------------------------------
+
+    private fun custom(view: View, transparent: Boolean): UItem {
+        val item = UItem.asCustom(view)
+        if (transparent) item.setTransparent(true)
+        return item
+    }
+
+    private fun nextId(): Int = nextIdValue++
+
+    private fun defaultBool(key: String): Boolean = DEFAULTS_BOOL[key] ?: false
+
+    private fun isOn(key: String): Boolean = IosExpPrefs.getBool(key, defaultBool(key))
+
+    private fun setBool(key: String, value: Boolean) {
+        IosExpPrefs.setBool(key, value)
+    }
+
+    private fun clampInt(key: String, value: Int): Int {
+        val range = RANGES[key] ?: return value
+        return value.coerceIn(range.first, range.second)
+    }
+
+    private fun setIntRaw(key: String, value: Int) {
+        val v = clampInt(key, value)
+        when (key) {
+            IosExpSettings.GLASS_PRESET -> IosExpSettings.setGlassPresetRaw(v)
+            IosExpSettings.GLASS_REFRACT -> IosExpSettings.setGlassRefractRaw(v)
+            IosExpSettings.GLASS_OPTICS -> IosExpSettings.setGlassOpticsRaw(v)
+            IosExpSettings.GLASS_TINT -> IosExpSettings.setGlassTintRaw(v)
+            IosExpSettings.GLASS_BLUR -> IosExpSettings.setGlassBlurRaw(v)
+            IosExpSettings.GLASS_VIBRANCE -> IosExpSettings.setGlassVibranceRaw(v)
+            IosExpSettings.GLASS_RIM -> IosExpSettings.setGlassRimRaw(v)
+            IosExpSettings.GLASS_LIGHT -> IosExpSettings.setGlassLightRaw(v)
+            IosExpSettings.GLASS_FRINGE -> IosExpSettings.setGlassFringeRaw(v)
+            IosExpSettings.GLARE_V4 -> IosExpSettings.setGlareRaw(v)
+            IosExpSettings.PERF_QUALITY -> IosExpSettings.setPerfQuality(v)
+            IosExpSettings.SAFE_MARGIN -> IosExpSettings.setSafeMargin(v)
+            IosExpSettings.X_IDX -> IosExpSettings.setXIdx(v)
+            IosExpSettings.Y_IDX -> IosExpSettings.setYIdx(v)
+            IosExpSettings.BUBBLE_PAD -> IosExpSettings.setBubblePad(v)
+            IosExpSettings.LIQUID_IDX -> IosExpSettings.setLiquidIdx(v)
+            else -> IosExpPrefs.setInt(key, v)
+        }
+    }
+
+    private fun handleSwitch(key: String, value: Boolean, rebuild: Boolean) {
+        val same = isOn(key) == value
+        setBool(key, value)
+        iOSExpEngine.pushSettings()
+        iOSExpEngine.boost()
+        if (same) return
+        if (rebuild) {
+            refreshPage()
+        } else if (!updateHubCounts()) {
+            refreshPage()
+        }
+    }
+
+    private fun makeToggleView(
+        key: String,
+        rebuild: Boolean,
+        onChanged: ((Boolean) -> Unit)? = null
+    ): View? {
+        val title = iOSExpEngine.text("$key.title")
+        val subtitle = iOSExpEngine.text("$key.subtitle")
+        val initial = isOn(key)
+        val listener = CompoundButton.OnCheckedChangeListener { _, checked ->
+            if (onChanged != null) onChanged(checked) else handleSwitch(key, checked, rebuild)
+        }
+        val spec = listOf(title, subtitle, if (initial) "1" else "0").joinToString(SEP_FIELD)
+        val view = iOSExpEngine.toggle(appCtx, spec, listener)
+        if (view != null) keepRefs.add(listener)
+        return view
+    }
+
+    private fun addSwitch(
+        items: ArrayList<UItem>,
+        key: String,
+        rebuild: Boolean = false,
+        onChanged: ((Boolean) -> Unit)? = null
+    ) {
+        val view = makeToggleView(key, rebuild, onChanged)
+        if (view != null) {
+            items.add(custom(view, true))
+            return
+        }
+        val title = iOSExpEngine.text("$key.title")
+        val subtitle = iOSExpEngine.text("$key.subtitle")
+        val id = nextId()
+        clickHandlers[id] = {
+            val value = !isOn(key)
+            if (onChanged != null) onChanged(value) else handleSwitch(key, value, rebuild)
+        }
+        items.add(uCheck(id, title, isOn(key), subtitle.ifEmpty { null }, searchable = false))
+    }
+
+    private fun addHint(items: ArrayList<UItem>, pageKey: String) {
+        val hint = iOSExpEngine.text("$pageKey.hint")
+        if (hint.isNotEmpty()) items.add(UItem.asShadow(hint))
+    }
+
+    private fun refreshPage() {
+        val view = fragmentView ?: return
+        view.post {
+            if (fragmentView != null) {
+                actionBar?.setTitle(getTitle())
+                listView.adapter?.update(true)
+            }
+        }
+    }
+
+    private fun toast(message: String) {
+        try {
+            Toast.makeText(appCtx, message, Toast.LENGTH_SHORT).show()
+        } catch (_: Throwable) {
+        }
+    }
+
+    // -- pages --------------------------------------------------------------------------------------------------
+
+    private fun fillHeader(items: ArrayList<UItem>) {
+        items.add(UItem.asHeader(iOSExpEngine.text("hub_header.title")))
+        val preview = iOSExpEngine.preview(appCtx)
+        if (preview != null) {
+            items.add(custom(preview, true))
+            items.add(UItem.asShadow())
+        }
+        val group = buildBadgeGroup()
+        if (group != null) {
+            addSwitch(items, IosExpSettings.BUBBLE_ENABLED) { value ->
+                if (isOn(IosExpSettings.BUBBLE_ENABLED) == value) return@addSwitch
+                setBool(IosExpSettings.BUBBLE_ENABLED, value)
+                iOSExpEngine.pushSettings()
+                iOSExpEngine.boost()
+                updateHubCounts()
+                iOSExpEngine.setOpen(group, value, true)
+            }
+            items.add(custom(group, true))
+        } else {
+            addSwitch(items, IosExpSettings.BUBBLE_ENABLED, rebuild = true)
+            if (isOn(IosExpSettings.BUBBLE_ENABLED)) addSwitch(items, IosExpSettings.UNREAD_BADGE)
+        }
+        addSwitch(items, IosExpSettings.SEARCH_BAR)
+        addSwitch(items, IosExpSettings.SELECTION)
+        addSwitch(items, IosExpSettings.FADE)
+        addSwitch(items, IosExpSettings.HIDE_GIFT)
+        addHint(items, "hub_header")
+    }
+
+    private fun buildBadgeGroup(): View? {
+        val group = iOSExpEngine.group(appCtx, isOn(IosExpSettings.BUBBLE_ENABLED)) ?: return null
+        val row = makeToggleView(IosExpSettings.UNREAD_BADGE, rebuild = false) ?: return null
+        iOSExpEngine.groupAdd(group, row)
+        return group
+    }
+
+    private fun fillList(items: ArrayList<UItem>) {
+        items.add(UItem.asHeader(iOSExpEngine.text("hub_list.title")))
+        val preview = iOSExpEngine.previewList(appCtx)
+        if (preview != null) {
+            items.add(custom(preview, true))
+            items.add(UItem.asShadow())
+        }
+        addSwitch(items, IosExpSettings.DIALOGS_BUTTONS)
+        addSwitch(items, IosExpSettings.DIALOGS_HEADER)
+        addSwitch(items, IosExpSettings.DIALOGS_SELECTION)
+        addSwitch(items, IosExpSettings.TAB_LENS)
+        addHint(items, "hub_list")
+    }
+
+    private fun fillMotion(items: ArrayList<UItem>) {
+        items.add(UItem.asHeader(iOSExpEngine.text("hub_motion.title")))
+        addSwitch(items, IosExpSettings.PRESS)
+        addSwitch(items, IosExpSettings.PROFILE_OPEN)
+        addSwitch(items, IosExpSettings.CHAT_ENTER)
+        addHint(items, "hub_motion")
+    }
+
+    private fun fillGlass(items: ArrayList<UItem>) {
+        val preview = iOSExpEngine.preview(appCtx)
+        if (preview != null) {
+            items.add(UItem.asHeader(iOSExpEngine.text("sec_preview")))
+            items.add(custom(preview, true))
+            items.add(UItem.asShadow())
+        } else {
+            val reason = iOSExpEngine.previewError()
+            if (reason.isNotEmpty()) {
+                items.add(UItem.asHeader(iOSExpEngine.text("sec_preview")))
+                items.add(UItem.asShadow("Preview unavailable"))
+                val limit = minOf(reason.length, 480)
+                var start = 0
+                while (start < limit) {
+                    val end = minOf(limit, start + 60)
+                    items.add(UItem.asShadow(reason.substring(start, end)))
+                    start += 60
+                }
+            }
+        }
+        items.add(UItem.asHeader(iOSExpEngine.text("sec_glass")))
+        val group = buildGlassGroup()
+        if (group != null) {
+            addSwitch(items, IosExpSettings.LIQUID_GLASS) { value ->
+                if (isOn(IosExpSettings.LIQUID_GLASS) == value) return@addSwitch
+                setBool(IosExpSettings.LIQUID_GLASS, value)
+                iOSExpEngine.pushSettings()
+                iOSExpEngine.boost()
+                updateHubCounts()
+                iOSExpEngine.setOpen(group, value, true)
+            }
+            items.add(custom(group, true))
+        } else {
+            addSwitch(items, IosExpSettings.LIQUID_GLASS, rebuild = true)
+            if (isOn(IosExpSettings.LIQUID_GLASS)) addGlassRows(items)
+        }
+    }
+
+    private fun buildGlassGroup(): View? {
+        val group = iOSExpEngine.group(appCtx, isOn(IosExpSettings.LIQUID_GLASS)) ?: return null
+        val choice = makePresetChoice() ?: return null
+        glassChoice = choice
+        iOSExpEngine.groupAdd(group, choice)
+        for (def in GLASS_BARS) {
+            val view = makeGlassSlider(def) ?: return null
+            iOSExpEngine.groupAdd(group, view)
+            glassSliders[def.key] = SliderHandle(view, def.low, def.step, def.default)
+        }
+        return group
+    }
+
+    private fun addGlassRows(items: ArrayList<UItem>) {
+        val choice = makePresetChoice()
+        if (choice != null) {
+            glassChoice = choice
+            items.add(custom(choice, true))
+        }
+        for (def in GLASS_BARS) {
+            val view = makeGlassSlider(def) ?: continue
+            glassSliders[def.key] = SliderHandle(view, def.low, def.step, def.default)
+            items.add(custom(view, true))
+        }
+    }
+
+    private fun makePresetChoice(): View? {
+        val items = iOSExpEngine.items("glass_preset.items")
+        if (items.isEmpty()) return null
+        val current = IosExpSettings.getGlassPreset()
+        val listener = object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (fromUser) presetChanged(progress)
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        }
+        keepRefs.add(listener)
+        val spec = (listOf(iOSExpEngine.text("glass_preset"), current.coerceIn(0, items.lastIndex).toString()) + items)
+            .joinToString(SEP_FIELD)
+        return iOSExpEngine.choice(appCtx, spec, listener)
+    }
+
+    private fun makeGlassSlider(def: SliderDef): View? {
+        val current = IosExpSettings.clamp(IosExpSettings.getInt(def.key, def.default), def.low, def.high)
+        val latest = intArrayOf((current - def.low) / def.step)
+        val sent = intArrayOf(Int.MIN_VALUE)
+        val listener = object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                latest[0] = progress
+                if (!fromUser) return
+                val amount = def.low + progress * def.step
+                if (amount != sent[0]) {
+                    sent[0] = amount
+                    iOSExpEngine.liveSet(def.key, amount)
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                val finalValue = def.low + latest[0] * def.step
+                setIntRaw(def.key, finalValue)
+                IosExpSettings.setGlassPresetRaw(0)
+                glassChoice?.let { iOSExpEngine.choiceTo(it, 0) }
+                iOSExpEngine.liveEnd()
+                iOSExpEngine.pushSettings()
+            }
+        }
+        keepRefs.add(listener)
+        val spec = listOf(
+            iOSExpEngine.text(def.key),
+            def.low.toString(),
+            def.high.toString(),
+            def.step.toString(),
+            current.toString(),
+            "%",
+            def.default.toString()
+        ).joinToString(SEP_FIELD)
+        return iOSExpEngine.slider(appCtx, spec, listener)
+    }
+
+    private fun presetChanged(index: Int) {
+        val preset = index.coerceIn(0, 4)
+        IosExpSettings.setGlassPresetRaw(preset)
+        val values = PRESETS[preset]
+        if (values != null) {
+            for ((key, value) in values) setIntRaw(key, value)
+            IosExpSettings.setGlassPresetRaw(preset)
+            iOSExpEngine.pushSettings()
+            iOSExpEngine.boost()
+            if (glassSliders.isNotEmpty()) syncGlassSliders() else refreshPage()
+        }
+    }
+
+    private fun syncGlassSliders() {
+        for ((key, handle) in glassSliders) {
+            val range = RANGES[key]
+            val high = range?.second ?: (handle.low + 1000000)
+            val low = range?.first ?: handle.low
+            val value = IosExpSettings.clamp(IosExpSettings.getInt(key, handle.default), low, high)
+            iOSExpEngine.sliderTo(handle.view, (value - handle.low) / handle.step)
+        }
+    }
+
+    private fun resetGlass() {
+        val values = PRESETS[1] ?: return
+        for ((key, value) in values) setIntRaw(key, value)
+        IosExpSettings.setGlassPresetRaw(1)
+        iOSExpEngine.pushSettings()
+        iOSExpEngine.boost()
+        if (glassSliders.isNotEmpty()) {
+            syncGlassSliders()
+            glassChoice?.let { iOSExpEngine.choiceTo(it, 1) }
+        } else {
+            refreshPage()
+        }
+        toast(iOSExpEngine.text("glass_reset_done"))
+    }
+
+    private fun resetAll() {
+        for ((key, value) in DEFAULTS_BOOL) setBool(key, value)
+        for ((key, value) in DEFAULTS_INT) setIntRaw(key, value)
+        iOSExpEngine.pushSettings()
+        iOSExpEngine.boost()
+        refreshPage()
+        toast(iOSExpEngine.text("reset_all_done"))
+    }
+
+    private fun fillPrefs(items: ArrayList<UItem>) {
+        val itemsList = iOSExpEngine.items("perf_quality.items")
+        val current = IosExpSettings.getPerfQuality()
+        val rows = ArrayList<String>()
+        for (index in PERF_ORDER) {
+            if (index in itemsList.indices) {
+                rows.add(
+                    listOf(
+                        "perf:$index",
+                        itemsList[index],
+                        if (index == current) "1" else "0",
+                        "0"
+                    ).joinToString(SEP_ROW)
+                )
+            }
+        }
+        val spec = (listOf(iOSExpEngine.text("perf_quality")) + rows).joinToString(SEP_FIELD)
+        val listener = View.OnClickListener { view ->
+            val rowId = view.tag?.toString() ?: return@OnClickListener
+            when {
+                rowId == "reset" -> resetAll()
+                rowId.startsWith("perf:") -> pickQuality(rowId.substring(5).toIntOrNull() ?: -1)
+            }
+        }
+        keepRefs.add(listener)
+        val view = if (rows.isNotEmpty()) iOSExpEngine.prefs(appCtx, spec, listener) else null
+        if (view != null) {
+            items.add(custom(view, true))
+            return
+        }
+        iOSExpEngine.cmd("note:preferences view not built: " + iOSExpEngine.prefsError())
+        items.add(UItem.asHeader(iOSExpEngine.text("hub_prefs.title")))
+        items.add(UItem.asHeader(iOSExpEngine.text("perf_quality")))
+        addQualityRows(items)
+        addHint(items, "hub_prefs")
+    }
+
+    private fun fillPerf(items: ArrayList<UItem>) {
+        items.add(UItem.asHeader(iOSExpEngine.text("hub_perf.title")))
+        addQualityRows(items)
+        addHint(items, "hub_perf")
+    }
+
+    private fun addQualityRows(items: ArrayList<UItem>) {
+        val itemsList = iOSExpEngine.items("perf_quality.items")
+        val current = IosExpSettings.getPerfQuality()
+        for (index in PERF_ORDER) {
+            if (index in itemsList.indices) {
+                val id = nextId()
+                clickHandlers[id] = { _ -> pickQuality(index) }
+                items.add(uButton(id, itemsList[index], accent = index == current, searchable = false))
+            }
+        }
+    }
+
+    private fun pickQuality(index: Int) {
+        if (index < 0) return
+        if (IosExpSettings.getPerfQuality() == index) return
+        IosExpSettings.setPerfQuality(index)
+        iOSExpEngine.pushSettings()
+        iOSExpEngine.boost()
+        refreshPage()
+    }
+
+    override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
+        clickHandlers[item.id]?.invoke(view)
     }
 }

@@ -204,7 +204,7 @@ class ExInuPreferencesActivity : ExInuHubActivity() {
                 }
             }
             MainItem.HUB_IOS.ordinal + 1 -> presentFragment(IosExpSettingsFragment())
-            MainItem.HUB_GLASS.ordinal + 1 -> presentFragment(ExInuGlassHubActivity())
+            MainItem.HUB_GLASS.ordinal + 1 -> presentFragment(IosExpSettingsFragment("glass_hub"))
             MainItem.HUB_GLASSGRAM.ordinal + 1 -> presentFragment(ExInuGlassgramHubActivity())
             MainItem.HUB_SECURITY.ordinal + 1 -> presentFragment(ExInuSecurityHubActivity())
             MainItem.HUB_BADGE.ordinal + 1 -> presentFragment(ExInuBadgeHubActivity())

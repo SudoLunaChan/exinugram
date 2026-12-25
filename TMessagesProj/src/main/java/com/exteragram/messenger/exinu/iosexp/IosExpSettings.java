@@ -102,7 +102,7 @@ public final class IosExpSettings {
         return IosExpPrefs.getInt(key, def);
     }
 
-    public static int getGlassPreset() { return clamp(getInt(GLASS_PRESET, GlassPresets.IOS), GlassPresets.CUSTOM, GlassPresets.VIVID); }
+    public static int getGlassPreset() { return clamp(getInt(GLASS_PRESET, 1), 0, 4); }
     public static int getGlassRefract() { return clamp(getInt(GLASS_REFRACT, REFRACT_DEF), REFRACT_MIN, REFRACT_MAX); }
     public static int getGlassOptics() { return clamp(getInt(GLASS_OPTICS, OPTICS_DEF), OPTICS_MIN, OPTICS_MAX); }
     public static int getGlassTint() { return clamp(getInt(GLASS_TINT, TINT_DEF), TINT_MIN, TINT_MAX); }
@@ -121,11 +121,10 @@ public final class IosExpSettings {
 
     public static int getQualityTier() {
         int q = getPerfQuality();
-        if (q == 0) return GlassRenderer.TIER_HIGH;
-        if (q == 1) return GlassRenderer.TIER_MEDIUM;
-        if (q == 2) return GlassRenderer.TIER_LOW;
-        // Auto is resolved by GlassRenderer's frame-time tracker.
-        return GlassRenderer.TIER_HIGH;
+        if (q == 0) return 0;
+        if (q == 1) return 1;
+        if (q == 2) return 2;
+        return 0;
     }
 
     public static String getLanguage() {
@@ -138,15 +137,36 @@ public final class IosExpSettings {
 
     /** Sets a glass preset (writes every value, then selects the preset). */
     public static void setGlassPreset(int preset) {
-        if (preset <= GlassPresets.CUSTOM) {
-            setGlassPresetRaw(GlassPresets.CUSTOM);
+        if (preset <= 0) {
+            setGlassPresetRaw(0);
             return;
         }
-        GlassPresets.apply(preset);
+        switch (preset) {
+            case 1:
+                setGlassRefractRaw(100); setGlassOpticsRaw(100); setGlassTintRaw(30); setGlassBlurRaw(0);
+                setGlassVibranceRaw(100); setGlassRimRaw(100); setGlassLightRaw(0); setGlassFringeRaw(0); setGlareRaw(0);
+                break;
+            case 2:
+                setGlassRefractRaw(120); setGlassOpticsRaw(100); setGlassTintRaw(10); setGlassBlurRaw(0);
+                setGlassVibranceRaw(100); setGlassRimRaw(100); setGlassLightRaw(0); setGlassFringeRaw(0); setGlareRaw(0);
+                break;
+            case 3:
+                setGlassRefractRaw(70); setGlassOpticsRaw(60); setGlassTintRaw(70); setGlassBlurRaw(40);
+                setGlassVibranceRaw(80); setGlassRimRaw(70); setGlassLightRaw(0); setGlassFringeRaw(2); setGlareRaw(0);
+                break;
+            case 4:
+                setGlassRefractRaw(140); setGlassOpticsRaw(140); setGlassTintRaw(20); setGlassBlurRaw(0);
+                setGlassVibranceRaw(150); setGlassRimRaw(140); setGlassLightRaw(0); setGlassFringeRaw(1); setGlareRaw(3);
+                break;
+            default:
+                setGlassPresetRaw(0);
+                return;
+        }
+        setGlassPresetRaw(clamp(preset, 0, 4));
     }
 
     // Raw setters used by GlassPresets; they never reset the selected preset.
-    public static void setGlassPresetRaw(int v) { IosExpPrefs.setInt(GLASS_PRESET, clamp(v, GlassPresets.CUSTOM, GlassPresets.VIVID)); }
+    public static void setGlassPresetRaw(int v) { IosExpPrefs.setInt(GLASS_PRESET, clamp(v, 0, 4)); }
     public static void setGlassRefractRaw(int v) { IosExpPrefs.setInt(GLASS_REFRACT, clamp(v, REFRACT_MIN, REFRACT_MAX)); }
     public static void setGlassOpticsRaw(int v) { IosExpPrefs.setInt(GLASS_OPTICS, clamp(v, OPTICS_MIN, OPTICS_MAX)); }
     public static void setGlassTintRaw(int v) { IosExpPrefs.setInt(GLASS_TINT, clamp(v, TINT_MIN, TINT_MAX)); }
@@ -158,15 +178,15 @@ public final class IosExpSettings {
     public static void setGlareRaw(int v) { IosExpPrefs.setInt(GLARE_V4, clamp(v, GLARE_MIN, GLARE_MAX)); }
 
     // User-facing setters used by sliders: editing a value switches style to Custom.
-    public static void setGlassRefract(int v) { setGlassRefractRaw(v); setGlassPresetRaw(GlassPresets.CUSTOM); }
-    public static void setGlassOptics(int v) { setGlassOpticsRaw(v); setGlassPresetRaw(GlassPresets.CUSTOM); }
-    public static void setGlassTint(int v) { setGlassTintRaw(v); setGlassPresetRaw(GlassPresets.CUSTOM); }
-    public static void setGlassBlur(int v) { setGlassBlurRaw(v); setGlassPresetRaw(GlassPresets.CUSTOM); }
-    public static void setGlassVibrance(int v) { setGlassVibranceRaw(v); setGlassPresetRaw(GlassPresets.CUSTOM); }
-    public static void setGlassRim(int v) { setGlassRimRaw(v); setGlassPresetRaw(GlassPresets.CUSTOM); }
-    public static void setGlassLight(int v) { setGlassLightRaw(v); setGlassPresetRaw(GlassPresets.CUSTOM); }
-    public static void setGlassFringe(int v) { setGlassFringeRaw(v); setGlassPresetRaw(GlassPresets.CUSTOM); }
-    public static void setGlareV4(int v) { setGlareRaw(v); setGlassPresetRaw(GlassPresets.CUSTOM); }
+    public static void setGlassRefract(int v) { setGlassRefractRaw(v); setGlassPresetRaw(0); }
+    public static void setGlassOptics(int v) { setGlassOpticsRaw(v); setGlassPresetRaw(0); }
+    public static void setGlassTint(int v) { setGlassTintRaw(v); setGlassPresetRaw(0); }
+    public static void setGlassBlur(int v) { setGlassBlurRaw(v); setGlassPresetRaw(0); }
+    public static void setGlassVibrance(int v) { setGlassVibranceRaw(v); setGlassPresetRaw(0); }
+    public static void setGlassRim(int v) { setGlassRimRaw(v); setGlassPresetRaw(0); }
+    public static void setGlassLight(int v) { setGlassLightRaw(v); setGlassPresetRaw(0); }
+    public static void setGlassFringe(int v) { setGlassFringeRaw(v); setGlassPresetRaw(0); }
+    public static void setGlareV4(int v) { setGlareRaw(v); setGlassPresetRaw(0); }
     public static void setPerfQuality(int v) { IosExpPrefs.setInt(PERF_QUALITY, clamp(v, QUALITY_MIN, QUALITY_MAX)); }
     public static void setSafeMargin(int v) { IosExpPrefs.setInt(SAFE_MARGIN, clamp(v, MARGIN_MIN, MARGIN_MAX)); }
     public static void setXIdx(int v) { IosExpPrefs.setInt(X_IDX, clamp(v, INDEX_MIN, INDEX_MAX)); }
@@ -201,7 +221,7 @@ public final class IosExpSettings {
         IosExpPrefs.setInt(BUBBLE_PAD, PAD_DEF);
         IosExpPrefs.setInt(LIQUID_IDX, 0);
         IosExpPrefs.setInt(PERF_QUALITY, QUALITY_DEF);
-        GlassPresets.apply(GlassPresets.IOS);
+        setGlassPreset(1);
         IosExpPrefs.setLanguage("");
     }
 }
