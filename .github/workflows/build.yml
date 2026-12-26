@@ -1,4 +1,4 @@
-name: Build APK
+name: Build APK (Full Arm64 Release)
 
 on:
   push:
@@ -22,7 +22,7 @@ on:
       variant:
         description: 'Gradle variant to build'
         type: choice
-        default: liteArm64Debug
+        default: fullArm64Release
         options:
           - liteArm64Debug
           - liteArm64Release
@@ -39,7 +39,7 @@ concurrency:
 
 jobs:
   apk:
-    name: Build ${{ inputs.variant || 'liteArm64Debug' }}
+    name: Build ${{ inputs.variant || 'fullArm64Release' }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
@@ -96,7 +96,7 @@ jobs:
 
       - name: Select Gradle task
         env:
-          REQUESTED_VARIANT: ${{ inputs.variant || 'liteArm64Debug' }}
+          REQUESTED_VARIANT: ${{ inputs.variant || 'fullArm64Release' }}
         run: |
           set -euo pipefail
           case "$REQUESTED_VARIANT" in
@@ -127,7 +127,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: ExInuGram-${{ env.VARIANT_NAME }}-${{ github.run_number }}
-          path: TMessagesProj/build/outputs/apk/**/*.apk
+          name: ExInuGram-fullArm64Release-${{ github.run_number }}
+          path: TMessagesProj/build/outputs/apk/fullArm64/release/*.apk
           if-no-files-found: error
           retention-days: 14
