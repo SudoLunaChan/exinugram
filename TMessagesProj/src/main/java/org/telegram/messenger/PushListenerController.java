@@ -234,8 +234,10 @@ public class PushListenerController {
                             String dapp = "MESSAGE_WALLET_TONCONNECT_REQUEST_DAPP".equals(loc_key) && args != null
                                     ? args.optString(1, null) : null;
                             NotificationsController.getInstance(currentAccount).showTonConnectNotification(dapp, time);
-                            ConnectionsManager.onInternalPushReceived(currentAccount);
-                            ConnectionsManager.getInstance(currentAccount).resumeNetworkMaybe();
+                            if (ApplicationLoader.isPushServiceEnabled(currentAccount)) {
+                                ConnectionsManager.onInternalPushReceived(currentAccount);
+                                ConnectionsManager.getInstance(currentAccount).resumeNetworkMaybe();
+                            }
                             countDownLatch.countDown();
                             return;
                         }
@@ -250,7 +252,9 @@ public class PushListenerController {
                             String ip = parts[0];
                             int port = Integer.parseInt(parts[1]);
                             ConnectionsManager.getInstance(currentAccount).applyDatacenterAddress(dc, ip, port);
-                            ConnectionsManager.getInstance(currentAccount).resumeNetworkMaybe();
+                            if (ApplicationLoader.isPushServiceEnabled(currentAccount)) {
+                                ConnectionsManager.getInstance(currentAccount).resumeNetworkMaybe();
+                            }
                             countDownLatch.countDown();
                             return;
                         }
@@ -265,7 +269,9 @@ public class PushListenerController {
                             final TLRPC.TL_updates updates = new TLRPC.TL_updates();
                             updates.updates.add(update);
                             Utilities.stageQueue.postRunnable(() -> MessagesController.getInstance(accountFinal).processUpdates(updates, false));
-                            ConnectionsManager.getInstance(currentAccount).resumeNetworkMaybe();
+                            if (ApplicationLoader.isPushServiceEnabled(currentAccount)) {
+                                ConnectionsManager.getInstance(currentAccount).resumeNetworkMaybe();
+                            }
                             countDownLatch.countDown();
                             return;
                         }
@@ -1523,12 +1529,16 @@ public class PushListenerController {
                         countDownLatch.countDown();
                     }
 
-                    ConnectionsManager.onInternalPushReceived(currentAccount);
-                    ConnectionsManager.getInstance(currentAccount).resumeNetworkMaybe();
-                } catch (Throwable e) {
-                    if (currentAccount != -1) {
+                    if (ApplicationLoader.isPushServiceEnabled(currentAccount)) {
                         ConnectionsManager.onInternalPushReceived(currentAccount);
                         ConnectionsManager.getInstance(currentAccount).resumeNetworkMaybe();
+                    }
+                } catch (Throwable e) {
+                    if (currentAccount != -1) {
+                        if (ApplicationLoader.isPushServiceEnabled(currentAccount)) {
+                            ConnectionsManager.onInternalPushReceived(currentAccount);
+                            ConnectionsManager.getInstance(currentAccount).resumeNetworkMaybe();
+                        }
                         countDownLatch.countDown();
                     } else {
                         onDecryptError();
@@ -1773,8 +1783,10 @@ public class PushListenerController {
     private static void onDecryptError() {
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
             if (UserConfig.getInstance(a).isClientActivated()) {
-                ConnectionsManager.onInternalPushReceived(a);
-                ConnectionsManager.getInstance(a).resumeNetworkMaybe();
+                if (ApplicationLoader.isPushServiceEnabled(a)) {
+                    ConnectionsManager.onInternalPushReceived(a);
+                    ConnectionsManager.getInstance(a).resumeNetworkMaybe();
+                }
             }
         }
         countDownLatch.countDown();

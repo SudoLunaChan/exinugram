@@ -34,7 +34,9 @@ public class KeepAliveJob extends JobIntentService {
                 }
                 enqueueWork(ApplicationLoader.applicationContext, KeepAliveJob.class, 1000, new Intent());
             } catch (Exception ignore) {
-
+                synchronized (sync) {
+                    startingJob = false;
+                }
             }
         });
     }
@@ -60,7 +62,18 @@ public class KeepAliveJob extends JobIntentService {
         Utilities.globalQueue.postRunnable(KeepAliveJob::finishJobInternal);
     }
 
-    private static Runnable finishJobByTimeoutRunnable = KeepAliveJob::finishJobInternal;
+    private static Runnable finishJobByTimeoutRunnable = () -> {
+        finishJobInternal();
+        synchronized (sync) {
+            startingJob = false;
+        }
+    };
+
+    @Override
+    public boolean onStopCurrentWork() {
+        finishJobInternal();
+        return super.onStopCurrentWork();
+    }
 
     @Override
     protected void onHandleWork(Intent intent) {
@@ -82,6 +95,7 @@ public class KeepAliveJob extends JobIntentService {
         Utilities.globalQueue.cancelRunnable(finishJobByTimeoutRunnable);
         synchronized (sync) {
             countDownLatch = null;
+            startingJob = false;
         }
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("ended keep-alive job");
