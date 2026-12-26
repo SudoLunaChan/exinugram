@@ -1,7 +1,7 @@
-current_phase: 1
+current_phase: 2
 phases:
   1: { status: "done" }
-  2: { status: "todo" }
+  2: { status: "step1-done" }
   3: { status: "todo" }
   4: { status: "todo" }
   5: { status: "todo" }
