@@ -872,6 +872,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         items.add(SettingCell.Factory.of(9, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, getString(R.string.SettingsPowerSaving), getString(R.string.SettingsPowerSavingInfo)));
         items.add(SettingCell.Factory.of(10, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_language, getString(R.string.SettingsLanguage), null, LocaleController.getCurrentLanguageName()));
         items.add(SettingCell.Factory.of(28, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, "Performance Mode", null, "Balanced / Performance / Battery Saver"));
+        items.add(SettingCell.Factory.of(29, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_features, "entinyGram Badges", null, BadgeRegistry.isAutoRefreshEnabled() ? "Auto-refresh: On" : "Auto-refresh: Off"));
 
         items.add(UItem.asShadow(null));
         if (!walletAbove && getMessagesController().config.walletAvailable.get()) {
@@ -1026,6 +1027,24 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 PerformanceModeSheet.show(getParentActivity(),
                     PerformanceModeController.getCurrentProfile());
                 break;
+            case 29: {
+                long lastFetch = BadgeRegistry.getLastFetchTime();
+                boolean autoRefresh = BadgeRegistry.isAutoRefreshEnabled();
+                String lastFetchText = lastFetch > 0 ? LocaleController.formatDateTime(lastFetch, true) : "Never";
+                AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+                builder.setTitle("entinyGram Badges");
+                builder.setMessage("Holders: " + BadgeRegistry.getHolderCount()
+                        + "\nLast fetch: " + lastFetchText
+                        + "\nAuto-refresh: " + (autoRefresh ? "On" : "Off"));
+                builder.setPositiveButton("Refresh now", (dialog, which) -> BadgeRegistry.fetchIfStale(true));
+                builder.setNeutralButton(autoRefresh ? "Auto-refresh: On" : "Auto-refresh: Off", (dialog, which) -> {
+                    BadgeRegistry.setAutoRefreshEnabled(!BadgeRegistry.isAutoRefreshEnabled());
+                    listView.adapter.update(true);
+                });
+                builder.setNegativeButton("Close", null);
+                builder.show();
+                break;
+            }
 
             case 11:
                 presentSettingFragment(new PremiumPreviewFragment("settings"));
