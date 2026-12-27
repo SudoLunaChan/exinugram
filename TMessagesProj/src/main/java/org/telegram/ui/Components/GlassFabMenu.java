@@ -43,6 +43,10 @@ public class GlassFabMenu extends FrameLayout {
         void onExpandedChanged(boolean expanded);
     }
 
+    public interface OnDirectClickListener {
+        void onDirectClick();
+    }
+
     private static final int ITEM_COUNT = 6;
     private static final int FAB_SIZE_DP = 56;
     private static final int ITEM_HEIGHT_DP = 56;
@@ -73,6 +77,8 @@ public class GlassFabMenu extends FrameLayout {
 
     private OnMenuItemClickListener menuItemClickListener;
     private OnExpandedChangeListener expandedChangeListener;
+    private boolean directClickMode;
+    private OnDirectClickListener directClickListener;
 
     private ValueAnimator pressAnimator;
     private ValueAnimator buttonVisibilityAnimator;
@@ -114,7 +120,7 @@ public class GlassFabMenu extends FrameLayout {
         }
 
         fabView = new FabContainer(context);
-        fabView.setOnClickListener(v -> toggle());
+        fabView.setOnClickListener(v -> handleFabClick());
         addView(fabView);
 
         expansionSpring = Material3Tokens.createSpring(
@@ -160,8 +166,23 @@ public class GlassFabMenu extends FrameLayout {
         expandedChangeListener = listener;
     }
 
+    public void setDirectClickMode(boolean direct) {
+        directClickMode = direct;
+        if (direct && expanded) {
+            collapse();
+        }
+        updateButtonAccessibility();
+    }
+
+    public void setOnDirectClickListener(@Nullable OnDirectClickListener listener) {
+        directClickListener = listener;
+    }
+
     public void setExpanded(boolean expanded, boolean animated) {
         if (destroyed) {
+            return;
+        }
+        if (directClickMode && expanded) {
             return;
         }
         final boolean changed = this.expanded != expanded;
@@ -332,6 +353,16 @@ public class GlassFabMenu extends FrameLayout {
         setExpanded(!expanded, true);
     }
 
+    private void handleFabClick() {
+        if (directClickMode) {
+            if (directClickListener != null) {
+                directClickListener.onDirectClick();
+            }
+        } else {
+            toggle();
+        }
+    }
+
     private void selectItem(int index) {
         if (index < 0 || index >= ITEM_COUNT) {
             return;
@@ -459,8 +490,12 @@ public class GlassFabMenu extends FrameLayout {
             return;
         }
         fabView.setContentDescription(buttonDescription);
-        ViewCompat.setStateDescription(fabView, LocaleController.getString(
-                expanded ? R.string.AccDescrExpanded : R.string.AccDescrCollapsed));
+        if (directClickMode) {
+            ViewCompat.setStateDescription(fabView, null);
+        } else {
+            ViewCompat.setStateDescription(fabView, LocaleController.getString(
+                    expanded ? R.string.AccDescrExpanded : R.string.AccDescrCollapsed));
+        }
     }
 
     @Override
@@ -571,7 +606,7 @@ public class GlassFabMenu extends FrameLayout {
                     boolean onFab = isPointInView(fabView, x, y);
                     resetTouchState();
                     if (onFab) {
-                        toggle();
+                        handleFabClick();
                     }
                 } else {
                     resetTouchState();

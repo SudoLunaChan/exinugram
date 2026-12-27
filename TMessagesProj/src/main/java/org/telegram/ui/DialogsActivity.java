@@ -70,6 +70,7 @@ import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.animation.Interpolator;
@@ -540,6 +541,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private boolean canShowStoryHint;
     private boolean storyHintShown;
     private GlassFabMenu glassFabMenu;
+    private View glassFabScrim;
     private FragmentFloatingButton floatingButtonStories;
     private ButtonWithCounterView addChatsToCommunityButton;
     private ChatActivityFadeView communityBottomFadeView;
@@ -3188,6 +3190,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onFragmentDestroy() {
+        if (glassFabScrim != null) {
+            ViewParent parent = glassFabScrim.getParent();
+            if (parent instanceof ViewGroup) ((ViewGroup) parent).removeView(glassFabScrim);
+            glassFabScrim = null;
+        }
         if (glassFabMenu != null) {
             glassFabMenu.destroy();
             glassFabMenu = null;
@@ -4994,9 +5001,47 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     break;
             }
         });
+        glassFabMenu.setOnDirectClickListener(() -> {
+            if (parentLayout != null && parentLayout.isInPreviewMode()) {
+                finishPreviewFragment();
+                return;
+            }
+            if (initialDialogsType == DIALOGS_TYPE_WIDGET) {
+                if (delegate == null || selectedDialogs.isEmpty()) {
+                    return;
+                }
+                ArrayList<MessagesStorage.TopicKey> topicKeys = new ArrayList<>();
+                for (int i = 0; i < selectedDialogs.size(); i++) {
+                    topicKeys.add(MessagesStorage.TopicKey.of(selectedDialogs.get(i), 0));
+                }
+                delegate.didSelectDialogs(DialogsActivity.this, topicKeys, null, false, notify, scheduleDate, scheduleRepeatPeriod, null);
+            }
+        });
         glassFabMenu.setIcon(R.drawable.filled_fab_compose_32);
         glassFabMenu.setContentDescription(LocaleController.getString(R.string.NewMessageTitle));
-        glassFabMenu.setOnExpandedChangeListener(expanded -> updateFloatingButtonVisibility(true));
+        updateFabDirectClickMode();
+        glassFabMenu.setOnExpandedChangeListener(expanded -> {
+            updateFloatingButtonVisibility(true);
+            if (expanded) {
+                if (glassFabScrim == null && contentView != null) {
+                    glassFabScrim = new View(context);
+                    glassFabScrim.setBackgroundColor(0x00000000);
+                    glassFabScrim.setClickable(true);
+                    glassFabScrim.setOnClickListener(v -> glassFabMenu.collapse());
+                    glassFabScrim.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    contentView.addView(glassFabScrim, new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT));
+                    contentView.bringChildToFront(glassFabMenu);
+                }
+            } else {
+                if (glassFabScrim != null) {
+                    ViewParent parent = glassFabScrim.getParent();
+                    if (parent instanceof ViewGroup) ((ViewGroup) parent).removeView(glassFabScrim);
+                    glassFabScrim = null;
+                }
+            }
+        });
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT,
             AndroidUtilities.dp(420),
@@ -7392,6 +7437,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        updateFabDirectClickMode();
         mainTabsHiddenByScroll = false;
         hideOnScrollTracker.reset();
         checkUi_mainTabsVisible();
@@ -7821,6 +7867,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void setInPreviewMode(boolean isInPreviewMode) {
         super.setInPreviewMode(isInPreviewMode);
+        updateFabDirectClickMode();
         if (!isInPreviewMode && avatarContainer != null) {
             actionBar.setBackground(null);
             ((ViewGroup.MarginLayoutParams) actionBar.getLayoutParams()).topMargin = 0;
@@ -9380,7 +9427,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 && initialDialogsType == DIALOGS_TYPE_DEFAULT;
     }
 
+    private void updateFabDirectClickMode() {
+        boolean direct = initialDialogsType == DIALOGS_TYPE_WIDGET
+                || inPreviewMode
+                || isParentPreviewActive();
+        if (glassFabMenu != null) {
+            glassFabMenu.setDirectClickMode(direct);
+        }
+    }
+
     private void updateFloatingButtonVisibility(boolean animated) {
+        updateFabDirectClickMode();
         final boolean isVisible = !(shouldHideDialogsFabBySetting() || onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || inPreviewMode || (searching && !onlySelect) || floatingButtonHidden);
 
         if (glassFabMenu != null) {
@@ -9431,6 +9488,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (glassFabMenu == null) {
             return;
         }
+
+        updateFabDirectClickMode();
 
         if (initialDialogsType == DIALOGS_TYPE_WIDGET) {
             glassFabMenu.setIcon(R.drawable.floating_check);
