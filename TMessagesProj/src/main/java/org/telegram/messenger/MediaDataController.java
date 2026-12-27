@@ -96,6 +96,7 @@ import org.telegram.ui.Components.TextStyleSpan;
 import org.telegram.ui.Components.URLSpanReplacement;
 import org.telegram.ui.Components.URLSpanUserMention;
 import org.telegram.ui.LaunchActivity;
+import org.telegram.ui.PerformanceModeController;
 import org.telegram.ui.PremiumPreviewFragment;
 import org.telegram.messenger.utils.tlutils.AmountUtils;
 import org.telegram.ui.Stories.StoriesStorage;
@@ -3423,10 +3424,12 @@ public class MediaDataController extends BaseController {
     }
 
     private void loadStickerSetThumbInternal(TLRPC.PhotoSize thumb, Object parentObject, TLRPC.Document sticker, int thumbVersion) {
-        ImageLocation imageLocation = ImageLocation.getForSticker(thumb, sticker, thumbVersion);
-        if (imageLocation != null) {
-            String ext = imageLocation.imageType == FileLoader.IMAGE_TYPE_LOTTIE ? "tgs" : "webp";
-            getFileLoader().loadFile(imageLocation, parentObject, ext, FileLoader.PRIORITY_HIGH, 1);
+        if (!PerformanceModeController.isEnabled("perf.disable_prefetch")) {
+            ImageLocation imageLocation = ImageLocation.getForSticker(thumb, sticker, thumbVersion);
+            if (imageLocation != null) {
+                String ext = imageLocation.imageType == FileLoader.IMAGE_TYPE_LOTTIE ? "tgs" : "webp";
+                getFileLoader().loadFile(imageLocation, parentObject, ext, FileLoader.PRIORITY_HIGH, 1);
+            }
         }
     }
 

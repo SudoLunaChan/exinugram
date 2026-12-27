@@ -59,6 +59,7 @@ import org.telegram.ui.Components.RLottieDiceDrawable;
 import org.telegram.ui.Components.RLottieDrawable;
 import org.telegram.ui.Components.SlotsDrawable;
 import org.telegram.ui.Components.ThemePreviewDrawable;
+import org.telegram.ui.PerformanceModeController;
 import org.telegram.ui.web.WebInstantView;
 
 import java.io.BufferedReader;
@@ -1339,6 +1340,10 @@ public class ImageLoader {
                         sentLog = false;
                     }
                     FileLog.e(e);
+                }
+
+                if (PerformanceModeController.isEnabled("perf.lower_decode") && opts.inSampleSize >= 1) {
+                    opts.inSampleSize *= 2;
                 }
 
                 if (cacheImage.type == ImageReceiver.TYPE_THUMB) {
