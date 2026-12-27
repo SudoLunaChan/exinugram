@@ -10,7 +10,7 @@ phases:
   7: { status: "round2-done" }
   8: { status: "done" }
   8.5: { status: "done" }
-  9: { status: "round2-done" }
+  9: { status: "round3-done" }
   10: { status: "todo" }
   11: { status: "todo" }
   12: { status: "todo" }
