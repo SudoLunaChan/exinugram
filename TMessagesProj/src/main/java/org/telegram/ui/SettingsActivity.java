@@ -79,6 +79,7 @@ import org.telegram.messenger.AuthTokensHelper;
 import org.telegram.messenger.BirthdayController;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.ChatThemeController;
+import org.telegram.messenger.DeletedMessageStore;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
@@ -873,6 +874,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         items.add(SettingCell.Factory.of(10, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_language, getString(R.string.SettingsLanguage), null, LocaleController.getCurrentLanguageName()));
         items.add(SettingCell.Factory.of(28, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, "Performance Mode", null, "Balanced / Performance / Battery Saver"));
         items.add(SettingCell.Factory.of(29, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_features, "entinyGram Badges", null, BadgeRegistry.isAutoRefreshEnabled() ? "Auto-refresh: On" : "Auto-refresh: Off"));
+        items.add(SettingCell.Factory.of(30, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_features, "Deleted Messages", null, DeletedMessageStore.isEnabled() ? "Keep: On" : "Keep: Off"));
 
         items.add(UItem.asShadow(null));
         if (!walletAbove && getMessagesController().config.walletAvailable.get()) {
@@ -1040,6 +1042,28 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 builder.setNeutralButton(autoRefresh ? "Auto-refresh: On" : "Auto-refresh: Off", (dialog, which) -> {
                     BadgeRegistry.setAutoRefreshEnabled(!BadgeRegistry.isAutoRefreshEnabled());
                     listView.adapter.update(true);
+                });
+                builder.setNegativeButton("Close", null);
+                builder.show();
+                break;
+            }
+            case 30: {
+                int count = DeletedMessageStore.getCount();
+                AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+                builder.setTitle("Deleted Messages");
+                builder.setMessage("Saved: " + count);
+                builder.setPositiveButton("Toggle keep", (dialog, which) -> {
+                    DeletedMessageStore.setEnabled(!DeletedMessageStore.isEnabled());
+                    if (listView != null) {
+                        listView.adapter.update(true);
+                    }
+                });
+                builder.setNeutralButton("Clear archive", (dialog, which) -> {
+                    DeletedMessageStore.clearAll();
+                    Toast.makeText(getParentActivity(), "Archive cleared", Toast.LENGTH_SHORT).show();
+                    if (listView != null) {
+                        listView.adapter.update(true);
+                    }
                 });
                 builder.setNegativeButton("Close", null);
                 builder.show();
