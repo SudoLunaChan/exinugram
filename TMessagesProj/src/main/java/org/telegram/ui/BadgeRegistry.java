@@ -8,6 +8,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.Utilities;
+import org.telegram.tgnet.TLRPC;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -41,9 +42,9 @@ public final class BadgeRegistry {
         public final String slug;
         public final String title;
         public final String description;
-        public final String emojiId;
+        public final long emojiId;
 
-        public BadgeInfo(String slug, String title, String description, String emojiId) {
+        public BadgeInfo(String slug, String title, String description, long emojiId) {
             this.slug = slug;
             this.title = title;
             this.description = description;
@@ -163,11 +164,20 @@ public final class BadgeRegistry {
                 if (slug.isEmpty()) {
                     continue;
                 }
+                long emojiId = 0;
+                try {
+                    String emojiIdString = badgeObject.optString("emojiId", "");
+                    if (!emojiIdString.isEmpty()) {
+                        emojiId = Long.parseLong(emojiIdString);
+                    }
+                } catch (NumberFormatException e) {
+                    FileLog.e("BadgeRegistry: invalid emojiId for " + slug, e);
+                }
                 BadgeInfo info = new BadgeInfo(
                         slug,
                         readLocalizedString(badgeObject, "title"),
                         readLocalizedString(badgeObject, "description"),
-                        badgeObject.optString("emojiId", "")
+                        emojiId
                 );
                 newBadges.put(slug, info);
             }
@@ -240,6 +250,32 @@ public final class BadgeRegistry {
         long normalized = normalizeId(userId);
         synchronized (LOCK) {
             return holderToSlug.get(normalized);
+        }
+    }
+
+    public static void applyTo(TLRPC.User user) {
+        if (user == null) return;
+        if (user.bot_verification_icon != 0) return;
+        String slug = getBadgeForUser(user.id);
+        if (slug == null) return;
+        synchronized (LOCK) {
+            BadgeInfo info = badges.get(slug);
+            if (info != null && info.emojiId != 0) {
+                user.bot_verification_icon = info.emojiId;
+            }
+        }
+    }
+
+    public static void applyTo(TLRPC.Chat chat) {
+        if (chat == null) return;
+        if (chat.bot_verification_icon != 0) return;
+        String slug = getBadgeForUser(-chat.id);
+        if (slug == null) return;
+        synchronized (LOCK) {
+            BadgeInfo info = badges.get(slug);
+            if (info != null && info.emojiId != 0) {
+                chat.bot_verification_icon = info.emojiId;
+            }
         }
     }
 

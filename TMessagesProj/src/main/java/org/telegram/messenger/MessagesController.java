@@ -94,6 +94,7 @@ import org.telegram.ui.ActionBar.ActionBarLayout;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.BadgeRegistry;
 import org.telegram.ui.Business.QuickRepliesController;
 import org.telegram.ui.Cells.CheckBoxCell;
 import org.telegram.ui.ChatActivity;
@@ -1571,6 +1572,10 @@ public class MessagesController extends BaseController implements NotificationCe
         super(num);
         ImageLoader.getInstance();
         getMessagesStorage();
+        BadgeRegistry.init();
+        if (BadgeRegistry.isAutoRefreshEnabled()) {
+            BadgeRegistry.fetchIfStale(false);
+        }
         getLocationController();
         AndroidUtilities.runOnUIThread(() -> {
             MessagesController messagesController = getMessagesController();
@@ -6928,6 +6933,7 @@ public class MessagesController extends BaseController implements NotificationCe
         if (user == null) {
             return false;
         }
+        BadgeRegistry.applyTo(user);
         fromCache = fromCache && user.id / 1000 != 333 && user.id != 777000;
         TLRPC.User oldUser = users.get(user.id);
         if (oldUser == user && !force) {
@@ -7063,6 +7069,7 @@ public class MessagesController extends BaseController implements NotificationCe
         if (chat == null) {
             return;
         }
+        BadgeRegistry.applyTo(chat);
         TLRPC.Chat oldChat = chats.get(chat.id);
         if (oldChat == chat) {
             return;
