@@ -3,6 +3,7 @@ package org.telegram.ui.Components;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.PorterDuff;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -30,6 +31,11 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
+import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
+import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider;
+import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProviderBuilder;
+import org.telegram.utils.glass.GlassEngine;
 
 import java.util.Arrays;
 
@@ -64,6 +70,8 @@ public class GlassFabMenu extends FrameLayout {
     private float pressProgress;
 
     private final Theme.ResourcesProvider resourcesProvider;
+    private final @Nullable BlurredBackgroundDrawableViewFactory glassFactory;
+    private final @Nullable GlassEngine glassEngine;
     private final boolean rtl;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -100,12 +108,20 @@ public class GlassFabMenu extends FrameLayout {
     private int activeItem = -1;
 
     public GlassFabMenu(@NonNull Context context) {
-        this(context, null);
+        this(context, null, null, null);
     }
 
     public GlassFabMenu(@NonNull Context context, @Nullable Theme.ResourcesProvider resourcesProvider) {
+        this(context, resourcesProvider, null, null);
+    }
+
+    public GlassFabMenu(@NonNull Context context, @Nullable Theme.ResourcesProvider resourcesProvider,
+                        @Nullable BlurredBackgroundDrawableViewFactory glassFactory,
+                        @Nullable GlassEngine glassEngine) {
         super(context);
         this.resourcesProvider = resourcesProvider;
+        this.glassFactory = glassFactory;
+        this.glassEngine = glassEngine;
         this.rtl = LocaleController.isRTL;
         setClipChildren(false);
         setClipToPadding(false);
@@ -340,6 +356,12 @@ public class GlassFabMenu extends FrameLayout {
             progressVisibilityAnimator.cancel();
             progressVisibilityAnimator = null;
         }
+        if (glassEngine != null) {
+            fabView.surface.unregisterGlassBackground();
+            for (int i = 0; i < ITEM_COUNT; i++) {
+                itemViews[i].surface.unregisterGlassBackground();
+            }
+        }
         handler.removeCallbacksAndMessages(null);
     }
 
@@ -425,7 +447,7 @@ public class GlassFabMenu extends FrameLayout {
         final float expansion = clamp01(expansionProgress);
         fabView.iconView.setRotation(45f * expansion);
         final int fabColor = ColorUtils.blendARGB(tintColor, pressedTintColor, expansion);
-        fabView.surface.setTintColor(fabColor);
+        fabView.surface.setTintColor(fabColor, expansion);
 
         final float bv = clamp01(buttonVisibleFactor);
         final float visibilityScale = lerp(0.4f, 1f, bv);
@@ -462,8 +484,34 @@ public class GlassFabMenu extends FrameLayout {
                 final float travel = dp(FAB_TOP_DP - ITEM_TOP_DP[i]);
                 item.setTranslationY((1f - raw) * travel + additionalTranslation);
             }
-            item.setTintColor(i == activeItem ? pressedTintColor : tintColor);
+            item.setTintColor(i == activeItem ? pressedTintColor : tintColor, i == activeItem ? 1f : 0f);
         }
+        updateGlassReservedBounds();
+    }
+
+    private void updateGlassReservedBounds() {
+        final int menuWidth = getWidth();
+        if (menuWidth <= 0) {
+            return;
+        }
+        final int menuHeight = dp(CONTAINER_HEIGHT_DP);
+        final int verticalOver = dp(40);
+        updateGlassReservedBounds(fabView.surface, fabView, menuWidth, menuHeight, verticalOver);
+        for (int i = 0; i < ITEM_COUNT; i++) {
+            MenuItemView item = itemViews[i];
+            updateGlassReservedBounds(item.surface, item, menuWidth, menuHeight, verticalOver);
+        }
+    }
+
+    private void updateGlassReservedBounds(GlassSurfaceView surface, View container,
+                                           int menuWidth, int menuHeight, int verticalOver) {
+        final float x = container.getX();
+        final float y = container.getY();
+        surface.setGlassReservedBounds(
+                Math.round(-x),
+                Math.round(-verticalOver - y),
+                Math.round(menuWidth - x),
+                Math.round(menuHeight + verticalOver - y));
     }
 
     private void updateIconState() {
@@ -695,39 +743,67 @@ public class GlassFabMenu extends FrameLayout {
     }
 
     private final class GlassSurfaceView extends View {
-        private final GradientDrawable background;
-        private int backgroundColor;
+        private final @Nullable BlurredBackgroundDrawable glassBackground;
+        private final Drawable background;
+        private final BlurredBackgroundProvider colorProvider;
+        private int surfaceTintColor;
+        private float surfacePressedFactor;
 
         GlassSurfaceView(Context context) {
             super(context);
-            background = new GradientDrawable();
-            background.setShape(GradientDrawable.RECTANGLE);
-            background.setCornerRadius(dp(CORNER_RADIUS_DP));
-            backgroundColor = tintColor;
-            background.setColor(backgroundColor);
+            surfaceTintColor = tintColor;
+            colorProvider = new BlurredBackgroundProviderBuilder(resourcesProvider)
+                    .setBackgroundColor((r, isDark) -> Theme.multAlpha(
+                            surfaceTintColor,
+                            lerp(0.75f, 0.85f, surfacePressedFactor)))
+                    .setStrokeColorTop(0x11000000, 0x06FFFFFF)
+                    .setStrokeColorBottom(0x20000000, 0x11FFFFFF)
+                    .setShadowColor(0x20000000, 0x04FFFFFF)
+                    .setShadowLayer(AndroidUtilities.dpf2(2.667f), 0f, AndroidUtilities.dpf2(0.85f))
+                    .setStrokeWidth(AndroidUtilities.dpf2(0.4f), AndroidUtilities.dpf2(0.4f))
+                    .setShadowAlwaysVisible()
+                    .build();
+            if (glassFactory != null) {
+                glassBackground = glassFactory.create(this, colorProvider);
+                glassBackground.setRadius(dp(CORNER_RADIUS_DP));
+                background = glassBackground;
+            } else {
+                glassBackground = null;
+                GradientDrawable gradient = new GradientDrawable();
+                gradient.setShape(GradientDrawable.RECTANGLE);
+                gradient.setCornerRadius(dp(CORNER_RADIUS_DP));
+                gradient.setColor(surfaceTintColor);
+                background = gradient;
+            }
             setBackground(background);
             setClipToOutline(true);
             setOutlineProvider(ViewOutlineProvider.BACKGROUND);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
 
-        void setTintColor(int color) {
-            if (backgroundColor != color) {
-                backgroundColor = color;
-                background.setColor(color);
+        void setGlassReservedBounds(int left, int top, int right, int bottom) {
+            if (glassBackground != null) {
+                glassBackground.setReservedBounds(left, top, right, bottom);
+            }
+        }
+
+        void setTintColor(int color, float pressedFactor) {
+            final float factor = clamp01(pressedFactor);
+            if (surfaceTintColor != color || surfacePressedFactor != factor) {
+                surfaceTintColor = color;
+                surfacePressedFactor = factor;
+                if (glassBackground != null) {
+                    glassBackground.updateColors();
+                } else if (background instanceof GradientDrawable) {
+                    ((GradientDrawable) background).setColor(color);
+                }
                 invalidate();
             }
         }
 
-        @Override
-        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-            super.onSizeChanged(w, h, oldw, oldh);
-            if (w > 0 && h > 0) {
-                post(() -> {
-                    if (!destroyed && getWidth() > 0 && getHeight() > 0) {
-                        GlassEffectHelper.applyTo(GlassSurfaceView.this);
-                    }
-                });
+        void unregisterGlassBackground() {
+            if (glassEngine != null && glassBackground != null) {
+                glassEngine.unregisterDrawable(glassBackground);
             }
         }
     }
@@ -778,8 +854,8 @@ public class GlassFabMenu extends FrameLayout {
             titleView.setTextColor(color);
         }
 
-        void setTintColor(int color) {
-            surface.setTintColor(color);
+        void setTintColor(int color, float pressedFactor) {
+            surface.setTintColor(color, pressedFactor);
         }
 
         int getDesiredWidth() {

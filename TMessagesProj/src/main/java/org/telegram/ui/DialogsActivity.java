@@ -4952,7 +4952,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         floatingButtonStories.setOnClickListener(v -> openStoriesRecorder());
         contentView.addView(floatingButtonStories, FragmentFloatingButton.createSubButtonLayoutParams());
 
-        glassFabMenu = new GlassFabMenu(context, resourceProvider);
+        glassFabMenu = new GlassFabMenu(context, resourceProvider, iBlur3FactoryLiquidGlass, glassEngine);
         glassFabMenu.setMenuItems(
             new int[]{
                 R.drawable.filled_fab_compose_32,
