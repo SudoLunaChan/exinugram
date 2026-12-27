@@ -210,6 +210,7 @@ import org.telegram.ui.Components.DialogsActivityTopBubblesFadeView;
 import org.telegram.ui.Components.DialogsActivityTopPanelLayout;
 import org.telegram.ui.Components.FragmentFloatingButton;
 import org.telegram.ui.Components.FragmentSearchField;
+import org.telegram.ui.Components.GlassFabMenu;
 import org.telegram.ui.Components.IconBackgroundColors;
 import org.telegram.ui.Components.ImageUpdater;
 import org.telegram.ui.Components.PermissionRequest;
@@ -538,7 +539,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private HintView2 storyPremiumHint;
     private boolean canShowStoryHint;
     private boolean storyHintShown;
-    private FragmentFloatingButton floatingButton3;
+    private GlassFabMenu glassFabMenu;
     private FragmentFloatingButton floatingButtonStories;
     private ButtonWithCounterView addChatsToCommunityButton;
     private ChatActivityFadeView communityBottomFadeView;
@@ -3187,6 +3188,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onFragmentDestroy() {
+        if (glassFabMenu != null) {
+            glassFabMenu.destroy();
+            glassFabMenu = null;
+        }
         super.onFragmentDestroy();
         if (observersGroup != null) {
             observersGroup.removeAllObservers();
@@ -4940,30 +4945,66 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         floatingButtonStories.setOnClickListener(v -> openStoriesRecorder());
         contentView.addView(floatingButtonStories, FragmentFloatingButton.createSubButtonLayoutParams());
 
-        floatingButton3 = new FragmentFloatingButton(context, resourceProvider);
-        contentView.addView(floatingButton3, FragmentFloatingButton.createDefaultLayoutParams());
-        floatingButton3.setOnClickListener(v -> {
-            if (parentLayout != null && parentLayout.isInPreviewMode()) {
-                finishPreviewFragment();
-                return;
+        glassFabMenu = new GlassFabMenu(context, resourceProvider);
+        glassFabMenu.setMenuItems(
+            new int[]{
+                R.drawable.filled_fab_compose_32,
+                R.drawable.msg_groups,
+                R.drawable.msg_channel,
+                R.drawable.msg_contacts,
+                R.drawable.settings_invite,
+                R.drawable.msg_settings
+            },
+            new String[]{
+                "New Chat",
+                "New Group",
+                "New Channel",
+                "Contacts",
+                "Invite Friends",
+                "Settings"
             }
-            if (initialDialogsType == DIALOGS_TYPE_WIDGET) {
-                if (delegate == null || selectedDialogs.isEmpty()) {
-                    return;
+        );
+        glassFabMenu.setOnMenuItemClickListener(index -> {
+            switch (index) {
+                case 0:
+                    if (MessagesController.getInstance(currentAccount).isFrozen()) {
+                        AccountFrozenAlert.show(currentAccount);
+                        return;
+                    }
+                    openWriteContacts();
+                    break;
+                case 1:
+                    presentFragment(new GroupCreateActivity(new Bundle()));
+                    break;
+                case 2:
+                    presentFragment(new ChannelCreateActivity(new Bundle()));
+                    break;
+                case 3: {
+                    Bundle args = new Bundle();
+                    args.putBoolean("needPhonebook", true);
+                    args.putBoolean("needFinishFragment", false);
+                    presentFragment(new ContactsActivity(args));
+                    break;
                 }
-                ArrayList<MessagesStorage.TopicKey> topicKeys = new ArrayList<>();
-                for (int i = 0; i < selectedDialogs.size(); i++) {
-                    topicKeys.add(MessagesStorage.TopicKey.of(selectedDialogs.get(i), 0));
-                }
-                delegate.didSelectDialogs(DialogsActivity.this, topicKeys, null, false, notify, scheduleDate, scheduleRepeatPeriod, null);
-            } else {
-                if (MessagesController.getInstance(currentAccount).isFrozen()) {
-                    AccountFrozenAlert.show(currentAccount);
-                    return;
-                }
-                openWriteContacts();
+                case 4:
+                    presentFragment(new InviteContactsActivity());
+                    break;
+                case 5:
+                    presentFragment(new SettingsActivity());
+                    break;
             }
         });
+        glassFabMenu.setIcon(R.drawable.filled_fab_compose_32);
+        glassFabMenu.setContentDescription(LocaleController.getString(R.string.NewMessageTitle));
+        glassFabMenu.setOnExpandedChangeListener(expanded -> updateFloatingButtonVisibility(true));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            AndroidUtilities.dp(420),
+            Gravity.BOTTOM | (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT)
+        );
+        lp.rightMargin = AndroidUtilities.dp(20);
+        lp.bottomMargin = AndroidUtilities.dp(16);
+        contentView.addView(glassFabMenu, lp);
 
         if (!isArchive() && initialDialogsType == DIALOGS_TYPE_DEFAULT && !shouldHideDialogsFabBySetting() && !ExteraConfig.getHideStories()) {
             if (MessagesController.getInstance(currentAccount).getMainSettings().getBoolean("storyhint", true)) {
@@ -5604,7 +5645,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             avatarContainer.setLeftPadding(dp(12));
             actionBar.addView(avatarContainer, 0, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT, 0, 0, 40, 0));
             updatePreviewAccountInfo();
-            floatingButton3.imageView.setVisibility(View.INVISIBLE);
+            glassFabMenu.setIconVisible(false);
             actionBar.setOccupyStatusBar(false);
             ThemeBind.backgroundColor(actionBar, Theme.key_windowBackgroundWhite, getResourceProvider());
             updateDrawerAccountPreviewHeaderLayout();
@@ -7634,6 +7675,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (invoked) drawerContainer().closeDrawer(true);
             return false;
         }
+        if (glassFabMenu != null && glassFabMenu.isExpanded()) {
+            if (invoked) {
+                glassFabMenu.collapse();
+            }
+            return false;
+        }
         if (hasShownSheet()) {
             if (invoked) closeSheet();
             return false;
@@ -7781,7 +7828,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             avatarContainer = null;
             applyActionBarTitleStyle();
             updateFilterTabs(false, false);
-            floatingButton3.imageView.setVisibility(View.VISIBLE);
+            glassFabMenu.setIconVisible(true);
             if (topPanelLayout != null) {
                 if (fragmentContextViewWrapper != null) {
                     topPanelLayout.addView(fragmentContextViewWrapper);
@@ -9336,11 +9383,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private void updateFloatingButtonVisibility(boolean animated) {
         final boolean isVisible = !(shouldHideDialogsFabBySetting() || onlySelect && initialDialogsType != 10 || folderId != 0 || communityId != 0 || inPreviewMode || (searching && !onlySelect) || floatingButtonHidden);
 
-        if (floatingButton3 != null) {
-            floatingButton3.setButtonVisible(isVisible, animated);
+        if (glassFabMenu != null) {
+            glassFabMenu.setButtonVisible(isVisible, animated);
         }
         if (floatingButtonStories != null) {
-            boolean storiesVisible = isVisible && !ExteraConfig.getHideStories();
+            boolean storiesVisible = isVisible && !ExteraConfig.getHideStories()
+                    && (glassFabMenu == null || !glassFabMenu.isExpanded());
             floatingButtonStories.setButtonVisible(storiesVisible, animated);
             if (!storiesVisible) {
                 if (storyHint != null) {
@@ -9358,8 +9406,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final float baseTranslationY = top
             - floatingButtonPanOffset;
 
-        if (floatingButton3 != null) {
-            floatingButton3.setTranslationY(baseTranslationY);
+        if (glassFabMenu != null) {
+            glassFabMenu.setTranslationY(baseTranslationY);
         }
         if (floatingButtonStories != null) {
             floatingButtonStories.setTranslationY(baseTranslationY - dp(52));
@@ -9380,16 +9428,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             this.storiesEnabled = storiesEnabled;
         }
 
-        if (floatingButton3 == null) {
+        if (glassFabMenu == null) {
             return;
         }
 
         if (initialDialogsType == DIALOGS_TYPE_WIDGET) {
-            floatingButton3.setImageResource(R.drawable.floating_check);
-            floatingButton3.setContentDescription(LocaleController.getString(R.string.Done));
+            glassFabMenu.setIcon(R.drawable.floating_check);
+            glassFabMenu.setContentDescription(LocaleController.getString(R.string.Done));
         } else {
-            floatingButton3.setImageResource(R.drawable.filled_fab_compose_32);
-            floatingButton3.setContentDescription(LocaleController.getString(R.string.NewMessageTitle));
+            glassFabMenu.setIcon(R.drawable.filled_fab_compose_32);
+            glassFabMenu.setContentDescription(LocaleController.getString(R.string.NewMessageTitle));
         }
     }
 
@@ -11112,9 +11160,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 return;
             }
             boolean wasVisible = false;
-            if (floatingButton3 != null) {
-                wasVisible = floatingButton3.getProgressVisible();
-                floatingButton3.setProgressVisible(false, true);
+            if (glassFabMenu != null) {
+                wasVisible = glassFabMenu.getProgressVisible();
+                glassFabMenu.setProgressVisible(false, true);
             }
             for (ViewPage page : viewPages) {
                 page.dialogsAdapter.setForceUpdatingContacts(false);
@@ -11246,8 +11294,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             updateDialogsHint();
             checkEmailConfig();
         } else if (id == NotificationCenter.forceImportContactsStart) {
-            if (floatingButton3 != null) {
-                floatingButton3.setProgressVisible(true, true);
+            if (glassFabMenu != null) {
+                glassFabMenu.setProgressVisible(true, true);
             }
             if (viewPages != null) {
                 for (ViewPage page : viewPages) {
@@ -14912,8 +14960,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             }
                         }
                     }
-                    if (floatingButton3 != null) {
-                        floatingButton3.updateColors();
+                    if (glassFabMenu != null) {
+                        glassFabMenu.updateColors();
                     }
                     if (floatingButtonStories != null) {
                         floatingButtonStories.updateColors();
