@@ -46,6 +46,7 @@ import org.telegram.messenger.utils.BitmapsCache;
 import org.telegram.messenger.utils.Choreographer60FpsContent;
 import org.telegram.ui.BubbleActivity;
 import org.telegram.ui.LaunchActivity;
+import org.telegram.ui.PerformanceModeController;
 
 import java.io.File;
 import java.io.FileReader;
@@ -829,6 +830,15 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
         if (isRunning || autoRepeat >= 2 && autoRepeatPlayCount != 0 || customEndFrame == currentFrame) {
             return;
         }
+        if (PerformanceModeController.isEnabled("perf.static_stickers")) {
+            if (currentFrame != 0) {
+                currentFrame = 0;
+                nextFrameIsLast = false;
+                singleFrameDecoded = false;
+            }
+            setAllowDecodeSingleFrame(true);
+            return;
+        }
         isRunning = true;
         isPaused = false;
         if (invalidateOnProgressSet) {
@@ -987,6 +997,10 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
             }
         }
         if (resetFrame && !isRunning) {
+            if (PerformanceModeController.isEnabled("perf.static_stickers")) {
+                setAllowDecodeSingleFrame(true);
+                return;
+            }
             isRunning = true;
             checkChoreographer();
         }

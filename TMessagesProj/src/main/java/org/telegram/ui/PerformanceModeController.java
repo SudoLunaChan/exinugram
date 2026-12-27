@@ -24,11 +24,13 @@ public final class PerformanceModeController {
         flags.put(PerformanceProfile.BALANCED, Collections.emptySet());
         flags.put(PerformanceProfile.PERFORMANCE, Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
                 "perf.disable_prefetch",
-                "perf.lower_decode"
+                "perf.lower_decode",
+                "perf.static_stickers"
         ))));
         flags.put(PerformanceProfile.BATTERY_SAVER, Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
                 "perf.disable_prefetch",
                 "perf.lower_decode",
+                "perf.static_stickers",
                 "perf.disable_background_animations"
         ))));
         DEFAULT_FLAGS = Collections.unmodifiableMap(flags);
