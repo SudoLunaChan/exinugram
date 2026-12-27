@@ -1,4 +1,4 @@
-current_phase: 7
+current_phase: 8
 phase4_round: closed
 phases:
   1: { status: "done" }
@@ -8,7 +8,7 @@ phases:
   5: { status: "skipped" }
   6: { status: "done" }
   7: { status: "round2-done" }
-  8: { status: "todo" }
+  8: { status: "step1-done" }
   9: { status: "todo" }
   10: { status: "todo" }
   11: { status: "todo" }
