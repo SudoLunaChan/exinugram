@@ -8,7 +8,7 @@ phases:
   5: { status: "skipped" }
   6: { status: "done" }
   7: { status: "round2-done" }
-  8: { status: "step1-done" }
+  8: { status: "step2-done" }
   9: { status: "todo" }
   10: { status: "todo" }
   11: { status: "todo" }
