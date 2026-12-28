@@ -1,25 +1,26 @@
 package com.exteragram.messenger.exinu.glass;
 
 import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Shader;
 
 import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.Utilities;
 import org.telegram.utils.glass.source.GlassSource;
-import org.telegram.utils.glass.source.GlassSourceBitmap;
 
 /**
  * The background of a profile with colours, on the whole screen: a radial gradient of its colours as a low-res bitmap
  * (generated natively, as the QR screen's backdrop, and upscaled bilinearly by the GPU: no gradient shader for every
- * pixel), its centre at about the avatar's height. The cards of the list are the same picture through a colour matrix,
- * a {@link GlassSourceBitmap}.
+ * pixel), its centre at about the avatar's height. The cards of the list are the same picture through a colour matrix.
  */
 public class ExInuProfileBackdrop {
 
@@ -35,7 +36,11 @@ public class ExInuProfileBackdrop {
     private final RectF dst = new RectF();
     private final Matrix texelsMatrix = new Matrix();
     private final Matrix sectionsMatrix = new Matrix();
-    private final GlassSourceBitmap sectionsSource = new GlassSourceBitmap();
+    private final Paint sectionsShaderPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Path sectionPath = new Path();
+    private final float[] sectionRadii = new float[8];
+    private Bitmap sectionsShaderBitmap;
+    private BitmapShader sectionsShader;
     private final float[] geom = new float[7];
     private final int[] colors = new int[3];
 
@@ -60,9 +65,9 @@ public class ExInuProfileBackdrop {
             if (sectionsBitmap == null) {
                 return;
             }
-            sectionsSource.setMatrix(texelsMatrix);
+            sectionsMatrix.set(texelsMatrix);
             sourceRect.set(left, top, right, bottom);
-            sectionsSource.drawRoundRect(canvas, sourceRect, 0f, 0f, 1f);
+            drawSections(canvas, sourceRect, 0f, 0f, 1f);
         }
 
         @Override
@@ -123,7 +128,6 @@ public class ExInuProfileBackdrop {
 
         sectionsBitmap.eraseColor(0);
         new Canvas(sectionsBitmap).drawBitmap(bitmap, 0, 0, sectionsPaint);
-        sectionsSource.setBitmap(sectionsBitmap);
         generation++;
 
         // texel (i, j) lands on the point (i·cell, j·cell)
@@ -202,7 +206,35 @@ public class ExInuProfileBackdrop {
         }
         sectionsMatrix.set(texelsMatrix);
         sectionsMatrix.postTranslate(-offsetX, -offsetY);
-        sectionsSource.setMatrix(sectionsMatrix);
-        sectionsSource.drawRoundRect(canvas, rect, topRadius, bottomRadius, alpha);
+        drawSections(canvas, rect, topRadius, bottomRadius, alpha);
+    }
+
+    /** The cards' picture in a rounded rect, as the donor's GlassSourceBitmap.drawRoundRect does. */
+    private void drawSections(@NonNull Canvas canvas, @NonNull RectF rect, float topRadius, float bottomRadius, float alpha) {
+        if (sectionsBitmap == null || sectionsBitmap.isRecycled() || alpha <= 0f) {
+            return;
+        }
+        if (sectionsShaderBitmap != sectionsBitmap) {
+            sectionsShaderBitmap = sectionsBitmap;
+            sectionsShader = new BitmapShader(sectionsBitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            sectionsShaderPaint.setShader(sectionsShader);
+        }
+        if (sectionsShader == null) {
+            return;
+        }
+        sectionsShader.setLocalMatrix(sectionsMatrix);
+        sectionsShaderPaint.setAlpha(Math.round(0xFF * Math.min(1f, alpha)));
+        if (topRadius <= 0f && bottomRadius <= 0f) {
+            canvas.drawRect(rect, sectionsShaderPaint);
+        } else if (topRadius == bottomRadius) {
+            canvas.drawRoundRect(rect, topRadius, topRadius, sectionsShaderPaint);
+        } else {
+            sectionRadii[0] = sectionRadii[1] = sectionRadii[2] = sectionRadii[3] = topRadius;
+            sectionRadii[4] = sectionRadii[5] = sectionRadii[6] = sectionRadii[7] = bottomRadius;
+            sectionPath.rewind();
+            sectionPath.addRoundRect(rect, sectionRadii, Path.Direction.CW);
+            canvas.drawPath(sectionPath, sectionsShaderPaint);
+        }
+        sectionsShaderPaint.setAlpha(0xFF);
     }
 }

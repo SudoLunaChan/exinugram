@@ -45,6 +45,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Matrix;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
@@ -2888,7 +2889,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
-    @Override
     private void exInuDrawAvatarContainerOverlay(Canvas canvas) {
         if (transitionTitleText != null) {
             canvas.save();
@@ -2897,7 +2897,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             transitionTitleText.draw(canvas);
             canvas.restore();
             canvas.restore();
-            invalidate();
+            if (avatarContainer2 != null) avatarContainer2.invalidate();
         }
         if (transitionOnlineText != null) {
             canvas.save();
@@ -2906,7 +2906,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             transitionOnlineText.draw(canvas);
             canvas.restore();
             canvas.restore();
-            invalidate();
+            if (avatarContainer2 != null) avatarContainer2.invalidate();
         }
         if (hasFallbackPhoto && photoDescriptionProgress != 0 && customAvatarProgress != 1f) {
             float cy = onlineTextView.getY() + onlineTextView.getMeasuredHeight() / 2f;
