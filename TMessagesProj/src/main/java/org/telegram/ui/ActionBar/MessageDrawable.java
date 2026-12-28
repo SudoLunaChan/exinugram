@@ -5,6 +5,7 @@ import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.LightingColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
@@ -17,11 +18,11 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.NinePatchDrawable;
 
 import androidx.core.graphics.ColorUtils;
 
-import com.exteragram.messenger.ExteraConfig;
 import com.exteragram.messenger.exinu.ExInuConfig;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -70,8 +71,8 @@ public class MessageDrawable extends Drawable {
 
     public Integer overrideColor = null;
     public boolean shadow = true;
-    private boolean lastCacheIosTail;
     public boolean previewIosTail;
+    private boolean previewDrawable;
     private int[] currentShadowDrawableRadius = new int[]{-1, -1, -1, -1};
     private Bitmap[] shadowDrawableBitmap = new Bitmap[4];
     private Drawable[] shadowDrawable = new Drawable[4];
@@ -133,7 +134,11 @@ public class MessageDrawable extends Drawable {
     private boolean renderingBackgroundCache;
 
     private boolean isCompact() {
-        return Theme.isCompactMode(resourcesProvider) && currentType != TYPE_PREVIEW && overrideColor == null;
+        return Theme.isCompactMode(resourcesProvider) && currentType != TYPE_PREVIEW && overrideColor == null && !previewDrawable;
+    }
+
+    public void setPreviewDrawable(boolean previewDrawable) {
+        this.previewDrawable = previewDrawable;
     }
 
     private int getCompactOutColor() {
@@ -356,6 +361,7 @@ public class MessageDrawable extends Drawable {
     }
 
     public Drawable getBackgroundDrawable() {
+        cgCheckBubbleSettings();
         int newRad;
         if (overrideRoundRadius != 0) {
             newRad = overrideRoundRadius;
@@ -395,16 +401,21 @@ public class MessageDrawable extends Drawable {
             color = getColor(isOut ? Theme.key_chat_outBubble : Theme.key_chat_inBubble);
         }
 
-        boolean drawWithShadow = false && gradientShader == null && !isSelected && !isCrossfadeBackground;
+        // Keep ExInuGram's base behaviour (bubble shadows disabled); the shadow
+        // cache below is still tail-outset aware if they are enabled later.
+        boolean drawWithShadow = false && shadow && gradientShader == null && !isSelected && !isCrossfadeBackground && !isCompact();
         int shadowColor = getColor(isOut ? Theme.key_chat_outBubbleShadow : Theme.key_chat_inBubbleShadow);
-        final boolean iosTailCache = useIosTail();
-        if (lastDrawWithShadow != drawWithShadow || lastCacheIosTail != iosTailCache || currentBackgroundDrawableRadius[idx2][idx] != newRad || (drawWithShadow && shadowDrawableColor[idx] != shadowColor) || backgroundDrawableColor[idx2][idx] != color) {
-            lastCacheIosTail = iosTailCache;
+        final int cgOutset = cgGetTailOutset();
+        final int cgStyle = cgEffectiveTailStyle();
+        if (lastDrawWithShadow != drawWithShadow || currentBackgroundDrawableRadius[idx2][idx] != newRad || (drawWithShadow && shadowDrawableColor[idx] != shadowColor) || backgroundDrawableColor[idx2][idx] != color || cgBackgroundOutset[idx2][idx] != cgOutset || cgBackgroundStyle[idx2][idx] != cgStyle) {
             currentBackgroundDrawableRadius[idx2][idx] = newRad;
+            cgBackgroundOutset[idx2][idx] = cgOutset;
+            cgBackgroundStyle[idx2][idx] = cgStyle;
             renderingBackgroundCache = true;
             try {
-                Bitmap bitmap = Bitmap.createBitmap(dp(50), dp(40), Bitmap.Config.ARGB_8888);
+                Bitmap bitmap = Bitmap.createBitmap(dp(50) + cgOutset, dp(40), Bitmap.Config.ARGB_8888);
                 Canvas canvas = new Canvas(bitmap);
+                final int cgWidth = cgPrepareTailBitmap(canvas, bitmap, cgOutset);
 
                 backupRect.set(getBounds());
 
@@ -419,9 +430,9 @@ public class MessageDrawable extends Drawable {
 
                     shadowPaint.setShadowLayer(2, 0, 1, 0xffffffff);
                     if (AndroidUtilities.density > 1) {
-                        setBounds(-1, -1, bitmap.getWidth() + 1, bitmap.getHeight() + 1);
+                        setBounds(-1, -1, cgWidth + 1, bitmap.getHeight() + 1);
                     } else {
-                        setBounds(0, 0, bitmap.getWidth(), bitmap.getHeight());
+                        setBounds(0, 0, cgWidth, bitmap.getHeight());
                     }
                     draw(canvas, shadowPaint);
 
@@ -429,15 +440,16 @@ public class MessageDrawable extends Drawable {
                         shadowPaint.setColor(0);
                         shadowPaint.setShadowLayer(0, 0, 0, 0);
                         shadowPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
-                        setBounds(0, 0, bitmap.getWidth(), bitmap.getHeight());
+                        setBounds(0, 0, cgWidth, bitmap.getHeight());
                         draw(canvas, shadowPaint);
                     }
                 }
 
                 Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                 shadowPaint.setColor(color);
-                setBounds(0, 0, bitmap.getWidth(), bitmap.getHeight());
+                setBounds(0, 0, cgWidth, bitmap.getHeight());
                 draw(canvas, shadowPaint);
+                if (cgHasStroke()) draw(canvas, cgGetStrokePaint(color, 255));
 
                 backgroundDrawable[idx2][idx] = new NinePatchDrawable(bitmap, getByteBuffer(bitmap.getWidth() / 2 - 1, bitmap.getWidth() / 2 + 1, bitmap.getHeight() / 2 - 1, bitmap.getHeight() / 2 + 1, color).array(), new Rect(), null);
                 setBounds(backupRect);
@@ -452,18 +464,22 @@ public class MessageDrawable extends Drawable {
     }
 
     public Drawable getTransitionDrawable(int color) {
+        cgCheckBubbleSettings();
         if (transitionDrawable == null) {
-            Bitmap bitmap = Bitmap.createBitmap(dp(50), dp(40), Bitmap.Config.ARGB_8888);
+            final int cgOutset = cgGetTailOutset();
+            Bitmap bitmap = Bitmap.createBitmap(dp(50) + cgOutset, dp(40), Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(bitmap);
+            final int cgWidth = cgPrepareTailBitmap(canvas, bitmap, cgOutset);
 
             backupRect.set(getBounds());
 
             Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             shadowPaint.setColor(0xffffffff);
-            setBounds(0, 0, bitmap.getWidth(), bitmap.getHeight());
+            setBounds(0, 0, cgWidth, bitmap.getHeight());
             draw(canvas, shadowPaint);
 
-            transitionDrawable = new NinePatchDrawable(bitmap, getByteBuffer(bitmap.getWidth() / 2 - 1, bitmap.getWidth() / 2 + 1, bitmap.getHeight() / 2 - 1, bitmap.getHeight() / 2 + 1, Color.WHITE).array(), new Rect(), null);
+            Drawable ninePatch = new NinePatchDrawable(bitmap, getByteBuffer(bitmap.getWidth() / 2 - 1, bitmap.getWidth() / 2 + 1, bitmap.getHeight() / 2 - 1, bitmap.getHeight() / 2 + 1, Color.WHITE).array(), new Rect(), null);
+            transitionDrawable = cgWrapTailOutset(ninePatch, cgOutset);
             setBounds(backupRect);
         }
         if (transitionDrawableColor != color) {
@@ -482,12 +498,13 @@ public class MessageDrawable extends Drawable {
     }
 
     public Drawable getShadowDrawable() {
-        if (true || isCrossfadeBackground) {
+        if (true || isCrossfadeBackground || isCompact()) {
             return null;
         }
         if (gradientShader == null && !isSelected && crossfadeFromDrawable == null) {
             return null;
         }
+        cgCheckBubbleSettings();
         int newRad = dp(SharedConfig.bubbleRadius);
         int idx;
         if (isTopNear && isBottomNear) {
@@ -500,14 +517,17 @@ public class MessageDrawable extends Drawable {
             idx = 0;
         }
         boolean forceSetColor = false;
-        if (currentShadowDrawableRadius[idx] != newRad) {
+        final int cgOutset = cgGetTailOutset();
+        if (currentShadowDrawableRadius[idx] != newRad || cgShadowOutset[idx] != cgOutset) {
             currentShadowDrawableRadius[idx] = newRad;
+            cgShadowOutset[idx] = cgOutset;
             if (shadowDrawableBitmap[idx] != null) {
                 shadowDrawableBitmap[idx].recycle();
             }
             try {
-                Bitmap bitmap = Bitmap.createBitmap(dp(50), dp(40), Bitmap.Config.ARGB_8888);
+                Bitmap bitmap = Bitmap.createBitmap(dp(50) + cgOutset, dp(40), Bitmap.Config.ARGB_8888);
                 Canvas canvas = new Canvas(bitmap);
+                final int cgWidth = cgPrepareTailBitmap(canvas, bitmap, cgOutset);
 
                 Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -516,9 +536,9 @@ public class MessageDrawable extends Drawable {
 
                 shadowPaint.setShadowLayer(2, 0, 1, 0xffffffff);
                 if (AndroidUtilities.density > 1) {
-                    setBounds(-1, -1, bitmap.getWidth() + 1, bitmap.getHeight() + 1);
+                    setBounds(-1, -1, cgWidth + 1, bitmap.getHeight() + 1);
                 } else {
-                    setBounds(0, 0, bitmap.getWidth(), bitmap.getHeight());
+                    setBounds(0, 0, cgWidth, bitmap.getHeight());
                 }
                 draw(canvas, shadowPaint);
 
@@ -528,12 +548,13 @@ public class MessageDrawable extends Drawable {
                     shadowPaint.setColor(0);
                     shadowPaint.setShadowLayer(0, 0, 0, 0);
                     shadowPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
-                    setBounds(0, 0, bitmap.getWidth(), bitmap.getHeight());
+                    setBounds(0, 0, cgWidth, bitmap.getHeight());
                     draw(canvas, shadowPaint);
                 }
 
                 shadowDrawableBitmap[idx] = bitmap;
                 shadowDrawable[idx] = new NinePatchDrawable(bitmap, getByteBuffer(bitmap.getWidth() / 2 - 1, bitmap.getWidth() / 2 + 1, bitmap.getHeight() / 2 - 1, bitmap.getHeight() / 2 + 1, centralColorHint).array(), new Rect(), null);
+                shadowDrawable[idx] = cgWrapTailOutset(shadowDrawable[idx], cgOutset);
                 forceSetColor = true;
             } catch (Throwable ignore) {
 
@@ -559,6 +580,7 @@ public class MessageDrawable extends Drawable {
         Arrays.fill(shadowDrawableBitmap, null);
         Arrays.fill(shadowDrawable, null);
         Arrays.fill(currentShadowDrawableRadius, -1);
+        Arrays.fill(cgShadowOutset, -1);
     }
 
     private static ByteBuffer getByteBuffer(int x1, int x2, int y1, int y2, int centralColorHint) {
@@ -620,10 +642,10 @@ public class MessageDrawable extends Drawable {
             return;
         }
         Rect bounds = getBounds();
-        if (!shouldRemoveMessageTail() && !useIosTail() && paintToUse == null && paint.getStyle() == Paint.Style.FILL && gradientShader == null && overrideRoundRadius == 0 && overrideRounding <= 0) {
+        if (paintToUse == null && !forceRemoveMessageTail && !previewIosTail && cgTailProgress >= 1f && paint.getStyle() == Paint.Style.FILL && gradientShader == null && overrideRoundRadius == 0 && overrideRounding <= 0) {
             Drawable background = getBackgroundDrawable();
             if (background != null) {
-                background.setBounds(bounds);
+                cgSetBackgroundBounds(background, bounds);
                 background.draw(canvas);
                 return;
             }
@@ -695,6 +717,9 @@ public class MessageDrawable extends Drawable {
             selectedPaint.setColor(ColorUtils.setAlphaComponent(color, (int) (Color.alpha(color) * alpha / 255f)));
             canvas.drawPath(path, selectedPaint);
         }
+        if (paintToUse == null && cgHasStroke()) {
+            canvas.drawPath(path, cgGetStrokePaint(getColor(isOut ? (isSelected ? Theme.key_chat_outBubbleSelected : Theme.key_chat_outBubble) : (isSelected ? Theme.key_chat_inBubbleSelected : Theme.key_chat_inBubble)), alpha));
+        }
     }
 
     public Path makePath() {
@@ -754,10 +779,10 @@ public class MessageDrawable extends Drawable {
             // LEFT-BOTTOM <- RIGHT-BOTTOM
             if (drawFullBubble || currentType == TYPE_PREVIEW || customPaint || drawFullBottom) {
                 int radToUse = botButtonsBottom ? nearRad : rad;
-                if (currentType == TYPE_MEDIA || shouldRemoveMessageTail()) {
+                if (cgMoveToTail(path, bounds, padding, rad, nearRad)) {
+
+                } else if (currentType == TYPE_MEDIA) {
                     path.moveTo(bounds.right - dp(8) - radToUse, bounds.bottom - padding);
-                } else if (useIosTail()) {
-                    path.moveTo(bounds.right - dp(0.8f), bounds.bottom - padding);
                 } else {
                     path.moveTo(bounds.right - dp(2.6f), bounds.bottom - padding);
                 }
@@ -797,7 +822,9 @@ public class MessageDrawable extends Drawable {
             }
             // RIGHT-TOP -> RIGHT-BOTTOM
             if (currentType == TYPE_MEDIA) {
-                if (customPaint || drawFullBottom) {
+                if (cgLineToTail(path, bounds, padding, rad, nearRad)) {
+
+                } else if (customPaint || drawFullBottom) {
                     int radToUse = isBottomNear ? nearRad : rad;
 
                     path.lineTo(bounds.right - padding, bounds.bottom - padding - radToUse);
@@ -808,20 +835,7 @@ public class MessageDrawable extends Drawable {
                 }
             } else {
                 if (drawFullBubble || currentType == TYPE_PREVIEW || customPaint || drawFullBottom) {
-                    if (shouldRemoveMessageTail()) {
-                        int radToUse = isBottomNear ? nearRad : rad;
-                        path.lineTo(bounds.right - dp(8), bounds.bottom - padding - radToUse);
-                        rect.set(bounds.right - dp(8) - radToUse * 2, bounds.bottom - padding - radToUse * 2, bounds.right - dp(8), bounds.bottom - padding);
-                        path.arcTo(rect, 0, 90, false);
-                    } else if (useIosTail()) {
-                        // Telegram iOS tail corner: body edge ends ~9.5pt above the
-                        // bottom, then a curved tail flows out to a rounded tip at
-                        // the bottom-right (6pt column, 8.5pt tall).
-                        float br = bounds.bottom - padding;
-                        float bodyRight = bounds.right - dp(8);
-                        path.lineTo(bodyRight, br - dp(9.5f));
-                        path.cubicTo(bodyRight + dp(0.3f), br - dp(5.4f), bounds.right - dp(3.6f), br - dp(1.4f), bounds.right - dp(0.8f), br);
-                    } else {
+                    if (!cgLineToTail(path, bounds, padding, rad, nearRad)) {
                         path.lineTo(bounds.right - dp(8), bounds.bottom - padding - smallRad - dp(3));
                         rect.set(bounds.right - dp(8), bounds.bottom - padding - smallRad * 2 - dp(9), bounds.right - dp(7) + smallRad * 2, bounds.bottom - padding - dp(1));
                         path.arcTo(rect, 180, -83, false);
@@ -834,10 +848,10 @@ public class MessageDrawable extends Drawable {
             if (drawFullBubble || currentType == TYPE_PREVIEW || customPaint || drawFullBottom) {
                 int radToUse = botButtonsBottom ? nearRad : rad;
 
-                if (currentType == TYPE_MEDIA || shouldRemoveMessageTail()) {
+                if (cgMoveToTail(path, bounds, padding, rad, nearRad)) {
+
+                } else if (currentType == TYPE_MEDIA) {
                     path.moveTo(bounds.left + dp(8) + radToUse, bounds.bottom - padding);
-                } else if (useIosTail()) {
-                    path.moveTo(bounds.left + dp(0.8f), bounds.bottom - padding);
                 } else {
                     path.moveTo(bounds.left + dp(2.6f), bounds.bottom - padding);
                 }
@@ -871,7 +885,9 @@ public class MessageDrawable extends Drawable {
                 }
             }
             if (currentType == TYPE_MEDIA) {
-                if (customPaint || drawFullBottom) {
+                if (cgLineToTail(path, bounds, padding, rad, nearRad)) {
+
+                } else if (customPaint || drawFullBottom) {
                     int radToUse = isBottomNear || botButtonsBottom ? nearRad : rad;
 
                     path.lineTo(bounds.left + padding, bounds.bottom - padding - radToUse);
@@ -882,17 +898,7 @@ public class MessageDrawable extends Drawable {
                 }
             } else {
                 if (drawFullBubble || currentType == TYPE_PREVIEW || customPaint || drawFullBottom) {
-                    if (shouldRemoveMessageTail()) {
-                        int radToUse = isBottomNear || botButtonsBottom ? nearRad : rad;
-                        path.lineTo(bounds.left + dp(8), bounds.bottom - padding - radToUse);
-                        rect.set(bounds.left + dp(8), bounds.bottom - padding - radToUse * 2, bounds.left + dp(8) + radToUse * 2, bounds.bottom - padding);
-                        path.arcTo(rect, 180, -90, false);
-                    } else if (useIosTail()) {
-                        float br = bounds.bottom - padding;
-                        float bodyLeft = bounds.left + dp(8);
-                        path.lineTo(bodyLeft, br - dp(9.5f));
-                        path.cubicTo(bodyLeft - dp(0.3f), br - dp(5.4f), bounds.left + dp(3.6f), br - dp(1.4f), bounds.left + dp(0.8f), br);
-                    } else {
+                    if (!cgLineToTail(path, bounds, padding, rad, nearRad)) {
                         path.lineTo(bounds.left + dp(8), bounds.bottom - padding - smallRad - dp(3));
                         rect.set(bounds.left + dp(7) - smallRad * 2, bounds.bottom - padding - smallRad * 2 - dp(9), bounds.left + dp(8), bounds.bottom - padding - dp(1));
                         path.arcTo(rect, 0, 83, false);
@@ -906,21 +912,19 @@ public class MessageDrawable extends Drawable {
     }
 
     private boolean shouldRemoveMessageTail() {
-        if (useIosTail()) {
-            return false;
-        }
-        return forceRemoveMessageTail || ExteraConfig.getRemoveMessageTail();
+        return forceRemoveMessageTail || cgEffectiveTailStyle() == ExInuConfig.TAIL_NONE;
     }
 
     private boolean useIosTail() {
-        // ExInuGram's iOS tail is an explicit user choice and wins over
-        // exteraGram's remove-message-tail default (which is true).
-        return currentType != TYPE_MEDIA && !forceRemoveMessageTail
-                && (previewIosTail || ExInuConfig.getIosMessageTails());
+        return cgEffectiveTailStyle() == ExInuConfig.TAIL_IOS;
     }
 
     public void setPreviewIosTail(boolean value) {
-        previewIosTail = value;
+        if (previewIosTail != value) {
+            previewIosTail = value;
+            transitionDrawable = null;
+            transitionDrawableColor = 0;
+        }
     }
 
     public void setDrawFullBubble(boolean drawFullBuble) {
@@ -989,9 +993,11 @@ public class MessageDrawable extends Drawable {
         int lastSmallRad;
         boolean lastRemoveMessageTail;
         boolean lastIosTail;
+        int cgSettingsVersion = -1;
 
         public boolean invalidatePath(Rect bounds, boolean drawFullBottom, boolean drawFullTop, int rad, int nearRad, int smallRad, boolean removeMessageTail, boolean iosTail) {
-            boolean invalidate = lastRect.isEmpty() || lastRect.top != bounds.top || lastRect.bottom != bounds.bottom || lastRect.right != bounds.right || lastRect.left != bounds.left || lastDrawFullTop != drawFullTop || lastDrawFullBottom != drawFullBottom || lastRad != rad || lastNearRad != nearRad || lastSmallRad != smallRad || lastRemoveMessageTail != removeMessageTail || lastIosTail != iosTail || !drawFullTop || !drawFullBottom;
+            boolean invalidate = lastRect.isEmpty() || lastRect.top != bounds.top || lastRect.bottom != bounds.bottom || lastRect.right != bounds.right || lastRect.left != bounds.left || lastDrawFullTop != drawFullTop || lastDrawFullBottom != drawFullBottom || lastRad != rad || lastNearRad != nearRad || lastSmallRad != smallRad || lastRemoveMessageTail != removeMessageTail || lastIosTail != iosTail || !drawFullTop || !drawFullBottom || cgSettingsVersion != cgGlobalSettingsVersion;
+            cgSettingsVersion = cgGlobalSettingsVersion;
             lastDrawFullTop = drawFullTop;
             lastDrawFullBottom = drawFullBottom;
             lastRad = rad;
@@ -1007,4 +1013,327 @@ public class MessageDrawable extends Drawable {
             return path;
         }
     }
-}
+
+    /** Cherrygram start
+     * Bubble tail + stroke engine ported from Cherrygram
+     * (https://github.com/arsLan4k1390/Cherrygram).
+     * Copyright github.com/arsLan4k1390, 2022-2026.
+     * Licensed under GNU GPL v3 or later, with the additional terms in
+     * ADDITIONAL_TERMS.md at the root of the repository.
+     */
+    private boolean cgTailStarted;
+    private static int cgTailStyle = ExInuConfig.getBubbleTailStyle();
+    private static int cgStrokeWidth = ExInuConfig.getBubbleStroke() ? ExInuConfig.getBubbleStrokeWidth() : 0;
+    private static int cgStrokeColorIn = ExInuConfig.getBubbleStrokeColorIn();
+    private static int cgStrokeColorOut = ExInuConfig.getBubbleStrokeColorOut();
+    private static int cgGlobalSettingsVersion;
+    private int cgTailFromStyle;
+    private float cgTailProgress = 1f;
+    private int cgSettingsVersion;
+
+    private Paint cgStrokePaint;
+    private static final ColorFilter CG_STROKE_DARKEN = new LightingColorFilter(0xD1D1D1, 0);
+    private static final ColorFilter CG_STROKE_LIGHTEN = new LightingColorFilter(0xCCCCCC, 0x333333);
+    private final int[][] cgBackgroundOutset = new int[4][4];
+    private final int[][] cgBackgroundStyle = new int[][]{
+            {-1, -1, -1, -1},
+            {-1, -1, -1, -1},
+            {-1, -1, -1, -1},
+            {-1, -1, -1, -1}
+    };
+    private final int[] cgShadowOutset = new int[]{-1, -1, -1, -1};
+    private final Path cgFullPath = new Path();
+    private final float[] cgTail = new float[14];
+    private final float[] cgTailFrom = new float[14];
+
+    public static void cgReloadBubbleSettings() {
+        cgTailStyle = ExInuConfig.getBubbleTailStyle();
+        cgStrokeWidth = ExInuConfig.getBubbleStroke() ? ExInuConfig.getBubbleStrokeWidth() : 0;
+        cgStrokeColorIn = ExInuConfig.getBubbleStrokeColorIn();
+        cgStrokeColorOut = ExInuConfig.getBubbleStrokeColorOut();
+        cgGlobalSettingsVersion++;
+    }
+
+    /** Preview-local morph state; never mutates persistent settings or shared caches. */
+    public void cgSetTailMorph(int fromStyle, float progress) {
+        cgTailFromStyle = fromStyle;
+        cgTailProgress = Math.max(0f, Math.min(1f, progress));
+    }
+
+    private void cgCheckBubbleSettings() {
+        if (cgSettingsVersion != cgGlobalSettingsVersion) {
+            cgSettingsVersion = cgGlobalSettingsVersion;
+            for (int[] radius : currentBackgroundDrawableRadius) {
+                Arrays.fill(radius, -1);
+            }
+            Arrays.fill(currentShadowDrawableRadius, -1);
+            transitionDrawable = null;
+            transitionDrawableColor = 0;
+            if (pathDrawCacheParams != null) {
+                pathDrawCacheParams.cgSettingsVersion = -1;
+            }
+        }
+    }
+
+    private int cgEffectiveTailStyle() {
+        if (forceRemoveMessageTail) {
+            return ExInuConfig.TAIL_NONE;
+        }
+        if (previewIosTail) {
+            return ExInuConfig.TAIL_IOS;
+        }
+        return cgTailStyle;
+    }
+
+    private float cgEffectiveTailProgress() {
+        if (forceRemoveMessageTail || previewIosTail) {
+            return 1f;
+        }
+        return cgTailProgress;
+    }
+
+    private boolean cgHasStroke() {
+        return cgHasStroke(currentType, isCompact(), overrideColor != null);
+    }
+
+    private static boolean cgHasStroke(int type, boolean compact, boolean hasOverrideColor) {
+        return cgStrokeWidth > 0 && type != TYPE_PREVIEW && !hasOverrideColor && !compact;
+    }
+
+    private Paint cgGetStrokePaint(int bubbleColor, int alpha) {
+        if (cgStrokePaint == null) {
+            cgStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            cgStrokePaint.setStyle(Paint.Style.STROKE);
+            cgStrokePaint.setStrokeJoin(Paint.Join.ROUND);
+        }
+        int color = isOut ? cgStrokeColorOut : cgStrokeColorIn;
+        final boolean gradient = color == 0 && gradientShader != null && !renderingBackgroundCache;
+        if (gradient) {
+            color = 0xFFFFFFFF;
+            cgStrokePaint.setShader(gradientShader);
+            cgStrokePaint.setColorFilter(cgGetGradientBrightness() > 0.5f ? CG_STROKE_DARKEN : CG_STROKE_LIGHTEN);
+        } else {
+            cgStrokePaint.setShader(null);
+            cgStrokePaint.setColorFilter(null);
+            if (color == 0) {
+                bubbleColor = ColorUtils.setAlphaComponent(bubbleColor, 0xFF);
+                color = ColorUtils.compositeColors(AndroidUtilities.computePerceivedBrightness(bubbleColor) > 0.5f ? 0x2E000000 : 0x33FFFFFF, bubbleColor);
+            }
+        }
+        cgStrokePaint.setStrokeWidth(AndroidUtilities.dpf2(cgStrokeWidth / 4f));
+        cgStrokePaint.setColor(color);
+        cgStrokePaint.setAlpha((int) (Color.alpha(color) * alpha / 255f));
+        return cgStrokePaint;
+    }
+
+    private float cgGetGradientBrightness() {
+        float sum = AndroidUtilities.computePerceivedBrightness(ColorUtils.setAlphaComponent(currentColor, 0xFF));
+        int count = 1;
+        if (currentGradientColor1 != 0) {
+            sum += AndroidUtilities.computePerceivedBrightness(ColorUtils.setAlphaComponent(currentGradientColor1, 0xFF));
+            count++;
+        }
+        if (currentGradientColor2 != 0) {
+            sum += AndroidUtilities.computePerceivedBrightness(ColorUtils.setAlphaComponent(currentGradientColor2, 0xFF));
+            count++;
+        }
+        if (currentGradientColor3 != 0) {
+            sum += AndroidUtilities.computePerceivedBrightness(ColorUtils.setAlphaComponent(currentGradientColor3, 0xFF));
+            count++;
+        }
+        return sum / count;
+    }
+
+    private float cgDpf(float value) {
+        return currentType == TYPE_PREVIEW ? 3 * value : AndroidUtilities.dpf2(value);
+    }
+
+    private float cgTailX(float edgeX, float x) {
+        return isOut ? edgeX + x : edgeX - x;
+    }
+
+    private void cgFillTail(float[] p, int style, int r) {
+        if (style == ExInuConfig.TAIL_NONE) {
+            float s = (float) Math.sin(Math.PI / 4);
+            float k = (float) (4 / 3.0 * Math.tan(Math.PI / 16));
+            float mx = -r + r * s;
+            float mh = r - r * s;
+            p[0] = mx;
+            p[1] = mh;
+            p[2] = mx;
+            p[3] = mh;
+            p[4] = 0;
+            p[5] = 0;
+            p[6] = 45;
+            p[7] = r;
+            p[8] = 0;
+            p[9] = r - k * r;
+            p[10] = mx + k * r * s;
+            p[11] = mh + k * r * s;
+            p[12] = mx;
+            p[13] = mh;
+        } else if (style == ExInuConfig.TAIL_IOS) {
+            float notch = Math.min(cgDpf(7.3f), r);
+            float th = r > 0 ? (float) Math.toDegrees(Math.acos((r - notch) / r)) : 90;
+            float ph = r - r * (float) Math.sin(Math.toRadians(th));
+            float d0 = cgDpf(5.3f);
+            float d1 = -cgDpf(4.4f);
+            float d2 = cgDpf(0.94f);
+            float d3 = -0.05f * ph;
+            float d4 = th;
+            float d5 = cgDpf(8.7f);
+            float d6 = 0;
+            float d7 = cgDpf(4.6f);
+            float d8 = cgDpf(3.4f);
+            float d9 = cgDpf(0.46f);
+            float d10 = cgDpf(5.3f);
+            p[0] = d0;
+            p[1] = 0;
+            p[2] = d1;
+            p[3] = 0;
+            p[4] = d2;
+            p[5] = d3;
+            p[6] = d4;
+            p[7] = d5;
+            p[8] = d6;
+            p[9] = d7;
+            p[10] = d8;
+            p[11] = d9;
+            p[12] = d10;
+            p[13] = 0;
+        } else {
+            float tip = cgDpf(5.4f);
+            float third = (tip + r) / 3;
+            float d0 = cgDpf(11f);
+            float d1 = cgDpf(5.95f);
+            float d2 = cgDpf(2.45f);
+            float d3 = cgDpf(1.69f);
+            float d4 = cgDpf(5.71f);
+            float d5 = cgDpf(1.07f);
+            p[0] = tip;
+            p[1] = 0;
+            p[2] = tip - third;
+            p[3] = 0;
+            p[4] = third;
+            p[5] = 0;
+            p[6] = 90;
+            p[7] = d0;
+            p[8] = 0;
+            p[9] = d1;
+            p[10] = d2;
+            p[11] = d3;
+            p[12] = d4;
+            p[13] = d5;
+        }
+    }
+
+    private boolean cgHasMediaTail() {
+        return currentType == TYPE_MEDIA && !isBottomNear && overrideRoundRadius == 0 && overrideRounding <= 0;
+    }
+
+    private int cgGetTailOutset() {
+        final int style = cgEffectiveTailStyle();
+        final float progress = cgEffectiveTailProgress();
+        return cgHasMediaTail() && !(style == ExInuConfig.TAIL_NONE && progress >= 1f) ? dp(6) : 0;
+    }
+
+    private int cgPrepareTailBitmap(Canvas canvas, Bitmap bitmap, int outset) {
+        if (!isOut) {
+            canvas.translate(outset, 0);
+        }
+        return bitmap.getWidth() - outset;
+    }
+
+    private Drawable cgWrapTailOutset(Drawable drawable, int outset) {
+        return outset == 0 ? drawable : new InsetDrawable(drawable, isOut ? 0 : -outset, 0, isOut ? -outset : 0, 0);
+    }
+
+    private void cgSetBackgroundBounds(Drawable background, Rect bounds) {
+        final int outset = cgGetTailOutset();
+        background.setBounds(bounds.left - (isOut ? 0 : outset), bounds.top, bounds.right + (isOut ? outset : 0), bounds.bottom);
+    }
+
+    private float cgTailEdgeX(Rect bounds, int padding) {
+        final int inset = currentType == TYPE_MEDIA ? padding : dp(8);
+        return isOut ? bounds.right - inset : bounds.left + inset;
+    }
+
+    private boolean cgMoveToTail(Path path, Rect bounds, int padding, int rad, int nearRad) {
+        final int style = cgEffectiveTailStyle();
+        final float progress = cgEffectiveTailProgress();
+        cgTailStarted = currentType == TYPE_MEDIA ? cgGetTailOutset() > 0 : !(style == ExInuConfig.TAIL_TELEGRAM && progress >= 1f);
+        if (!cgTailStarted) {
+            return false;
+        }
+        int r = isBottomNear || botButtonsBottom ? nearRad : rad;
+        float[] p = cgTail;
+        cgFillTail(p, style, r);
+        if (progress < 1f) {
+            cgFillTail(cgTailFrom, cgTailFromStyle, r);
+            for (int i = 0; i < p.length; i++) {
+                p[i] = AndroidUtilities.lerp(cgTailFrom[i], p[i], progress);
+            }
+        }
+        float bottom = bounds.bottom - padding;
+        float edgeX = cgTailEdgeX(bounds, padding);
+        double th = Math.toRadians(p[6]);
+        float px = -r + r * (float) Math.cos(th);
+        float ph = r - r * (float) Math.sin(th);
+        path.moveTo(cgTailX(edgeX, p[0]), bottom - p[1]);
+        path.cubicTo(cgTailX(edgeX, p[2]), bottom - p[3], cgTailX(edgeX, px + p[4]), bottom - ph - p[5], cgTailX(edgeX, px), bottom - ph);
+        if (p[6] < 90 && r > 0) {
+            if (isOut) {
+                rect.set(edgeX - r * 2, bottom - r * 2, edgeX, bottom);
+                path.arcTo(rect, p[6], 90 - p[6], false);
+            } else {
+                rect.set(edgeX, bottom - r * 2, edgeX + r * 2, bottom);
+                path.arcTo(rect, 180 - p[6], p[6] - 90, false);
+            }
+        }
+        return true;
+    }
+
+    private boolean cgLineToTail(Path path, Rect bounds, int padding, int rad, int nearRad) {
+        if (!cgTailStarted) {
+            return false;
+        }
+        cgTailStarted = false;
+        float[] p = cgTail;
+        float bottom = bounds.bottom - padding;
+        float edgeX = cgTailEdgeX(bounds, padding);
+        path.lineTo(edgeX, bottom - Math.min(p[7], bottom - bounds.top - padding - (isTopNear ? nearRad : rad)));
+        path.cubicTo(cgTailX(edgeX, p[8]), bottom - p[9], cgTailX(edgeX, p[10]), bottom - p[11], cgTailX(edgeX, p[12]), bottom - p[13]);
+        path.lineTo(cgTailX(edgeX, p[0]), bottom - p[1]);
+        return true;
+    }
+
+    public Path cgMakeFullPath() {
+        Rect bounds = getBounds();
+        int rad;
+        int nearRad;
+        if (overrideRoundRadius != 0) {
+            rad = overrideRoundRadius;
+            nearRad = overrideRoundRadius;
+        } else if (overrideRounding > 0) {
+            rad = AndroidUtilities.lerp(dp(SharedConfig.bubbleRadius), Math.min(bounds.width(), bounds.height()) / 2, overrideRounding);
+            nearRad = AndroidUtilities.lerp(dp(Math.min(6, SharedConfig.bubbleRadius)), Math.min(bounds.width(), bounds.height()) / 2, overrideRounding);
+        } else {
+            rad = dp(SharedConfig.bubbleRadius);
+            nearRad = dp(Math.min(6, SharedConfig.bubbleRadius));
+        }
+        generatePath(cgFullPath, bounds, dp(2), rad, dp(6), nearRad, Math.max(bounds.top, 0), true, true, true);
+        return cgFullPath;
+    }
+
+    private static int cgGetStrokeWidthGap() {
+        return cgStrokeWidth > 0 ? (int) Math.ceil(AndroidUtilities.dpf2(cgStrokeWidth / 4f)) : 0;
+    }
+
+    public int cgGetStrokeGap() {
+        return cgHasStroke() ? cgGetStrokeWidthGap() : 0;
+    }
+
+    public static int cgGetStrokeGap(int type, boolean compact, boolean hasOverrideColor) {
+        return cgHasStroke(type, compact, hasOverrideColor) ? cgGetStrokeWidthGap() : 0;
+    }
+    /** Cherrygram finish */

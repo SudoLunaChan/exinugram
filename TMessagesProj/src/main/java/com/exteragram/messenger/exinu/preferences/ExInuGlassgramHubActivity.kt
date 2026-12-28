@@ -7,12 +7,17 @@
 
 package com.exteragram.messenger.exinu.preferences
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.net.Uri
 import android.view.View
+import android.view.ViewGroup
 import com.exteragram.messenger.*
 import com.exteragram.messenger.exinu.ExInuConfig
 import com.exteragram.messenger.exinu.ExInuMotionBlur
@@ -21,9 +26,13 @@ import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.R
 import org.telegram.ui.ActionBar.MessageDrawable
 import org.telegram.ui.ActionBar.Theme
+import org.telegram.ui.Components.CubicBezierInterpolator
+import org.telegram.ui.Components.ItemOptions
+import org.telegram.ui.Components.Paint.ColorPickerBottomSheet
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 import java.util.ArrayList
+import java.util.Locale
 
 class ExInuGlassgramHubActivity : ExInuHubActivity() {
 
@@ -56,7 +65,7 @@ class ExInuGlassgramHubActivity : ExInuHubActivity() {
         MINI_AVATARS,
         STICKER_SIZE,
         STICKER_TIME,
-        IOS_TAILS,
+        TAIL_STYLE,
         SMOOTH_SCROLL,
         PROFILE_ANIMATION,
         MOTION_BLUR,
@@ -92,9 +101,16 @@ class ExInuGlassgramHubActivity : ExInuHubActivity() {
         INLINE_CURRENCY,
         INLINE_UNITS,
         INLINE_TIMEZONES,
+        TAIL_STROKE,
+        TAIL_STROKE_WIDTH,
+        TAIL_STROKE_COLOR_IN,
+        TAIL_STROKE_COLOR_OUT,
+        TAIL_STROKE_RESET,
+        TAIL_CREDITS,
     }
 
     private var tailPreview: TailPreviewView? = null
+    private var tailAnimator: ValueAnimator? = null
 
     override fun getTitle(): String = getString(R.string.ExinuGlassgramFull)
 
@@ -142,17 +158,78 @@ class ExInuGlassgramHubActivity : ExInuHubActivity() {
             stickerSize = v.toFloat(); rebuild()
         })
         items.add(selector(GgItem.STICKER_TIME, R.string.ExinuStickerTimeMode, STICKER_TIME_OPTIONS, stickerTimeMode.ordinal, "stickerTimeMode"))
+        items.add(UItem.asHeader(getString(R.string.ExinuBubbleTailsSection)))
         items.add(
-            uCheck(
-                GgItem.IOS_TAILS, getString(R.string.ExinuIosTails),
-                ExInuConfig.iosMessageTails, getString(R.string.ExinuIosTailsInfo),
-                linkAlias = "exinuIosTails"
-            )
+            UItem.asSlideView(
+                GgItem.TAIL_STYLE.ordinal + 1,
+                arrayOf(getString(R.string.ExinuTailTelegram), getString(R.string.ExinuTailIos), getString(R.string.None)),
+                ExInuConfig.bubbleTailStyle
+            ) { style ->
+                val from = ExInuConfig.bubbleTailStyle
+                if (from != style) {
+                    ExInuConfig.bubbleTailStyle = style
+                    animateTail(from)
+                    tailPreview?.invalidate()
+                    if ((from == ExInuConfig.TAIL_NONE) != (style == ExInuConfig.TAIL_NONE)) {
+                        listView.adapter?.update(true)
+                    }
+                }
+            }.setLinkAlias("exinuBubbleTailStyle", this)
         )
         val preview = tailPreview ?: TailPreviewView(context).also { tailPreview = it }
         preview.invalidate()
         items.add(UItem.asCustom(1201, preview))
         items.add(UItem.asShadow(getString(R.string.ExinuIosTailsPreviewInfo)))
+        items.add(
+            uCheck(
+                GgItem.TAIL_STROKE, getString(R.string.ExinuBubbleStroke),
+                ExInuConfig.bubbleStroke, linkAlias = "exinuBubbleStroke"
+            )
+        )
+        if (ExInuConfig.bubbleStroke) {
+            val widthItem = UItem.asIntSlideView(
+                1, 0, ExInuConfig.bubbleStrokeWidth, 16,
+                { value -> String.format(Locale.US, "%.2f dp", value / 4f) }
+            ) { width ->
+                val wasDefault = isStrokeDefault()
+                ExInuConfig.bubbleStrokeWidth = width
+                tailPreview?.invalidate()
+                if (wasDefault != isStrokeDefault()) listView.adapter?.update(true)
+            }.apply {
+                id = GgItem.TAIL_STROKE_WIDTH.ordinal + 1
+                text = getString(R.string.ExinuBubbleStrokeWidth)
+            }
+            widthItem.setLinkAlias("exinuBubbleStrokeWidth", this)
+            items.add(widthItem)
+            items.add(
+                uButton(
+                    GgItem.TAIL_STROKE_COLOR_IN, getString(R.string.ExinuBubbleStrokeColorIn),
+                    value = getStrokeColorValue(false), linkAlias = "exinuBubbleStrokeColorIn"
+                )
+            )
+            items.add(
+                uButton(
+                    GgItem.TAIL_STROKE_COLOR_OUT, getString(R.string.ExinuBubbleStrokeColorOut),
+                    value = getStrokeColorValue(true), linkAlias = "exinuBubbleStrokeColorOut"
+                )
+            )
+            if (!isStrokeDefault()) {
+                items.add(
+                    uButton(
+                        GgItem.TAIL_STROKE_RESET, getString(R.string.ThemeResetToDefaults), R.drawable.msg_reset,
+                        linkAlias = "exinuBubbleStrokeReset"
+                    )
+                )
+            }
+        }
+        items.add(UItem.asShadow(getString(R.string.ExinuBubbleStrokeInfo)))
+        items.add(
+            uButton(
+                GgItem.TAIL_CREDITS, getString(R.string.ExinuCherrygramCreditTitle), R.drawable.msg_link,
+                value = "GitHub", subtext = getString(R.string.ExinuCherrygramCreditInfo),
+                linkAlias = "exinuCherrygramCredit"
+            )
+        )
         items.add(
             uCheck(
                 GgItem.SMOOTH_SCROLL, getString(R.string.ExinuSmoothScroll),
@@ -225,7 +302,7 @@ class ExInuGlassgramHubActivity : ExInuHubActivity() {
         items.add(check(GgItem.HIDE_ARCHIVE_FOLDER, R.string.ExinuHideArchiveFolder, hideArchiveFolder, "hideArchiveFolder"))
         items.add(check(GgItem.ARCHIVE_ON_PULL, R.string.ExinuArchiveOnPull, archiveOnPull, "archiveOnPull"))
         items.add(UItem.asHeader(getString(R.string.ExinuGlassgramMessagesMoreSection)))
-        items.add(check(GgItem.REMOVE_MESSAGE_TAIL, R.string.ExinuRemoveMessageTail, removeMessageTail, "removeMessageTail"))
+        items.add(check(GgItem.REMOVE_MESSAGE_TAIL, R.string.ExinuRemoveMessageTail, ExInuConfig.bubbleTailStyle == ExInuConfig.TAIL_NONE, "removeMessageTail"))
         items.add(check(GgItem.REPLACE_EDITED_ICON, R.string.ExinuReplaceEditedIcon, replaceEditedWithIcon, "replaceEditedWithIcon"))
         items.add(check(GgItem.SHOW_ONLINE_STATUS, R.string.ExinuShowOnlineStatus, showOnlineStatus, "showOnlineStatus"))
         items.add(check(GgItem.SHOW_FORWARDS_COUNT, R.string.ExinuShowForwardsCount, showForwardsCount, "showForwardsCount"))
@@ -295,9 +372,49 @@ class ExInuGlassgramHubActivity : ExInuHubActivity() {
             GgItem.STICKER_TIME.ordinal + 1 -> showListDialog(item, optionTexts(STICKER_TIME_OPTIONS), getString(R.string.ExinuStickerTimeMode), stickerTimeMode.ordinal) { i ->
                 stickerTimeMode = StickerTimeMode.entries[i.coerceIn(0, 2)]; rebuild()
             }
-            GgItem.IOS_TAILS.ordinal + 1 -> {
-                toggleBooleanSettingAndRefresh(item) { ExInuConfig.iosMessageTails = it }
+            GgItem.TAIL_STROKE.ordinal + 1 -> {
+                toggleBooleanSettingAndRefresh(item) { ExInuConfig.bubbleStroke = it }
                 tailPreview?.invalidate()
+                listView.adapter?.update(true)
+            }
+            GgItem.TAIL_STROKE_COLOR_IN.ordinal + 1 -> {
+                val out = false
+                if (getStrokeColor(out) == 0) {
+                    showStrokeColorPicker(out)
+                } else {
+                    ItemOptions.makeOptions(this, view)
+                        .setScrimViewBackground(listView.getClipBackground(view))
+                        .add(R.drawable.msg_palette, getString(R.string.SelectColor)) { showStrokeColorPicker(out) }
+                        .add(R.drawable.msg_reset, getString(R.string.Reset)) { setStrokeColor(out, 0) }
+                        .setMinWidth(190)
+                        .show()
+                }
+            }
+            GgItem.TAIL_STROKE_COLOR_OUT.ordinal + 1 -> {
+                val out = true
+                if (getStrokeColor(out) == 0) {
+                    showStrokeColorPicker(out)
+                } else {
+                    ItemOptions.makeOptions(this, view)
+                        .setScrimViewBackground(listView.getClipBackground(view))
+                        .add(R.drawable.msg_palette, getString(R.string.SelectColor)) { showStrokeColorPicker(out) }
+                        .add(R.drawable.msg_reset, getString(R.string.Reset)) { setStrokeColor(out, 0) }
+                        .setMinWidth(190)
+                        .show()
+                }
+            }
+            GgItem.TAIL_STROKE_RESET.ordinal + 1 -> {
+                ExInuConfig.bubbleStrokeWidth = 4
+                ExInuConfig.bubbleStrokeColorIn = 0
+                ExInuConfig.bubbleStrokeColorOut = 0
+                tailPreview?.invalidate()
+                listView.adapter?.update(true)
+            }
+            GgItem.TAIL_CREDITS.ordinal + 1 -> {
+                try {
+                    parentActivity?.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/arsLan4k1390/Cherrygram")))
+                } catch (_: Throwable) {
+                }
             }
             GgItem.SMOOTH_SCROLL.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.smoothScroll = it }
             GgItem.PROFILE_ANIMATION.ordinal + 1 -> toggleBooleanSettingAndRefresh(item) { ExInuConfig.iosProfileAnimation = it }
@@ -322,7 +439,17 @@ class ExInuGlassgramHubActivity : ExInuHubActivity() {
             GgItem.DISABLE_GREETING_STICKER.ordinal + 1 -> toggleAndRebuild(item) { disableGreetingSticker = it }
             GgItem.HIDE_ARCHIVE_FOLDER.ordinal + 1 -> toggleAndRebuild(item) { hideArchiveFolder = it }
             GgItem.ARCHIVE_ON_PULL.ordinal + 1 -> toggleAndRebuild(item) { archiveOnPull = it }
-            GgItem.REMOVE_MESSAGE_TAIL.ordinal + 1 -> toggleAndRebuild(item) { removeMessageTail = it }
+            GgItem.REMOVE_MESSAGE_TAIL.ordinal + 1 -> {
+                toggleAndRebuild(item) { enabled ->
+                    removeMessageTail = enabled
+                    if (enabled) {
+                        ExInuConfig.bubbleTailStyle = ExInuConfig.TAIL_NONE
+                    } else if (ExInuConfig.bubbleTailStyle == ExInuConfig.TAIL_NONE) {
+                        ExInuConfig.bubbleTailStyle = ExInuConfig.TAIL_TELEGRAM
+                    }
+                }
+                tailPreview?.invalidate()
+            }
             GgItem.REPLACE_EDITED_ICON.ordinal + 1 -> toggleAndRebuild(item) { replaceEditedWithIcon = it }
             GgItem.SHOW_ONLINE_STATUS.ordinal + 1 -> toggleAndRebuild(item) { showOnlineStatus = it }
             GgItem.SHOW_FORWARDS_COUNT.ordinal + 1 -> toggleAndRebuild(item) { showForwardsCount = it }
@@ -340,52 +467,149 @@ class ExInuGlassgramHubActivity : ExInuHubActivity() {
         rebuild()
     }
 
+    override fun onFragmentDestroy() {
+        tailAnimator?.cancel()
+        tailAnimator = null
+        super.onFragmentDestroy()
+    }
+
+    private fun animateTail(fromStyle: Int) {
+        tailAnimator?.cancel()
+        tailPreview?.setTailMorph(fromStyle, 0f)
+        val animator = ValueAnimator.ofFloat(0f, 1f)
+        animator.duration = 350
+        animator.interpolator = CubicBezierInterpolator.EASE_OUT_QUINT
+        animator.addUpdateListener { animation ->
+            tailPreview?.setTailMorph(fromStyle, animation.animatedValue as Float)
+        }
+        animator.addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: Animator) {
+                tailPreview?.setTailMorph(fromStyle, 1f)
+            }
+        })
+        tailAnimator = animator
+        animator.start()
+    }
+
+    private fun isStrokeDefault(): Boolean =
+        ExInuConfig.bubbleStrokeWidth == 4 && ExInuConfig.bubbleStrokeColorIn == 0 && ExInuConfig.bubbleStrokeColorOut == 0
+
+    private fun getStrokeColor(out: Boolean): Int =
+        if (out) ExInuConfig.bubbleStrokeColorOut else ExInuConfig.bubbleStrokeColorIn
+
+    private fun setStrokeColor(out: Boolean, color: Int) {
+        if (out) ExInuConfig.bubbleStrokeColorOut = color else ExInuConfig.bubbleStrokeColorIn = color
+        tailPreview?.invalidate()
+        listView.adapter?.update(true)
+    }
+
+    private fun getStrokeColorValue(out: Boolean): String {
+        val color = getStrokeColor(out)
+        return if (color == 0) getString(R.string.QualityAuto) else String.format("#%08X", color)
+    }
+
+    private fun showStrokeColorPicker(out: Boolean) {
+        val color = getStrokeColor(out)
+        val initialColor = if (color != 0) color else getThemedColor(
+            if (out) Theme.key_chat_outBubble else Theme.key_chat_inBubble
+        )
+        ColorPickerBottomSheet(context, resourceProvider)
+            .setColor(initialColor)
+            .setColorListener { newColor ->
+                if (newColor != initialColor) {
+                    setStrokeColor(out, newColor)
+                }
+            }
+            .setPipetteDelegate(object : ColorPickerBottomSheet.PipetteDelegate {
+                override fun onStartColorPipette() {}
+                override fun onStopColorPipette() {}
+                override fun getContainerView(): ViewGroup? = null
+                override fun getSnapshotDrawingView(): View? = null
+                override fun onDrawImageOverCanvas(bitmap: Bitmap, canvas: Canvas) {}
+                override fun isPipetteVisible(): Boolean = false
+                override fun isPipetteAvailable(): Boolean = false
+                override fun onColorSelected(color: Int) {}
+            })
+            .show()
+    }
+
     private inner class TailPreviewView(context: Context) : View(context) {
-        private val incoming = MessageDrawable(MessageDrawable.TYPE_TEXT, false, false, resourceProvider)
-        private val outgoing = MessageDrawable(MessageDrawable.TYPE_TEXT, true, false, resourceProvider)
-        private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = AndroidUtilities.dp(15f).toFloat() }
+        private val inText = MessageDrawable(MessageDrawable.TYPE_TEXT, false, false, resourceProvider)
+        private val outText = MessageDrawable(MessageDrawable.TYPE_TEXT, true, false, resourceProvider)
+        private val inMedia = MessageDrawable(MessageDrawable.TYPE_MEDIA, false, false, resourceProvider)
+        private val outMedia = MessageDrawable(MessageDrawable.TYPE_MEDIA, true, false, resourceProvider)
+        private val mediaPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = AndroidUtilities.dp(15f).toFloat()
+            textAlign = Paint.Align.LEFT
+        }
 
         init {
-            incoming.overrideColor = 0
-            outgoing.overrideColor = 0
             setWillNotDraw(false)
+            inText.setPreviewDrawable(true)
+            outText.setPreviewDrawable(true)
+            inMedia.setPreviewDrawable(true)
+            outMedia.setPreviewDrawable(true)
+        }
+
+        fun setTailMorph(fromStyle: Int, progress: Float) {
+            inText.cgSetTailMorph(fromStyle, progress)
+            outText.cgSetTailMorph(fromStyle, progress)
+            inMedia.cgSetTailMorph(fromStyle, progress)
+            outMedia.cgSetTailMorph(fromStyle, progress)
+            invalidate()
         }
 
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-            setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), AndroidUtilities.dp(130f))
+            setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), AndroidUtilities.dp(190f))
         }
 
         override fun onDraw(canvas: Canvas) {
             canvas.drawColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourceProvider))
-            val enabled = ExInuConfig.iosMessageTails
-            incoming.previewIosTail = enabled
-            outgoing.previewIosTail = enabled
             val w = width.toFloat()
-            val h = height.toFloat()
-            val margin = AndroidUtilities.dp(28f).toFloat()
-            val bubbleW = minOf(w - margin * 2, AndroidUtilities.dp(190f).toFloat())
-            val bubbleH = AndroidUtilities.dp(46f).toFloat()
+            val margin = AndroidUtilities.dp(18f).toFloat()
+            val gap = AndroidUtilities.dp(14f).toFloat()
+            val bubbleW = ((w - margin * 2 - gap) / 2f).coerceAtLeast(AndroidUtilities.dp(110f).toFloat())
+            val bubbleH = AndroidUtilities.dp(48f).toFloat()
+            val top1 = AndroidUtilities.dp(16f).toFloat()
+            val top2 = top1 + bubbleH + AndroidUtilities.dp(22f)
+            val col2 = margin + bubbleW + gap
             val fm = textPaint.fontMetrics
 
-            val inTop = AndroidUtilities.dp(14f).toFloat()
-            inboundRect(incoming, margin, inTop, margin + bubbleW, inTop + bubbleH)
-            fillPaint.color = Theme.getColor(Theme.key_chat_inBubble, resourceProvider)
-            incoming.draw(canvas, fillPaint)
+            drawBubble(canvas, inText, margin, top1, margin + bubbleW, top1 + bubbleH, false)
             textPaint.color = Theme.getColor(Theme.key_chat_messageTextIn, resourceProvider)
-            canvas.drawText(getString(R.string.ExinuTailSampleIn), margin + AndroidUtilities.dp(16f), inTop + bubbleH / 2f - (fm.ascent + fm.descent) / 2f, textPaint)
+            drawCenteredText(canvas, getString(R.string.ExinuTailSampleIn), margin, margin + bubbleW, top1, bubbleH, fm)
 
-            val outTop = h - bubbleH - AndroidUtilities.dp(14f)
-            val outRight = w - margin
-            inboundRect(outgoing, outRight - bubbleW, outTop, outRight, outTop + bubbleH)
-            fillPaint.color = Theme.getColor(Theme.key_chat_outBubble, resourceProvider)
-            outgoing.draw(canvas, fillPaint)
+            drawBubble(canvas, inMedia, col2, top1, col2 + bubbleW, top1 + bubbleH, true)
+
+            drawBubble(canvas, outMedia, margin, top2, margin + bubbleW, top2 + bubbleH, true)
+
+            drawBubble(canvas, outText, col2, top2, col2 + bubbleW, top2 + bubbleH, false)
             textPaint.color = Theme.getColor(Theme.key_chat_messageTextOut, resourceProvider)
-            canvas.drawText(getString(R.string.ExinuTailSampleOut), outRight - bubbleW + AndroidUtilities.dp(16f), outTop + bubbleH / 2f - (fm.ascent + fm.descent) / 2f, textPaint)
+            drawCenteredText(canvas, getString(R.string.ExinuTailSampleOut), col2, col2 + bubbleW, top2, bubbleH, fm)
         }
 
-        private fun inboundRect(drawable: MessageDrawable, left: Float, top: Float, right: Float, bottom: Float) {
-            drawable.setBounds(left.toInt(), top.toInt(), right.toInt(), bottom.toInt())
+        private fun drawBubble(canvas: Canvas, drawable: MessageDrawable, left: Float, top: Float, right: Float, bottom: Float, media: Boolean) {
+            val l = left.toInt()
+            val t = top.toInt()
+            val r = right.toInt()
+            val b = bottom.toInt()
+            drawable.setTop(t, r - l, b - t, false, false)
+            drawable.setBounds(l, t, r, b)
+            drawable.draw(canvas)
+            if (media) {
+                val radius = AndroidUtilities.dp(8f).toFloat()
+                val insetX = AndroidUtilities.dp(12f).toFloat()
+                val insetY = AndroidUtilities.dp(9f).toFloat()
+                mediaPaint.color = if (drawable === outMedia) 0x2EFFFFFF else 0x22000000
+                canvas.drawRoundRect(left + insetX, top + insetY, right - insetX, bottom - insetY, radius, radius, mediaPaint)
+                mediaPaint.color = if (drawable === outMedia) 0x4DFFFFFF else 0x33000000
+                canvas.drawCircle(right - insetX - AndroidUtilities.dp(12f), top + insetY + AndroidUtilities.dp(10f), AndroidUtilities.dp(4f).toFloat(), mediaPaint)
+            }
+        }
+
+        private fun drawCenteredText(canvas: Canvas, text: String, left: Float, right: Float, top: Float, height: Float, fm: Paint.FontMetrics) {
+            canvas.drawText(text, left + AndroidUtilities.dp(14f), top + height / 2f - (fm.ascent + fm.descent) / 2f, textPaint)
         }
     }
 

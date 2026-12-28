@@ -12,6 +12,7 @@ import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.text.SpannableString
 import android.text.Spanned
+import android.text.method.LinkMovementMethod
 import android.text.style.URLSpan
 import android.view.Gravity
 import android.view.View
@@ -117,6 +118,18 @@ class ExInuBannerView(
                 setTextColor(0xB3FFFFFF.toInt())
                 setPadding(0, dp(6f), 0, 0)
                 linksClickable = true
+                movementMethod = LinkMovementMethod.getInstance()
+            })
+            val basedOnCherrygram = getString(R.string.ExinuBasedOnCherrygram)
+            textBox.addView(TextView(context).apply {
+                text = SpannableString(basedOnCherrygram).apply {
+                    setSpan(URLSpan("https://github.com/arsLan4k1390/Cherrygram"), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                textSize = 11f
+                setTextColor(0xB3FFFFFF.toInt())
+                setPadding(0, dp(2f), 0, 0)
+                linksClickable = true
+                movementMethod = LinkMovementMethod.getInstance()
             })
         }
         content.addView(textBox, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)

@@ -404,6 +404,7 @@ public class NotificationCenter {
     public static int pluginsPySdkInfoChanged = totalEvents++;
     public static int pluginAnalyzerUpdateChanged = totalEvents++;
     public static int pluginCatalogUpdated = totalEvents++;
+    public static final int exinuBubbleSettingsChanged = totalEvents++;
     public static int playerColorsChanged = totalEvents++;
     public static int exportStateChanged = totalEvents++;
 

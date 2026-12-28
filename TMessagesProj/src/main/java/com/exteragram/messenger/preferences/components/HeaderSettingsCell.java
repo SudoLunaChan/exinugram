@@ -119,7 +119,21 @@ public class HeaderSettingsCell extends LinearLayout implements CustomPreference
         subtitleTextView.setMaxLines(0);
         subtitleTextView.setSingleLine(false);
         subtitleTextView.setPadding(0, 0, 0, 0);
-        addView(subtitleTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER | Gravity.TOP, 60, 2, 60, 28));
+        addView(subtitleTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER | Gravity.TOP, 60, 2, 60, 0));
+
+        TextView cherrygramTextView = new TextView(context);
+        cherrygramTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+        cherrygramTextView.setTypeface(AndroidUtilities.bold());
+        cherrygramTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        cherrygramTextView.setLineSpacing(AndroidUtilities.dp(2), 1f);
+        cherrygramTextView.setText(LocaleController.getString(R.string.ExinuBasedOnCherrygram));
+        cherrygramTextView.setOnClickListener(v -> org.telegram.messenger.browser.Browser.openUrl(v.getContext(), "https://github.com/arsLan4k1390/Cherrygram"));
+        cherrygramTextView.setGravity(Gravity.CENTER);
+        cherrygramTextView.setLines(0);
+        cherrygramTextView.setMaxLines(0);
+        cherrygramTextView.setSingleLine(false);
+        cherrygramTextView.setPadding(0, 0, 0, 0);
+        addView(cherrygramTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER | Gravity.TOP, 60, 0, 60, 28));
     }
 
     private Path getPath() {

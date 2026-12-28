@@ -40,7 +40,6 @@ import android.view.animation.DecelerateInterpolator
 import android.view.animation.Interpolator
 import android.view.animation.OvershootInterpolator
 import androidx.recyclerview.widget.RecyclerView
-import com.exteragram.messenger.removeMessageTail
 import com.exteragram.messenger.exinu.ExInuConfig
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.MessageObject
@@ -426,11 +425,8 @@ half4 main(float2 xy) {
         }
     }
 
-    private fun tailRemoved(): Boolean = try {
-        removeMessageTail
-    } catch (t: Throwable) {
-        false
-    }
+    private fun tailRemoved(): Boolean =
+        ExInuConfig.bubbleTailStyle == ExInuConfig.TAIL_NONE
 
     // Effect contract used by the single Choreographer loop.
     private interface Effect {

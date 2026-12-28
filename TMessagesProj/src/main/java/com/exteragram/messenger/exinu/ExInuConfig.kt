@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import org.telegram.messenger.ApplicationLoader
+import org.telegram.messenger.NotificationCenter
 import java.util.concurrent.ConcurrentHashMap
 
 object ExInuConfig {
@@ -286,12 +287,117 @@ object ExInuConfig {
         get() = getInt("motionBlurIntensity", 18).coerceIn(0, 100)
         set(value) = setInt("motionBlurIntensity", value.coerceIn(0, 100))
 
-    /** iOS-style curved message bubble tails. */
+    /** Message bubble tail styles. Numeric values match Cherrygram. */
+    const val TAIL_TELEGRAM = 0
+    const val TAIL_IOS = 1
+    const val TAIL_NONE = 2
+
+    private const val BUBBLE_STROKE_WIDTH_DEFAULT = 4
+
+    @Volatile
+    private var bubbleTailMigrated = false
+
+    private fun migrateBubbleTailIfNeeded() {
+        if (bubbleTailMigrated) return
+        synchronized(this) {
+            if (bubbleTailMigrated) return
+            val p = prefs
+            if (!p.contains("bubbleTailStyle")) {
+                val style = if (p.contains("iosMessageTails")) {
+                    if (p.getBoolean("iosMessageTails", true)) {
+                        TAIL_IOS
+                    } else if (com.exteragram.messenger.removeMessageTail) {
+                        TAIL_NONE
+                    } else {
+                        TAIL_TELEGRAM
+                    }
+                } else {
+                    TAIL_IOS
+                }
+                intCache["bubbleTailStyle"] = style
+                p.edit { putInt("bubbleTailStyle", style) }
+            }
+            bubbleTailMigrated = true
+        }
+    }
+
+    private fun reloadBubbleSettings(remeasure: Boolean = false) {
+        org.telegram.ui.ActionBar.MessageDrawable.cgReloadBubbleSettings()
+        NotificationCenter.getGlobalInstance()
+            .postNotificationNameOnUIThread(NotificationCenter.exinuBubbleSettingsChanged, remeasure)
+    }
+
+    /**
+     * Legacy exteraGram setting kept as a compatibility alias:
+     * true = iOS tail; false = no tail when exteraGram's remove-tail option is
+     * enabled, otherwise Telegram tail.
+     */
     @get:JvmStatic
     @set:JvmStatic
     var iosMessageTails: Boolean
-        get() = getBoolean("iosMessageTails", true)
-        set(value) = setBoolean("iosMessageTails", value)
+        get() = bubbleTailStyle == TAIL_IOS
+        set(value) {
+            bubbleTailStyle = when {
+                value -> TAIL_IOS
+                com.exteragram.messenger.removeMessageTail -> TAIL_NONE
+                else -> TAIL_TELEGRAM
+            }
+        }
+
+    /** Bubble tail style: TAIL_TELEGRAM, TAIL_IOS or TAIL_NONE. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var bubbleTailStyle: Int
+        get() {
+            migrateBubbleTailIfNeeded()
+            val value = getInt("bubbleTailStyle", TAIL_IOS)
+            return if (value in TAIL_TELEGRAM..TAIL_NONE) value else TAIL_IOS
+        }
+        set(value) {
+            migrateBubbleTailIfNeeded()
+            setInt("bubbleTailStyle", value.coerceIn(TAIL_TELEGRAM, TAIL_NONE))
+            reloadBubbleSettings()
+        }
+
+    /** Optional bubble outline stroke. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var bubbleStroke: Boolean
+        get() = getBoolean("bubbleStroke", false)
+        set(value) {
+            setBoolean("bubbleStroke", value)
+            reloadBubbleSettings(true)
+        }
+
+    /** Stroke width in quarter-dp units (4 = 1dp), matching Cherrygram. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var bubbleStrokeWidth: Int
+        get() = getInt("bubbleStrokeWidth", BUBBLE_STROKE_WIDTH_DEFAULT).coerceIn(0, 16)
+        set(value) {
+            setInt("bubbleStrokeWidth", value.coerceIn(0, 16))
+            reloadBubbleSettings(true)
+        }
+
+    /** Incoming bubble stroke color; 0 = automatic. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var bubbleStrokeColorIn: Int
+        get() = getInt("bubbleStrokeColorIn", 0)
+        set(value) {
+            setInt("bubbleStrokeColorIn", value)
+            reloadBubbleSettings(false)
+        }
+
+    /** Outgoing bubble stroke color; 0 = automatic. */
+    @get:JvmStatic
+    @set:JvmStatic
+    var bubbleStrokeColorOut: Int
+        get() = getInt("bubbleStrokeColorOut", 0)
+        set(value) {
+            setInt("bubbleStrokeColorOut", value)
+            reloadBubbleSettings(false)
+        }
 
     /** Slower, longer deceleration for list flings to feel closer to iOS. */
     @get:JvmStatic

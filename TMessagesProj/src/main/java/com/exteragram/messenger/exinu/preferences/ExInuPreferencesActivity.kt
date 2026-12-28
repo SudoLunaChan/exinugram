@@ -44,7 +44,7 @@ class ExInuPreferencesActivity : ExInuHubActivity() {
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         items.add(banner(R.drawable.exinu_banner_marin_1, R.string.ExinuSettingsTitle, R.string.ExinuHeroSubtitle, hero = true))
-        items.add(UItem.asShadow(getString(R.string.ExinuBasedOn)))
+        items.add(UItem.asShadow(getString(R.string.ExinuBasedOn) + "\n" + getString(R.string.ExinuBasedOnCherrygram)))
 
         items.add(UItem.asHeader(getString(R.string.ExinuHubSection)))
         items.add(

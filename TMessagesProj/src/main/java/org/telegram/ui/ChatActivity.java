@@ -3192,6 +3192,7 @@ public class ChatActivity extends BaseFragment implements
         }
 
         observersGroup = getNotificationCenter().createObserversGroup(this);
+        observersGroup.addGlobal(NotificationCenter.exinuBubbleSettingsChanged);
 
         getNotificationCenter().addPostponeNotificationsCallback(postponeNotificationsWhileLoadingCallback);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.closeChats);
@@ -27174,6 +27175,24 @@ public class ChatActivity extends BaseFragment implements
                 } else {
                     pluginsMenuItem.setVisibility(View.GONE);
                 }
+            }
+        } else if (id == NotificationCenter.exinuBubbleSettingsChanged) {
+            final boolean remeasure = args.length > 0 && args[0] instanceof Boolean && (Boolean) args[0];
+            if (chatListView != null) {
+                final int count = chatListView.getChildCount();
+                for (int i = 0; i < count; i++) {
+                    View child = chatListView.getChildAt(i);
+                    if (child instanceof ChatMessageCell) {
+                        if (remeasure) {
+                            child.requestLayout();
+                        }
+                        child.invalidate();
+                    }
+                }
+                if (remeasure) {
+                    chatListView.requestLayout();
+                }
+                chatListView.invalidate();
             }
         } else if (id == NotificationCenter.joinedGroup) {
             final long chatId = (long) args[0];
