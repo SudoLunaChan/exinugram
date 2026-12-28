@@ -1337,3 +1337,5 @@ public class MessageDrawable extends Drawable {
         return cgHasStroke(type, compact, hasOverrideColor) ? cgGetStrokeWidthGap() : 0;
     }
     /** Cherrygram finish */
+
+}
