@@ -1,0 +1,6 @@
+<!-- ExInuGram profile actions, 2026-12-27. GPL-3.0-or-later. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M3.69,2.64 C4.89,1.56 6.17,1.12 7.17,2.32 L9.46,5.65 C10.15,6.74 9.84,7.55 9.12,8.33 L7.97,9.5 Q7.52,10.01 7.97,10.72 C9.43,13.02 10.98,14.62 13.28,16.03 Q14,16.48 14.5,16.03 L15.67,14.88 C16.51,14.10 17.31,13.92 18.35,14.54 L21.68,16.83 C22.88,17.83 22.44,19.11 21.36,20.31 C19.97,21.91 18.57,22.48 16.44,21.99 C13.07,21.21 9.89,18.83 7.16,16.12 C4.55,13.45 2.65,10.55 2.01,7.56 C1.52,5.43 2.09,4.03 3.69,2.64 Z"/>
+</vector>

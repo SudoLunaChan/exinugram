@@ -34,6 +34,7 @@ import com.exteragram.messenger.ExteraConfig;
 import com.exteragram.messenger.utils.ui.GlassUiHelper;
 
 import org.telegram.messenger.AndroidUtilities;
+import com.exteragram.messenger.exinu.glass.ExInuProfileControlGlass;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
@@ -87,6 +88,36 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     private BlurredBackgroundDrawable glassBack;
     private BlurredBackgroundDrawable glassMenu;
     private BlurredBackgroundDrawable glassDone;
+    private ExInuProfileControlGlass.Scene profileScene;
+    private ExInuProfileControlGlass[] profileControls;
+    private final RectF profileBounds = new RectF();
+
+    /** Liquid-glass profile controls share the profile refraction scene. */
+    public void setProfileScene(ExInuProfileControlGlass.Scene scene) {
+        profileScene = scene;
+        if (profileControls == null) profileControls = new ExInuProfileControlGlass[5];
+        invalidate();
+    }
+
+    private void drawHeaderButton(Canvas canvas, BlurredBackgroundDrawable drawable, int index, int inset) {
+        final float fraction = profileScene == null ? 0f : profileScene.headerStrength();
+        if (fraction <= 0f) {
+            drawable.draw(canvas);
+            return;
+        }
+        final int alpha = drawable.getAlpha();
+        if (alpha <= 0) return;
+        if (fraction < 1f) {
+            drawable.setAlpha(Math.round(alpha * (1f - fraction)));
+            drawable.draw(canvas);
+            drawable.setAlpha(alpha);
+        }
+        if (profileControls[index] == null) profileControls[index] = new ExInuProfileControlGlass();
+        profileBounds.set(drawable.getBounds());
+        profileBounds.inset(inset, inset);
+        profileControls[index].draw(canvas, profileScene, this, profileBounds,
+                alpha / 255f * fraction, profileScene.whiteInk(), 0f);
+    }
     private float glassMenuRadius = -1;
     private BlurredBackgroundDrawableViewFactory glassFactory;
     private BlurredBackgroundColorProvider glassColorProvider;
@@ -344,7 +375,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
             final float hw = backButton.getWidth() / 2f * backButton.getScaleX(), hh = backButton.getHeight() / 2f * backButton.getScaleY();
             glassBack.setBounds((int) (cx - hw) - p, (int) (cy - hh) - p, (int) (cx + hw) + p, (int) (cy + hh) + p);
             glassBack.setAlpha((int) (255 * backButton.getAlpha()));
-            glassBack.draw(canvas);
+            drawHeaderButton(canvas, glassBack, 0, p);
         }
 
         if (glassDone != null && doneButton != null && doneButton.drawsGlass() && doneButton.getVisibility() == VISIBLE && doneButton.getAlpha() > 0) {
@@ -352,7 +383,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
             final float hw = doneButton.getWidth() / 2f * doneButton.getScaleX(), hh = doneButton.getHeight() / 2f * doneButton.getScaleY();
             glassDone.setBounds((int) (cx - hw) - p, (int) (cy - hh) - p, (int) (cx + hw) + p, (int) (cy + hh) + p);
             glassDone.setAlpha((int) (255 * doneButton.getAlpha()));
-            glassDone.draw(canvas);
+            drawHeaderButton(canvas, glassDone, 1, p);
         }
 
         if (glassMenu != null) {
@@ -367,7 +398,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
                 }
                 glassMenu.setBounds((int) menuPillRect.left - p, (int) menuPillRect.top - p, (int) menuPillRect.right + p, (int) menuPillRect.bottom + p);
                 glassMenu.setAlpha((int) (255 * alpha));
-                glassMenu.draw(canvas);
+                drawHeaderButton(canvas, glassMenu, 3, p);
             }
         }
 

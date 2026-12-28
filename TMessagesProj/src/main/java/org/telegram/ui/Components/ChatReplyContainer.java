@@ -5,6 +5,7 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
@@ -47,6 +48,18 @@ public class ChatReplyContainer extends FrameLayout {
 
     public Layout current() {
         return layouts[0];
+    }
+
+    private boolean exinuCompact;
+
+    /** ExInu: inside the split composer's glass field, a thin line instead of the icon. */
+    public void setExInuCompact(boolean compact) {
+        if (exinuCompact != compact) {
+            exinuCompact = compact;
+            for (Layout layout : layouts) {
+                layout.invalidate();
+            }
+        }
     }
 
     public void switchLayouts() {
@@ -173,6 +186,30 @@ public class ChatReplyContainer extends FrameLayout {
         public boolean dispatchTouchEvent(MotionEvent ev) {
             if (!active) return false;
             return super.dispatchTouchEvent(ev);
+        }
+
+        private Paint exinuLinePaint;
+
+        @Override
+        protected void dispatchDraw(Canvas canvas) {
+            if (exinuCompact) {
+                if (exinuLinePaint == null) {
+                    exinuLinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                }
+                exinuLinePaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_defaultText, resourcesProvider), 0.45f));
+                final float x = name.getX() - dp(10) - (image.getVisibility() == View.VISIBLE && image.getX() < name.getX() ? name.getX() - image.getX() : 0);
+                AndroidUtilities.rectTmp.set(x - dp(1.5f), dp(7), x + dp(1.5f), dp(41));
+                canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(1.5f), dp(1.5f), exinuLinePaint);
+            }
+            super.dispatchDraw(canvas);
+        }
+
+        @Override
+        protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+            if (exinuCompact && child == icon) {
+                return false;
+            }
+            return super.drawChild(canvas, child, drawingTime);
         }
 
         @Override

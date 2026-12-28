@@ -17,7 +17,10 @@ import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 
+import com.exteragram.messenger.exinu.glass.ExInuLiquidPressEffect;
+
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.blur3.BlurredBackgroundWithFadeDrawable;
@@ -101,7 +104,109 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
         if (underKeyboardBackgroundDrawable != null) {
             underKeyboardBackgroundDrawable.updateColors();
         }
+        for (BlurredBackgroundDrawable drawable : exinuSegmentDrawables) {
+            if (drawable != null) {
+                drawable.updateColors();
+            }
+        }
         invalidate();
+    }
+
+    /* ExInu: split input glass pieces (menu, attach, field, send) */
+
+    /**
+     * Provides the visible bounds of the composer's pieces as [left, right] pairs in this view's
+     * coordinates. A negative left skips that piece. Returning false draws the single island.
+     */
+    public interface ExInuSegmentsProvider {
+        boolean getSegments(float[] out);
+
+        /** The liquid press effect of a piece, or null. */
+        default ExInuLiquidPressEffect getPress(int segment) {
+            return null;
+        }
+    }
+
+    public static final int EXINU_SEGMENT_MENU = 0, EXINU_SEGMENT_ATTACH = 1, EXINU_SEGMENT_FIELD = 2, EXINU_SEGMENT_SEND = 3;
+    public static final int EXINU_SEGMENT_COUNT = 4;
+    /** After the pairs: the height of the attach piece when it also carries the AI button. */
+    public static final int EXINU_SEGMENT_ATTACH_HEIGHT = EXINU_SEGMENT_COUNT * 2;
+    public static final int EXINU_SEGMENT_VALUES = EXINU_SEGMENT_COUNT * 2 + 1;
+
+    private ExInuSegmentsProvider exinuSegmentsProvider;
+    private Utilities.Callback0Return<BlurredBackgroundDrawable> exinuSegmentFactory;
+    private final BlurredBackgroundDrawable[] exinuSegmentDrawables = new BlurredBackgroundDrawable[EXINU_SEGMENT_COUNT];
+    private final float[] exinuSegments = new float[EXINU_SEGMENT_VALUES];
+    private final RectF exinuMovedRect = new RectF();
+    private int exinuSegmentsAlpha = 255;
+
+    public void setExInuSegments(Utilities.Callback0Return<BlurredBackgroundDrawable> factory, ExInuSegmentsProvider provider) {
+        exinuSegmentFactory = factory;
+        exinuSegmentsProvider = provider;
+        invalidate();
+    }
+
+    private BlurredBackgroundDrawable exinuSegmentDrawable(int index) {
+        BlurredBackgroundDrawable drawable = exinuSegmentDrawables[index];
+        if (drawable == null && exinuSegmentFactory != null) {
+            drawable = exinuSegmentDrawables[index] = exinuSegmentFactory.run();
+            if (drawable != null) {
+                drawable.setPadding(dp(7));
+                drawable.setRadius(dp(INPUT_BUBBLE_RADIUS));
+            }
+        }
+        return drawable;
+    }
+
+    /** Draws the pieces around the island bounds; false when the split is inactive. */
+    private boolean drawExInuSegments(Canvas canvas, Rect island) {
+        if (exinuSegmentsProvider == null || inputBubbleOffsetLeft != 0 || inputBubbleOffsetRight != 0
+                || !exinuSegmentsProvider.getSegments(exinuSegments)) {
+            return false;
+        }
+        final int pad = dp(7);
+        final int buttonTop = Math.max(island.top, island.bottom - dp(INPUT_BUBBLE_RADIUS * 2) - pad * 2);
+        for (int i = 0; i < EXINU_SEGMENT_COUNT; i++) {
+            final float left = exinuSegments[i * 2], right = exinuSegments[i * 2 + 1];
+            if (left < 0 || right - left < dp(8)) {
+                continue;
+            }
+            final BlurredBackgroundDrawable drawable = exinuSegmentDrawable(i);
+            if (drawable == null) {
+                return false;
+            }
+            int top = i == EXINU_SEGMENT_FIELD ? island.top : buttonTop;
+            int bottom = island.bottom;
+            if (i == EXINU_SEGMENT_ATTACH && exinuSegments[EXINU_SEGMENT_ATTACH_HEIGHT] > dp(INPUT_BUBBLE_RADIUS * 2)) {
+                top = Math.max(island.top, island.bottom - Math.round(exinuSegments[EXINU_SEGMENT_ATTACH_HEIGHT]) - pad * 2);
+            } else if (i == EXINU_SEGMENT_ATTACH || i == EXINU_SEGMENT_SEND) {
+                final int inset = Math.max(0, Math.round((bottom - top - pad * 2 - (right - left)) / 2f));
+                top += inset;
+                bottom -= inset;
+            }
+            drawable.setAlpha(exinuSegmentsAlpha);
+            final ExInuLiquidPressEffect press = exinuSegmentsProvider.getPress(i);
+            if (press == null || !press.isActive()) {
+                drawable.setRadius(dp(INPUT_BUBBLE_RADIUS));
+                drawable.setBounds(Math.round(left) - pad, top, Math.round(right) + pad, bottom);
+                drawable.draw(canvas);
+                continue;
+            }
+            final float visibleTop = top + pad, visibleBottom = bottom - pad;
+            press.mapRect(left, visibleTop, right, visibleBottom, exinuMovedRect);
+            drawable.setRadius(dp(INPUT_BUBBLE_RADIUS) * ExInuLiquidPressEffect.radiusScale(right - left, visibleBottom - visibleTop, exinuMovedRect));
+            drawable.setBounds(
+                Math.round(exinuMovedRect.left) - pad, Math.round(exinuMovedRect.top) - pad,
+                Math.round(exinuMovedRect.right) + pad, Math.round(exinuMovedRect.bottom) + pad);
+            drawable.draw(canvas);
+            canvas.save();
+            canvas.translate(exinuMovedRect.left, exinuMovedRect.top);
+            press.drawGlow(canvas, exinuMovedRect.width(), exinuMovedRect.height(),
+                Math.min(Math.min(exinuMovedRect.width(), exinuMovedRect.height()) / 2f,
+                    dp(INPUT_BUBBLE_RADIUS) * ExInuLiquidPressEffect.radiusScale(right - left, visibleBottom - visibleTop, exinuMovedRect)));
+            canvas.restore();
+        }
+        return true;
     }
 
 
@@ -265,7 +370,7 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
-        underKeyboardBackgroundDrawable.setBounds(
+        if (underKeyboardBackgroundDrawable != null) underKeyboardBackgroundDrawable.setBounds(
             0,
             getMeasuredHeight() - (int) imeBottomInset,
             getMeasuredWidth(),
@@ -284,8 +389,11 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
         tmpRect.offset(0, blurTop + (int) bubbleInputTranlationY);
 
         blurredBackgroundDrawable.setBounds(tmpRect);
-        if (drawInputBackground)
-            blurredBackgroundDrawable.draw(canvas);
+        if (drawInputBackground) {
+            if (!drawExInuSegments(canvas, tmpRect)) {
+                blurredBackgroundDrawable.draw(canvas);
+            }
+        }
 
         if (needDrawInAppKeyboard) {
             underKeyboardBackgroundDrawable.draw(canvas);
@@ -335,10 +443,10 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
     }
 
     public void setInputBubbleAlpha(int alpha) {
+        exinuSegmentsAlpha = alpha;
         if (blurredBackgroundDrawable != null) {
             blurredBackgroundDrawable.setAlpha(alpha);
         }
-
     }
 
     private void checkDrawableBounds() {

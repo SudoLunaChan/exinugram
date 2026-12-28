@@ -1,0 +1,6 @@
+<!-- ExInuGram profile actions, 2026-12-27. GPL-3.0-or-later. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M1.6800000000000002,12 a2.32,2.32 0,1 0,4.64 0 a2.32,2.32 0,1 0,-4.64 0 z M9.68,12 a2.32,2.32 0,1 0,4.64 0 a2.32,2.32 0,1 0,-4.64 0 z M17.68,12 a2.32,2.32 0,1 0,4.64 0 a2.32,2.32 0,1 0,-4.64 0 z"/>
+</vector>

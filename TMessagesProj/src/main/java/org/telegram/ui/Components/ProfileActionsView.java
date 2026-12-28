@@ -22,6 +22,7 @@ import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
+import android.util.SparseArray;
 import android.text.Layout;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -48,6 +49,10 @@ import com.exteragram.messenger.icons.IconManager;
 import com.exteragram.messenger.utils.system.VibratorUtils;
 import com.exteragram.messenger.utils.ui.MonetUtils;
 import com.exteragram.messenger.utils.ui.ProfileUiHelper;
+import com.exteragram.messenger.exinu.ExInuConfig;
+import com.exteragram.messenger.exinu.glass.ExInuLiquidPressEffect;
+import com.exteragram.messenger.exinu.glass.ExInuProfileControlGlass;
+import com.exteragram.messenger.exinu.glass.ExInuProfileGlassTone;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
@@ -78,8 +83,8 @@ public class ProfileActionsView extends View {
     };
 
     private final List<Action> actions = new ArrayList<>();
-    private final Paint paint = new Paint();
-    private final Paint shaderPaint = new Paint();
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint shaderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint containerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final boolean material3;
     private float parentExpanded;
@@ -132,11 +137,12 @@ public class ProfileActionsView extends View {
 
     @Nullable
     private BlurredBackgroundDrawableViewFactory glassFactory;
+    private final SparseArray<ExInuLiquidPressEffect> presses = new SparseArray<>();
     private final ArrayList<BlurredBackgroundDrawable> glass = new ArrayList<>();
     private int glassUsed;
 
     private int activeCount = 0;
-    private final int targetHeight;
+    private int targetHeight;
     private float currentHeight = 0;
 
     private OnActionClickListener onActionClickListener = null;
@@ -171,13 +177,15 @@ public class ProfileActionsView extends View {
     public static final int KEY_EDIT_INFO = 16;
     public static final int KEY_SETTINGS = 17;
     public static final int KEY_OPEN_CHANNEL = 18;
+    public static final int KEY_SEARCH = 19;
+    public static final int KEY_MORE = 20;
 
     private boolean isApplying;
     private boolean isNotificationsEnabled;
 
     private Action callAction = null;
     private Action firstAction, lastAction;
-    final float xpadding;
+    float xpadding;
     final float ypadding;
     final float top;
     final float textPadding;
@@ -323,11 +331,93 @@ public class ProfileActionsView extends View {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        setMeasuredDimension(
-                MeasureSpec.getSize(widthMeasureSpec),
-                MeasureSpec.makeMeasureSpec((int) (targetHeight + top + ypadding), MeasureSpec.EXACTLY)
-        );
+        final int width = MeasureSpec.getSize(widthMeasureSpec);
+        if (profileScene != null && !material3 && width > 0) {
+            xpadding = Math.min(dpf2(44f), width * .10f);
+            targetHeight = dp(18 + ExInuProfileGlassTone.actionDp(width / AndroidUtilities.density));
+        }
+        setMeasuredDimension(width, MeasureSpec.makeMeasureSpec((int) (targetHeight + top + ypadding), MeasureSpec.EXACTLY));
         measureActions();
+    }
+
+    private void getCircle(RectF out, Action action) {
+        if (profileScene == null) {
+            out.set(action.rect);
+            return;
+        }
+        final float diameter = ExInuProfileGlassTone.circle(getMeasuredWidth(), action.rect.height(),
+                AndroidUtilities.density, action.rect.width());
+        final float left = action.rect.centerX() - diameter * .5f;
+        out.set(left, action.rect.top, left + diameter, action.rect.top + diameter);
+    }
+
+    /** A button's circle as it was last drawn, in this view's coordinates. */
+    public interface DrawnButton {
+        void add(RectF circle, float radius, float alpha);
+    }
+
+    private float drawnAlpha;
+    private float drawnClipBottom;
+    private final RectF drawnRect = new RectF();
+
+    public void forEachDrawnButton(DrawnButton callback) {
+        if (drawnAlpha <= 0f) return;
+        for (int i = 0, c = actions.size(); i < c; i++) {
+            final Action action = actions.get(i);
+            if (action.isDeleted) continue;
+            getCircle(drawnRect, action);
+            drawnRect.inset(drawnRect.width() / 2.0f * (1.0f - action.getScale()),
+                    drawnRect.height() / 2.0f * (1.0f - action.getScale()));
+            if (drawnRect.isEmpty() || drawnRect.bottom > drawnClipBottom) continue;
+            final float radius = Math.min(getRoundRadius(), drawnRect.width() / 2f);
+            if (glassDrawn && action.press != null && action.press.isActive()) {
+                action.press.mapRect(drawnRect.left, drawnRect.top, drawnRect.right, drawnRect.bottom, drawnRect);
+            }
+            callback.add(drawnRect, radius, action.getAlpha() * drawnAlpha);
+        }
+    }
+
+    private ExInuProfileControlGlass.Scene profileScene;
+    private boolean glassDrawn;
+    private final RectF glassRect = new RectF();
+
+    public void setProfileScene(ExInuProfileControlGlass.Scene scene) {
+        if (profileScene != scene) {
+            profileScene = scene;
+            invalidate();
+        }
+    }
+
+    private float whiteContent() {
+        final boolean isButtonColorLight = isButtonColorLight();
+        if (!hasColorById) return Theme.isCurrentThemeDark() ? 1 : parentExpanded;
+        return !isButtonColorLight ? 1 : MathUtils.clamp((parentExpanded - 0.75f) / 0.25f, 0, 1);
+    }
+
+    private ExInuLiquidPressEffect ensurePress(Action action) {
+        if (action.press == null) {
+            action.press = presses.get(action.key);
+            if (action.press == null) {
+                action.press = new ExInuLiquidPressEffect(this);
+                presses.put(action.key, action.press);
+            }
+        }
+        return action.press;
+    }
+
+    private void drawGlassButtons(Canvas canvas, float r, float alphaFraction) {
+        final float white = whiteContent();
+        for (int i = 0, c = actions.size(); i < c; i++) {
+            final Action action = actions.get(i);
+            if (action.isDeleted) continue;
+            getCircle(glassRect, action);
+            glassRect.inset(glassRect.width() / 2.0f * (1.0f - action.getScale()),
+                    glassRect.height() / 2.0f * (1.0f - action.getScale()));
+            final ExInuLiquidPressEffect press = ensurePress(action);
+            press.mapRect(glassRect.left, glassRect.top, glassRect.right, glassRect.bottom, glassRect);
+            action.glass.draw(canvas, profileScene, this, glassRect, action.getAlpha() * alphaFraction,
+                    white > .5f, press.getPressProgress());
+        }
     }
 
     public void updatePosition(float y, float newHeight) {
@@ -337,17 +427,23 @@ public class ProfileActionsView extends View {
     }
 
     private float getGap() {
-        return material3 ? ProfileUiHelper.getContainerGap(getMeasuredWidth() - xpadding * 2f, activeCount) : isSegmentedMode() ? dp(2) : xpadding / 2f;
+        if (material3) return ProfileUiHelper.getContainerGap(getMeasuredWidth() - xpadding * 2f, activeCount);
+        if (profileScene != null) return xpadding / 3f;
+        return isSegmentedMode() ? dp(2) : xpadding / 2f;
     }
 
     private float getItemWidth() {
         int w = getMeasuredWidth();
         float betweenPadding = getGap();
-        return (w - betweenPadding * (activeCount - 1) - xpadding * 2f) / activeCount;
+        return (w - betweenPadding * (activeCount - 1) - xpadding * 2f) / Math.max(1, activeCount);
     }
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
+        glassUsed = 0;
+        drawnAlpha = 0f;
+        glassDrawn = profileScene != null;
+        drawnClipBottom = clipHeight >= 0f ? clipHeight - getY() : Float.MAX_VALUE;
         if (clipHeight >= 0f) {
             final float bottom = clipHeight - getY();
             if (bottom <= 0) {
@@ -387,6 +483,24 @@ public class ProfileActionsView extends View {
         }
         firstAction = newFirstAction;
         lastAction = newLastAction;
+
+        if (profileScene != null) {
+            final float glassFraction = Utilities.clamp01(height / targetHeight);
+            final float glassAlpha = Utilities.clamp01((glassFraction - 0.2f) / 0.8f);
+            if (glassAlpha <= 0f) return;
+            drawnAlpha = glassAlpha;
+            drawGlassButtons(canvas, r, glassAlpha);
+            final float glassTextAlpha = Utilities.clamp01((glassFraction - 0.4f) / 0.6f);
+            if (glassTextAlpha > 0f) {
+                for (int i = 0; i < c; i++) {
+                    final Action action = actions.get(i);
+                    if (action.isDeleted) continue;
+                    if (action.press == null) ensurePress(action);
+                    drawAction(canvas, action, glassFraction, glassTextAlpha);
+                }
+            }
+            return;
+        }
 
         if (material3) {
             drawMaterial3(canvas, height);
@@ -608,6 +722,23 @@ public class ProfileActionsView extends View {
         final float cx = action.rect.centerX();
         final float cy = action.rect.centerY();
 
+        if (glassDrawn) {
+            getCircle(glassRect, action);
+            final int drawableSize = Math.round(Math.min(dpf2(27f), glassRect.width() * .446f));
+            final float drawableR = drawableSize * .5f;
+            action.text.setMaxWidth(Math.max(1f, action.rect.width() - dp(2)));
+            final float captionHeight = Math.max(0f, action.rect.bottom - glassRect.bottom - dp(4));
+            action.textScale = Math.min(1f, captionHeight / Math.max(1f, action.text.getHeight()));
+            final float drawableTop = glassRect.centerY() - drawableR;
+            action.setBounds(
+                (int) (cx - drawableR),
+                (int) drawableTop,
+                (int) (cx + drawableR),
+                (int) (drawableTop + drawableSize)
+            );
+            return;
+        }
+
         if (material3) {
             final int iconSize = ProfileUiHelper.getIconSize();
             final float iconTop = top + (ProfileUiHelper.getContainerHeight() - iconSize) / 2f;
@@ -642,11 +773,19 @@ public class ProfileActionsView extends View {
             return;
         }
 
-        final float useFilledWhiteIcon = getFilledIconProgress(isButtonColorLight());
+        final float useFilledWhiteIcon = glassDrawn ? whiteContent() : getFilledIconProgress(isButtonColorLight());
 
-        int accentColor = Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider);
-        final int filledColor = ColorUtils.blendARGB(this.textColor, Color.WHITE, parentExpanded);
-        final int textColor = ColorUtils.blendARGB(accentColor, filledColor, useFilledWhiteIcon);
+        final int textColor;
+        if (glassDrawn) {
+            final int glyphColor = hasColorById
+                    ? ColorUtils.blendARGB(Color.BLACK, Color.WHITE, useFilledWhiteIcon)
+                    : Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
+            textColor = ColorUtils.blendARGB(glyphColor, Color.WHITE, parentExpanded);
+        } else {
+            int accentColor = Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider);
+            final int filledColor = ColorUtils.blendARGB(this.textColor, Color.WHITE, parentExpanded);
+            textColor = ColorUtils.blendARGB(accentColor, filledColor, useFilledWhiteIcon);
+        }
         updateColorFilter(textColor);
 
         canvas.save();
@@ -655,20 +794,36 @@ public class ProfileActionsView extends View {
         final float cy = action.rect.centerY();
         fraction *= action.getScale();
         canvas.scale(fraction, fraction, cx, cy);
-        canvas.clipRect(action.rect);
+        if (!glassDrawn || action.press == null || !action.press.isActive()) {
+            canvas.clipRect(action.rect);
+        }
 
         updateBounds(action);
 
-        final float textY = action.bounds.bottom + action.bounds.top - action.text.getHeight() * action.textScale / 2.0f - dp(6f);
-        canvas.save();
-        canvas.scale(action.textScale, action.textScale, cx, textY + action.text.getHeight() * action.textScale / 2.0f);
-        action.text.draw(canvas, cx - action.text.getWidth() / 2f, textY, textColor, alpha);
-        canvas.restore();
+        final float textY;
+        if (glassDrawn) {
+            textY = glassRect.bottom + dp(4);
+            canvas.save();
+            canvas.scale(action.textScale, action.textScale, cx, textY);
+            action.text.draw(canvas, cx - action.text.getWidth() / 2f, textY, textColor, alpha);
+            canvas.restore();
+            if (action.press != null && action.press.isActive()) {
+                canvas.translate(glassRect.left, glassRect.top);
+                action.press.transform(canvas, glassRect.width(), glassRect.height());
+                canvas.translate(-glassRect.left, -glassRect.top);
+            }
+        } else {
+            textY = action.bounds.bottom + action.bounds.top - action.text.getHeight() * action.textScale / 2.0f - dp(6f);
+            canvas.save();
+            canvas.scale(action.textScale, action.textScale, cx, textY + action.text.getHeight() * action.textScale / 2.0f);
+            action.text.draw(canvas, cx - action.text.getWidth() / 2f, textY, textColor, alpha);
+            canvas.restore();
+        }
 
         drawActionIcons(canvas, action, alpha, useFilledWhiteIcon);
 
         canvas.restore();
-        drawLoading(canvas, action, alpha, filledColor);
+        drawLoading(canvas, action, alpha, glassDrawn ? textColor : ColorUtils.blendARGB(this.textColor, Color.WHITE, parentExpanded));
     }
 
     private float getFilledIconProgress(boolean isButtonColorLight) {
@@ -749,8 +904,16 @@ public class ProfileActionsView extends View {
         }
 
         if (action.loadingDrawable != null) {
-            action.loadingDrawable.setBounds(material3 ? action.containerInView : action.rect);
-            if (material3) {
+            if (glassDrawn) {
+                getCircle(glassRect, action);
+                action.loadingDrawable.setBounds(glassRect);
+                action.loadingDrawable.setRadii(Math.min(getRoundRadius(), glassRect.width() * .5f));
+            } else {
+                action.loadingDrawable.setBounds(material3 ? action.containerInView : action.rect);
+            }
+            if (glassDrawn) {
+                // circle bounds and radius set above
+            } else if (material3) {
                 action.loadingDrawable.setRadii(action.containerRadiusInView);
             } else if (isSegmentedMode()) {
                 float outerRadius = getRoundRadius();
@@ -772,6 +935,9 @@ public class ProfileActionsView extends View {
     }
 
     public float getRoundRadius() {
+        if (profileScene != null) {
+            return dpf2(ExInuProfileGlassTone.actionDp(getMeasuredWidth() / AndroidUtilities.density) * .5f);
+        }
         return dp(ExteraConfig.getSectionRadiusDp());
     }
 
@@ -803,6 +969,12 @@ public class ProfileActionsView extends View {
                     downX = x;
                     downY = y;
                     downTime = System.currentTimeMillis();
+                    if (profileScene != null) {
+                        final ExInuLiquidPressEffect press = ensurePress(hit);
+                        getCircle(glassRect, hit);
+                        press.onTouch(eventAction, x - glassRect.left, y - glassRect.top);
+                        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                    }
                     hit.setPressed(true);
                     hit.rippleDrawable.setHotspot(x, y);
                     hit.rippleDrawable.setState(new int[]{android.R.attr.state_pressed, android.R.attr.state_enabled});
@@ -814,6 +986,10 @@ public class ProfileActionsView extends View {
             }
         } else if (eventAction == MotionEvent.ACTION_MOVE) {
             if (hit != null) {
+                if (profileScene != null) {
+                    getCircle(glassRect, hit);
+                    ensurePress(hit).onTouch(eventAction, x - glassRect.left, y - glassRect.top);
+                }
                 if (Math.abs(x - downX) > 20 || Math.abs(y - downY) > 20) {
                     hit.setPressed(false);
                     hit.rippleDrawable.setState(new int[]{});
@@ -822,6 +998,10 @@ public class ProfileActionsView extends View {
             }
         } else if (eventAction == MotionEvent.ACTION_UP || eventAction == MotionEvent.ACTION_CANCEL) {
             if (hit != null) {
+                if (profileScene != null) {
+                    getCircle(glassRect, hit);
+                    ensurePress(hit).onTouch(eventAction, x - glassRect.left, y - glassRect.top);
+                }
                 hit.setPressed(false);
                 hit.rippleDrawable.setState(new int[]{});
                 if (eventAction == MotionEvent.ACTION_UP && hit.rect.contains(x, y)) {
@@ -1270,6 +1450,8 @@ public class ProfileActionsView extends View {
 
     private class Action {
         int key;
+        ExInuLiquidPressEffect press;
+        final ExInuProfileControlGlass glass = new ExInuProfileControlGlass();
 
         private final ButtonBounce bounce = new ButtonBounce(ProfileActionsView.this);
         final RectF prevRect = new RectF();
@@ -1321,6 +1503,9 @@ public class ProfileActionsView extends View {
                 text = ProfileUiHelper.createLabel(cs);
                 labelFitWidth = -1;
                 return;
+            }
+            if (ExInuConfig.getAnimeProfileRedesign() && cs instanceof String) {
+                cs = cs.toString().toLowerCase(java.util.Locale.getDefault());
             }
             this.text = new Text(cs, 11, AndroidUtilities.bold())
                 .multiline(3)
@@ -1495,6 +1680,7 @@ public class ProfileActionsView extends View {
         }
 
         public float getScale() {
+            if (glassDrawn && press != null) return 1f;
             return material3 ? 1f : bounce.getScale(0.04f);
         }
 
@@ -1548,6 +1734,19 @@ public class ProfileActionsView extends View {
 
         @SuppressLint("UseCompatLoadingForDrawables")
         public void updateDrawable(@RawRes int animatedRes, @DrawableRes int filledRes, @DrawableRes int outlineRes) {
+            if (ExInuConfig.getAnimeProfileRedesign()) {
+                if (filledRes == R.drawable.filled_profile_message_24 || outlineRes == R.drawable.outline_profile_message_24) {
+                    filledRes = outlineRes = R.drawable.exinu_profile_message;
+                    animatedRes = 0;
+                } else if (filledRes == R.drawable.filled_profile_call_24 || outlineRes == R.drawable.outline_profile_call_24) {
+                    filledRes = outlineRes = R.drawable.exinu_profile_call;
+                    animatedRes = 0;
+                } else if (filledRes == R.drawable.filled_profile_mute_24 || outlineRes == R.drawable.outline_profile_mute_24
+                        || filledRes == R.drawable.filled_profile_unmute_24 || outlineRes == R.drawable.outline_profile_unmute_24) {
+                    filledRes = outlineRes = R.drawable.exinu_profile_bell;
+                    animatedRes = 0;
+                }
+            }
             if (animatedRes != 0) {
                 RLottieDrawable drawable = new RLottieDrawable(animatedRes, dp(56), dp(56), false, null);
                 drawable.setMasterParent(ProfileActionsView.this);

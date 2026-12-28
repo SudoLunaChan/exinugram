@@ -207,6 +207,9 @@ import org.telegram.ui.Components.Premium.boosts.BoostRepository;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProviderThemed;
+import com.exteragram.messenger.exinu.glass.ExInuLiquidPressEffect;
+
+import org.telegram.ui.Components.chat.ChatInputViewsContainer;
 import org.telegram.ui.Components.chat.SendButtonBlockedByTypingView;
 import org.telegram.ui.Components.chat.layouts.ChatActivitySideControlsButtonsLayout;
 import org.telegram.ui.Components.inset.WindowInsetsInAppController;
@@ -2761,6 +2764,29 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
                 return super.dispatchTouchEvent(ev);
             }
+
+            @Override
+            protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+                if (child != null && child == aiButton) {
+                    // The AI button shares the attach button's glass piece.
+                    canvas.save();
+                    exinuTransform(canvas, ChatInputViewsContainer.EXINU_SEGMENT_ATTACH, getX(), getY());
+                    final boolean result = super.drawChild(canvas, child, drawingTime);
+                    canvas.restore();
+                    return result;
+                }
+                if (child != null && (child == sendButtonContainer || child == doneButton || child == richButton)) {
+                    // The button moves with its pressed glass piece.
+                    canvas.save();
+                    final int segment = child == richButton || exinuRects[ChatInputViewsContainer.EXINU_SEGMENT_SEND].isEmpty()
+                        ? ChatInputViewsContainer.EXINU_SEGMENT_FIELD : ChatInputViewsContainer.EXINU_SEGMENT_SEND;
+                    exinuTransform(canvas, segment, getX(), getY());
+                    final boolean result = super.drawChild(canvas, child, drawingTime);
+                    canvas.restore();
+                    return result;
+                }
+                return super.drawChild(canvas, child, drawingTime);
+            }
         };
         textFieldContainer.setClipChildren(false);
         textFieldContainer.setClipToPadding(false);
@@ -2801,19 +2827,45 @@ public class ChatActivityEnterView extends FrameLayout implements
 
             @Override
             protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
-                if (child != null && child == messageEditText) {
-                    return drawMessageEditText(canvas, () -> super.drawChild(canvas, child, drawingTime));
+                if (child != null && (child == attachButton || child == botCommandsMenuButton)) {
+                    canvas.save();
+                    exinuTransform(canvas, child == attachButton ? ChatInputViewsContainer.EXINU_SEGMENT_ATTACH : ChatInputViewsContainer.EXINU_SEGMENT_MENU,
+                        textFieldContainer.getX() + getX(), textFieldContainer.getY() + getY());
+                    final boolean result = super.drawChild(canvas, child, drawingTime);
+                    canvas.restore();
+                    return result;
                 }
-                if (shouldDrawRecordedAudioPanelInParent && child == recordedAudioPanel) {
-                    return true;
+                final boolean fieldPressed = child != null && exinuPress[ChatInputViewsContainer.EXINU_SEGMENT_FIELD] != null
+                    && exinuPress[ChatInputViewsContainer.EXINU_SEGMENT_FIELD].isActive();
+                if (fieldPressed) {
+                    canvas.save();
+                    exinuTransform(canvas, ChatInputViewsContainer.EXINU_SEGMENT_FIELD,
+                        textFieldContainer.getX() + getX(), textFieldContainer.getY() + getY());
                 }
-                return super.drawChild(canvas, child, drawingTime);
+                try {
+                    if (child != null && child == messageEditText) {
+                        return drawMessageEditText(canvas, () -> super.drawChild(canvas, child, drawingTime));
+                    }
+                    if (shouldDrawRecordedAudioPanelInParent && child == recordedAudioPanel) {
+                        return true;
+                    }
+                    return super.drawChild(canvas, child, drawingTime);
+                } finally {
+                    if (fieldPressed) {
+                        canvas.restore();
+                    }
+                }
             }
         };
         frameLayout.setClipChildren(false);
         textFieldContainer.addView(frameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 0, 0, DEFAULT_HEIGHT, 0));
 
-        emojiButton = new ChatActivityEnterViewAnimatedIconView(context, 32, ChatInputIconUiHelper.getStaticIcons());
+        emojiButton = new ChatActivityEnterViewAnimatedIconView(context, 32, ChatInputIconUiHelper.getStaticIcons()) {
+            @Override
+            public void setTranslationX(float translationX) {
+                super.setTranslationX(exinuSplit() ? 0 : translationX);
+            }
+        };
         emojiButton.setContentDescription(getString(R.string.AccDescrEmojiButton));
         emojiButton.setFocusable(true);
         int padding = dp(9.5f);
@@ -2954,6 +3006,26 @@ public class ChatActivityEnterView extends FrameLayout implements
                 public boolean dispatchTouchEvent(MotionEvent event) {
                     if (getAlpha() < 0.5f) return false;
                     return super.dispatchTouchEvent(event);
+                }
+
+                @Override
+                public void setAlpha(float alpha) {
+                    super.setAlpha(exinuAttachPinned() ? 1f : alpha);
+                }
+
+                @Override
+                public void setScaleX(float scaleX) {
+                    super.setScaleX(exinuAttachPinned() ? 1f : scaleX);
+                }
+
+                @Override
+                public void setScaleY(float scaleY) {
+                    super.setScaleY(exinuAttachPinned() ? 1f : scaleY);
+                }
+
+                @Override
+                public void setTranslationX(float translationX) {
+                    super.setTranslationX(exinuSplit() ? 0 : translationX);
                 }
             };
             attachButton.setScaleType(ImageView.ScaleType.CENTER);
@@ -3666,6 +3738,13 @@ public class ChatActivityEnterView extends FrameLayout implements
             public void setAlpha(float alpha) {
                 super.setAlpha(alpha);
                 updateAttachButtonTranslationX();
+                exinuButtonsChanged();
+            }
+
+            @Override
+            public void setVisibility(int visibility) {
+                super.setVisibility(visibility);
+                exinuButtonsChanged();
             }
         };
         sendButton.setVisibility(INVISIBLE);
@@ -4099,6 +4178,18 @@ public class ChatActivityEnterView extends FrameLayout implements
             @Override
             public boolean isInactive() {
                 return !doneButtonEnabled;
+            }
+
+            @Override
+            public void setAlpha(float alpha) {
+                super.setAlpha(alpha);
+                exinuButtonsChanged();
+            }
+
+            @Override
+            public void setVisibility(int visibility) {
+                super.setVisibility(visibility);
+                exinuButtonsChanged();
             }
         };
         doneButton.setContentDescription(getString(R.string.EditMessage));
@@ -4872,12 +4963,14 @@ public class ChatActivityEnterView extends FrameLayout implements
         boolean clip = child == topView || child == textFieldContainer;
         if (clip) {
             final float separatorY = getMeasuredHeight() - animatorInputFieldHeight.getFactor();
+            final float pressSlack = exinuLastSplit && exinuPressActive() ? dp(24) : 0;
             canvas.save();
             if (child == textFieldContainer) {
-                canvas.clipRect(0, separatorY, getMeasuredWidth(), getMeasuredHeight());
+                canvas.clipRect(0, separatorY - pressSlack, getMeasuredWidth(), getMeasuredHeight() + pressSlack);
             }
             if (child == topView) {
-                canvas.clipRect(0, 0, getMeasuredWidth(), separatorY);
+                canvas.clipRect(0, -pressSlack, getMeasuredWidth(), separatorY + pressSlack);
+                exinuTransform(canvas, ChatInputViewsContainer.EXINU_SEGMENT_FIELD, 0, 0);
             }
         }
         boolean result = super.drawChild(canvas, child, drawingTime);
@@ -9502,6 +9595,9 @@ public class ChatActivityEnterView extends FrameLayout implements
         layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, sendButton.width() - dp(DEFAULT_HEIGHT)));
         if (doneButton != null && doneButton.getVisibility() == VISIBLE) {
             layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, doneButton.width() - dp(DEFAULT_HEIGHT)));
+        }
+        if (exinuSplit()) {
+            layoutParams.rightMargin = dp(12);
         }
         if (oldRightMargin != layoutParams.rightMargin) {
             messageEditText.setLayoutParams(layoutParams);
@@ -15528,6 +15624,11 @@ public class ChatActivityEnterView extends FrameLayout implements
                 ((MarginLayoutParams) richDraftPreview.getLayoutParams()).leftMargin = dp(50);
             }
         }
+        if (exinuSplit()) {
+            exinuApplySplitLayout();
+        } else if (exinuLayoutApplied) {
+            exinuResetLayout();
+        }
         updateBotCommandsMenuContainerTopPadding();
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
 
@@ -15550,6 +15651,10 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (wasHeight > 0 && textFieldContainer.getMeasuredHeight() != wasHeight) {
             for (int i = 0; i < 2; ++i) {
                 final View view = i == 0 ? aiButton : richButton;
+                if (view == aiButton && exinuSplit()) {
+                    // Held at the bottom by its gravity, it does not move with the field height.
+                    continue;
+                }
                 view.setTranslationY(view.getTranslationY() + textFieldContainer.getMeasuredHeight() - wasHeight);
                 view.animate()
                     .translationY(0)
@@ -15662,6 +15767,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        exinuCheckSegments();
         if (emojiView == null || emojiView.getVisibility() != View.VISIBLE || emojiView.getStickersExpandOffset() == 0) {
             super.dispatchDraw(canvas);
         } else {
@@ -16837,5 +16943,378 @@ public class ChatActivityEnterView extends FrameLayout implements
         InputFilter[] newFilters = Arrays.copyOf(oldFilters, oldFilters.length + 1);
         newFilters[oldFilters.length] = noNewLinesFilter;
         editText.setFilters(newFilters);
+    }
+
+    /* ExInu: iOS-style split glass composer */
+
+    private static final int EXINU_COMPOSER_GAP = 6;
+    private int exinuAttachLeft, exinuFieldLeft;
+    private final ExInuLiquidPressEffect[] exinuPress = new ExInuLiquidPressEffect[ChatInputViewsContainer.EXINU_SEGMENT_COUNT];
+    private final RectF[] exinuRects = {new RectF(), new RectF(), new RectF(), new RectF()};
+    private int exinuPressed = -1;
+    private final float[] exinuSegments = new float[ChatInputViewsContainer.EXINU_SEGMENT_VALUES];
+    private final float[] exinuLastSegments = new float[ChatInputViewsContainer.EXINU_SEGMENT_VALUES];
+    private boolean exinuLastSplit, exinuLayoutApplied;
+    private Runnable exinuSegmentsListener;
+    private final ArrayList<ViewGroup> exinuUnclipped = new ArrayList<>();
+    private final ArrayList<boolean[]> exinuUnclippedWas = new ArrayList<>();
+
+    public boolean exinuSplit() {
+        return com.exteragram.messenger.exinu.ExInuConfig.getAnimeIosChatComposer()
+            && isChat && !isStories && attachButton != null && parentFragment != null
+            && sideButtons == null && !isLiveComment;
+    }
+
+    private boolean exinuAttachPinned() {
+        return exinuSplit() && !recordingAudioVideo
+            && (recordedAudioPanel == null || recordedAudioPanel.getVisibility() != VISIBLE);
+    }
+
+    public void setExInuSegmentsListener(Runnable listener) {
+        exinuSegmentsListener = listener;
+    }
+
+    private void exinuButtonsChanged() {
+        if (exinuLayoutApplied && exinuSplit()) {
+            invalidate();
+        }
+    }
+
+    private boolean exinuMenuVisible() {
+        return botCommandsMenuButton != null && botCommandsMenuButton.getVisibility() == VISIBLE
+            && botCommandsMenuButton.getAlpha() > 0.05f;
+    }
+
+    private void exinuCompactReply(View view, boolean compact, int depth) {
+        if (view instanceof ChatReplyContainer) {
+            ((ChatReplyContainer) view).setExInuCompact(compact);
+        } else if (view instanceof ViewGroup && depth < 3) {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                exinuCompactReply(group.getChildAt(i), compact, depth + 1);
+            }
+        }
+    }
+
+    private void exinuApplySplitLayout() {
+        final boolean menu = exinuMenuVisible();
+        if (botCommandsMenuButton != null) {
+            botCommandsMenuButton.setExInuIosStyle(true);
+            botCommandsMenuButton.setExInuIosColor(getThemedColor(Theme.key_chat_messagePanelSend));
+            if (menu) {
+                botCommandsMenuButton.measure(
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            }
+        }
+        exinuAttachLeft = menu ? dp(8 + 6 + EXINU_COMPOSER_GAP) + botCommandsMenuButton.getMeasuredWidth() : 0;
+        exinuFieldLeft = exinuAttachLeft + dp(DEFAULT_HEIGHT + EXINU_COMPOSER_GAP);
+
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) attachButton.getLayoutParams();
+        lp.gravity = Gravity.BOTTOM | Gravity.LEFT;
+        lp.leftMargin = exinuAttachLeft;
+        lp.rightMargin = 0;
+
+        lp = (FrameLayout.LayoutParams) emojiButton.getLayoutParams();
+        lp.gravity = Gravity.BOTTOM | Gravity.RIGHT;
+        lp.leftMargin = 0;
+        lp.rightMargin = dp(2);
+
+        if (deleteRichDraftButton != null) {
+            lp = (FrameLayout.LayoutParams) deleteRichDraftButton.getLayoutParams();
+            lp.gravity = Gravity.BOTTOM | Gravity.RIGHT;
+            lp.leftMargin = 0;
+            lp.rightMargin = dp(2);
+        }
+
+        int textLeft = exinuFieldLeft + dp(14);
+        if (senderSelectView != null && senderSelectView.getVisibility() == View.VISIBLE) {
+            lp = (FrameLayout.LayoutParams) senderSelectView.getLayoutParams();
+            lp.gravity = Gravity.BOTTOM | Gravity.LEFT;
+            lp.leftMargin = exinuFieldLeft + dp(4);
+            lp.rightMargin = 0;
+            textLeft = exinuFieldLeft + dp(4 + 8) + lp.width;
+        }
+        if (messageEditText != null) {
+            final ViewGroup.MarginLayoutParams textLp = (ViewGroup.MarginLayoutParams) messageEditText.getLayoutParams();
+            textLp.leftMargin = textLeft;
+            textLp.rightMargin = dp(12);
+        }
+        if (richDraftPreview != null) {
+            ((ViewGroup.MarginLayoutParams) richDraftPreview.getLayoutParams()).leftMargin = textLeft - dp(8);
+        }
+        ((ViewGroup.MarginLayoutParams) messageEditTextContainer.getLayoutParams()).rightMargin = dp(DEFAULT_HEIGHT + EXINU_COMPOSER_GAP);
+
+        if (aiButton != null) {
+            lp = (FrameLayout.LayoutParams) aiButton.getLayoutParams();
+            lp.gravity = Gravity.BOTTOM | Gravity.LEFT;
+            lp.leftMargin = exinuAttachLeft;
+            lp.topMargin = 0;
+            lp.bottomMargin = dp(DEFAULT_HEIGHT - 4);
+        }
+
+        if (topView != null) {
+            final ViewGroup.MarginLayoutParams topLp = (ViewGroup.MarginLayoutParams) topView.getLayoutParams();
+            topLp.leftMargin = exinuFieldLeft - dp(52 - 24);
+            topLp.rightMargin = dp(DEFAULT_HEIGHT + EXINU_COMPOSER_GAP);
+            exinuCompactReply(topView, true, 0);
+        }
+        exinuLayoutApplied = true;
+    }
+
+    private void exinuResetLayout() {
+        exinuLayoutApplied = false;
+        if (attachButton != null) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) attachButton.getLayoutParams();
+            lp.gravity = Gravity.BOTTOM | Gravity.RIGHT;
+            lp.leftMargin = 0;
+            lp.rightMargin = 0;
+        }
+        if (emojiButton != null) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) emojiButton.getLayoutParams();
+            lp.gravity = Gravity.BOTTOM | Gravity.LEFT;
+            lp.leftMargin = dp(SIDE_MARGIN);
+            lp.rightMargin = 0;
+        }
+        if (deleteRichDraftButton != null) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) deleteRichDraftButton.getLayoutParams();
+            lp.gravity = Gravity.BOTTOM | Gravity.LEFT;
+            lp.rightMargin = 0;
+        }
+        if (senderSelectView != null) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) senderSelectView.getLayoutParams();
+            lp.gravity = Gravity.BOTTOM | Gravity.LEFT;
+            lp.leftMargin = 6;
+            lp.rightMargin = 6;
+        }
+        if (messageEditTextContainer != null) {
+            ((ViewGroup.MarginLayoutParams) messageEditTextContainer.getLayoutParams()).rightMargin = dp(DEFAULT_HEIGHT);
+        }
+        if (aiButton != null) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) aiButton.getLayoutParams();
+            lp.gravity = Gravity.TOP | Gravity.LEFT;
+            lp.leftMargin = 0;
+            lp.topMargin = 1;
+            lp.bottomMargin = 0;
+        }
+        if (topView != null) {
+            final ViewGroup.MarginLayoutParams topLp = (ViewGroup.MarginLayoutParams) topView.getLayoutParams();
+            topLp.leftMargin = 0;
+            topLp.rightMargin = 0;
+            exinuCompactReply(topView, false, 0);
+        }
+        if (botCommandsMenuButton != null) {
+            botCommandsMenuButton.setExInuIosStyle(false);
+        }
+        updateFieldRight(lastAttachVisible);
+        exinuLastSplit = false;
+    }
+
+    /**
+     * Bounds of the composer's pieces: [left, right] pairs for the menu, attach circle, field and
+     * right circle (a left below 0 skips a piece). False draws the single island.
+     */
+    public boolean exinuGetSegments(float[] out) {
+        if (!exinuSplit() || getVisibility() != VISIBLE || messageEditTextContainer == null
+                || recordedAudioPanel != null && recordedAudioPanel.getVisibility() == VISIBLE
+                || botWebViewButton != null && botWebViewButton.getVisibility() == VISIBLE
+                || recordingAudioVideo) {
+            return false;
+        }
+        final float base = textFieldContainer.getX() + messageEditTextContainer.getX();
+        if (botCommandsMenuButton != null && exinuMenuVisible()) {
+            out[ChatInputViewsContainer.EXINU_SEGMENT_MENU * 2] = base + botCommandsMenuButton.getX() - dp(6);
+            out[ChatInputViewsContainer.EXINU_SEGMENT_MENU * 2 + 1] = base + botCommandsMenuButton.getX() + botCommandsMenuButton.getExInuVisualWidth() + dp(6);
+        } else {
+            out[0] = out[1] = -1;
+        }
+        final boolean attach = attachButton != null && attachButton.getVisibility() == VISIBLE && attachButton.getAlpha() > 0.5f;
+        if (attach) {
+            out[ChatInputViewsContainer.EXINU_SEGMENT_ATTACH * 2] = base + attachButton.getX();
+            out[ChatInputViewsContainer.EXINU_SEGMENT_ATTACH * 2 + 1] = base + attachButton.getX() + dp(DEFAULT_HEIGHT);
+        } else {
+            out[2] = out[3] = -1;
+        }
+        out[ChatInputViewsContainer.EXINU_SEGMENT_FIELD * 2] = base + (attach ? exinuFieldLeft : exinuAttachLeft);
+        out[ChatInputViewsContainer.EXINU_SEGMENT_FIELD * 2 + 1] = base + messageEditTextContainer.getMeasuredWidth();
+        final View send = getSendButtonInternal();
+        final boolean rightVisible = (sendButton != null && sendButton.getVisibility() == VISIBLE && sendButton.getAlpha() > 0.05f)
+            || (send != null && send.getVisibility() == VISIBLE && send.getAlpha() > 0.05f)
+            || (doneButton != null && doneButton.getVisibility() == VISIBLE && doneButton.getAlpha() > 0.05f)
+            || (audioVideoButtonContainer != null && audioVideoButtonContainer.getVisibility() == VISIBLE && audioVideoButtonContainer.getAlpha() > 0.05f);
+        if (rightVisible) {
+            out[ChatInputViewsContainer.EXINU_SEGMENT_SEND * 2] = base + getMeasuredWidth() - dp(DEFAULT_HEIGHT);
+            out[ChatInputViewsContainer.EXINU_SEGMENT_SEND * 2 + 1] = base + getMeasuredWidth();
+        } else {
+            out[6] = out[7] = -1;
+        }
+        out[ChatInputViewsContainer.EXINU_SEGMENT_ATTACH_HEIGHT] = 0;
+        if (attach && aiButton != null && aiButton.getVisibility() == VISIBLE && aiButton.getAlpha() > 0f && textFieldContainer != null && textFieldContainer.getHeight() > 0) {
+            final float oneLine = dp(ChatInputViewsContainer.INPUT_BUBBLE_RADIUS * 2);
+            final float tall = textFieldContainer.getHeight() - aiButton.getTop();
+            out[ChatInputViewsContainer.EXINU_SEGMENT_ATTACH_HEIGHT] = lerp(oneLine, tall, Math.min(1f, aiButton.getAlpha()));
+        }
+        return true;
+    }
+
+    public ExInuLiquidPressEffect exinuGetPress(int segment) {
+        return exinuLastSplit && segment >= 0 && segment < exinuPress.length ? exinuPress(segment) : null;
+    }
+
+    private ExInuLiquidPressEffect exinuPress(int segment) {
+        if (exinuPress[segment] == null) {
+            exinuPress[segment] = new ExInuLiquidPressEffect(this);
+        }
+        return exinuPress[segment];
+    }
+
+    private boolean exinuPressActive() {
+        for (ExInuLiquidPressEffect effect : exinuPress) {
+            if (effect != null && effect.isActive()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void exinuUpdateRects(float[] segments) {
+        final float bottom = textFieldContainer.getY() + textFieldContainer.getHeight();
+        final float fieldTop = textFieldContainer.getY() + messageEditTextContainer.getY();
+        for (int i = 0; i < exinuRects.length; i++) {
+            final float left = segments[i * 2], right = segments[i * 2 + 1];
+            if (left < 0 || right <= left) {
+                exinuRects[i].setEmpty();
+            } else {
+                float height = dp(DEFAULT_HEIGHT);
+                if (i == ChatInputViewsContainer.EXINU_SEGMENT_ATTACH) {
+                    height = Math.max(height, segments[ChatInputViewsContainer.EXINU_SEGMENT_ATTACH_HEIGHT]);
+                }
+                exinuRects[i].set(left, i == ChatInputViewsContainer.EXINU_SEGMENT_FIELD ? fieldTop : bottom - height, right, bottom);
+            }
+        }
+    }
+
+    private void exinuTransform(Canvas canvas, int segment, float parentX, float parentY) {
+        final ExInuLiquidPressEffect effect = exinuPress[segment];
+        if (!exinuLastSplit || effect == null || !effect.isActive() || exinuRects[segment].isEmpty()) {
+            return;
+        }
+        final RectF r = exinuRects[segment];
+        canvas.translate(r.left - parentX, r.top - parentY);
+        effect.transform(canvas, r.width(), r.height());
+        canvas.translate(parentX - r.left, parentY - r.top);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        final boolean handled = super.dispatchTouchEvent(ev);
+        exinuTouch(ev, handled);
+        return handled;
+    }
+
+    private void exinuTouch(MotionEvent ev, boolean handled) {
+        final int action = ev.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            exinuPressed = -1;
+            if (handled && exinuSplit() && exinuGetSegments(exinuSegments)) {
+                exinuUpdateRects(exinuSegments);
+                final int[] order = {
+                    ChatInputViewsContainer.EXINU_SEGMENT_ATTACH,
+                    ChatInputViewsContainer.EXINU_SEGMENT_SEND,
+                    ChatInputViewsContainer.EXINU_SEGMENT_MENU,
+                    ChatInputViewsContainer.EXINU_SEGMENT_FIELD
+                };
+                for (int segment : order) {
+                    if (exinuRects[segment].contains(ev.getX(), ev.getY())) {
+                        exinuPressed = segment;
+                        break;
+                    }
+                }
+            }
+        }
+        if (exinuPressed < 0 || action != MotionEvent.ACTION_DOWN && action != MotionEvent.ACTION_MOVE
+                && action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL) {
+            return;
+        }
+        if (action == MotionEvent.ACTION_DOWN) {
+            exinuUnclip();
+        }
+        final RectF r = exinuRects[exinuPressed];
+        exinuPress(exinuPressed).onTouch(action, ev.getX() - r.left, ev.getY() - r.top);
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            exinuPressed = -1;
+        }
+        invalidate();
+    }
+
+    private void exinuUnclip() {
+        if (!exinuUnclipped.isEmpty()) {
+            return;
+        }
+        final ArrayList<ViewGroup> groups = new ArrayList<>();
+        groups.add(messageEditTextContainer);
+        groups.add(textFieldContainer);
+        groups.add(sendButtonContainer);
+        groups.add(this);
+        android.view.ViewParent parent = getParent();
+        for (int i = 0; i < 2 && parent instanceof ViewGroup; i++) {
+            groups.add((ViewGroup) parent);
+            parent = parent.getParent();
+        }
+        for (ViewGroup group : groups) {
+            if (group == null) {
+                continue;
+            }
+            final boolean clipChildren = group.getClipChildren();
+            final boolean clipPadding = group.getClipToPadding();
+            if (!clipChildren && !clipPadding) {
+                continue;
+            }
+            group.setClipChildren(false);
+            group.setClipToPadding(false);
+            exinuUnclipped.add(group);
+            exinuUnclippedWas.add(new boolean[]{clipChildren, clipPadding});
+        }
+    }
+
+    private void exinuRestoreClipping() {
+        for (int i = 0; i < exinuUnclipped.size(); i++) {
+            final ViewGroup group = exinuUnclipped.get(i);
+            final boolean[] was = exinuUnclippedWas.get(i);
+            group.setClipChildren(was[0]);
+            group.setClipToPadding(was[1]);
+            group.invalidate();
+        }
+        exinuUnclipped.clear();
+        exinuUnclippedWas.clear();
+    }
+
+    private void exinuCheckSegments() {
+        if (!exinuUnclipped.isEmpty() && exinuPressed < 0 && !exinuPressActive()) {
+            exinuRestoreClipping();
+        }
+        if (exinuSplit() && exinuAttachPinned() && attachButton.getVisibility() == VISIBLE
+                && (attachButton.getAlpha() != 1f || attachButton.getScaleX() != 1f || attachButton.getScaleY() != 1f)) {
+            attachButton.setAlpha(1f);
+            attachButton.setScaleX(1f);
+            attachButton.setScaleY(1f);
+        }
+        if (exinuSegmentsListener == null) {
+            return;
+        }
+        final boolean has = exinuSplit() && exinuGetSegments(exinuSegments);
+        if (has) {
+            exinuUpdateRects(exinuSegments);
+        }
+        final boolean pressed = has && exinuPressActive();
+        if (pressed) {
+            textFieldContainer.invalidate();
+            messageEditTextContainer.invalidate();
+        }
+        if (pressed || has != exinuLastSplit || has && !java.util.Arrays.equals(exinuSegments, exinuLastSegments)) {
+            exinuLastSplit = has;
+            System.arraycopy(exinuSegments, 0, exinuLastSegments, 0, exinuSegments.length);
+            exinuSegmentsListener.run();
+        }
     }
 }

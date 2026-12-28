@@ -67,6 +67,7 @@ import org.telegram.ui.Stories.StoriesUtilities;
 import org.telegram.ui.TopicsFragment;
 import org.telegram.ui.community.CommunityArrowDrawable;
 
+import java.util.ArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 
 import me.vkryl.android.animator.BoolAnimator;
@@ -254,6 +255,12 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                 }
                 return super.onTouchEvent(event);
             }
+
+            @Override
+            public void setVisibility(int visibility) {
+                // In the iOS-like header the avatar is drawn at the end of the bar; here it only keeps loading
+                super.setVisibility(iosHeader && visibility == VISIBLE ? INVISIBLE : visibility);
+            }
         };
         if (baseFragment instanceof ChatActivity || baseFragment instanceof TopicsFragment) {
             if (parentFragment == null || (parentFragment.getChatMode() != ChatActivity.MODE_QUICK_REPLIES && parentFragment.getChatMode() != ChatActivity.MODE_WELCOME_MESSAGES && parentFragment.getChatMode() != ChatActivity.MODE_EDIT_BUSINESS_LINK) && parentFragment.getChatMode() != ChatActivity.MODE_SUGGESTIONS && !parentFragment.isInBotForumMode()) {
@@ -401,10 +408,13 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     };
 
     private boolean pressed;
+    private float pressX, pressY;
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
         if (ev.getAction() == MotionEvent.ACTION_DOWN && canSearch()) {
             pressed = true;
+            pressX = ev.getX();
+            pressY = ev.getY();
             bounce.setPressed(true);
             AndroidUtilities.cancelRunOnUIThread(this.onLongClick);
             AndroidUtilities.runOnUIThread(this.onLongClick, ViewConfiguration.getLongPressTimeout());
@@ -413,7 +423,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             if (pressed) {
                 float x = ev.getX();
                 float y = ev.getY();
-                if (x < 0 || y < 0 || x > getWidth() || y > getHeight()) {
+                final int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                if (x < 0 || y < 0 || x > getWidth() || y > getHeight()
+                        || Math.abs(x - pressX) > slop || Math.abs(y - pressY) > slop) {
                     bounce.setPressed(false);
                     pressed = false;
                     AndroidUtilities.cancelRunOnUIThread(this.onLongClick);
@@ -441,8 +453,112 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         canvas.restore();
     }
 
+    // iOS-like status change: the old status slides up and fades out while the new one comes
+    // in from below. The old status is a snapshot taken before the subtitle changes.
+    private static final float SUBTITLE_SLIDE_DP = 10;
+    private android.graphics.Bitmap subtitleSnapshot, subtitleSlideBitmap;
+    private CharSequence subtitleSnapshotText;
+    private float subtitleSnapshotLeft, subtitleSlideLeft;
+    private float subtitleSlideProgress = 1f;
+    private android.animation.ValueAnimator subtitleSlideAnimator;
+    private final android.graphics.Paint subtitleSlidePaint = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
+
+    private int subtitleSnapshotPad() {
+        return dp(6);
+    }
+
+    private void snapshotSubtitle() {
+        subtitleSnapshotText = null;
+        final SimpleTextView v = subtitleTextView;
+        if (v == null || !isAttachedToWindow() || v.getVisibility() != VISIBLE || v.getAlpha() <= 0f
+                || v.getWidth() <= 0 || v.getHeight() <= 0 || TextUtils.isEmpty(v.getText())) {
+            return;
+        }
+        final int pad = subtitleSnapshotPad();
+        final int w = v.getWidth(), h = v.getHeight() + pad * 2;
+        try {
+            if (subtitleSnapshot == null || subtitleSnapshot.getWidth() != w || subtitleSnapshot.getHeight() != h) {
+                subtitleSnapshot = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+            } else {
+                subtitleSnapshot.eraseColor(0);
+            }
+            final Canvas c = new Canvas(subtitleSnapshot);
+            c.translate(0, pad);
+            v.draw(c);
+            subtitleSnapshotText = v.getText().toString();
+            subtitleSnapshotLeft = v.getLeft() + v.getTranslationX();
+        } catch (Throwable e) {
+            subtitleSnapshotText = null;
+        }
+    }
+
+    private void slideSubtitle(CharSequence newSubtitle) {
+        if (subtitleSnapshotText == null || subtitleSnapshot == null) {
+            return;
+        }
+        final String newText = newSubtitle == null ? "" : newSubtitle.toString();
+        final boolean changed = !TextUtils.equals(subtitleSnapshotText, newText);
+        subtitleSnapshotText = null;
+        if (!changed || newText.isEmpty()) {
+            return;
+        }
+        final android.graphics.Bitmap outgoing = subtitleSnapshot;
+        subtitleSnapshot = subtitleSlideBitmap;
+        subtitleSlideBitmap = outgoing;
+        subtitleSlideLeft = subtitleSnapshotLeft;
+        if (subtitleSlideAnimator != null) {
+            subtitleSlideAnimator.cancel();
+        }
+        subtitleSlideProgress = 0f;
+        subtitleSlideAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        subtitleSlideAnimator.addUpdateListener(a -> {
+            subtitleSlideProgress = (float) a.getAnimatedValue();
+            invalidate();
+        });
+        subtitleSlideAnimator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (subtitleSlideAnimator == animation) {
+                    subtitleSlideProgress = 1f;
+                    subtitleSlideAnimator = null;
+                    invalidate();
+                }
+            }
+        });
+        subtitleSlideAnimator.setDuration(320);
+        subtitleSlideAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+        subtitleSlideAnimator.start();
+        invalidate();
+    }
+
+    private boolean drawSubtitleSlide(Canvas canvas, View child, long drawingTime) {
+        final float p = subtitleSlideProgress;
+        final float d = dp(SUBTITLE_SLIDE_DP);
+        final float x = child.getLeft() + child.getTranslationX();
+        final float y = child.getTop() + child.getTranslationY();
+        if (subtitleSlideBitmap != null && !subtitleSlideBitmap.isRecycled()) {
+            subtitleSlidePaint.setAlpha((int) (255 * (1f - p) * child.getAlpha()));
+            canvas.drawBitmap(subtitleSlideBitmap, iosHeader ? subtitleSlideLeft : x, y - subtitleSnapshotPad() - d * p, subtitleSlidePaint);
+        }
+        canvas.save();
+        canvas.translate(0, d * (1f - p));
+        final int pad = subtitleSnapshotPad();
+        canvas.saveLayerAlpha(x, y - pad, x + child.getWidth(), y + child.getHeight() + pad, (int) (255 * p));
+        final boolean result = super.drawChild(canvas, child, drawingTime);
+        canvas.restore();
+        canvas.restore();
+        return result;
+    }
+
     @Override
     protected boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
+        if (child == subtitleTextView && subtitleSlideProgress < 1f) {
+            return drawSubtitleSlide(canvas, child, drawingTime);
+        }
+        if (iosHeader && (child == communityItem || child == timeItem)) {
+            // They sit on the avatar, which the iOS-like header shows at the end of the bar (drawIosAvatar)
+            return false;
+        }
         if (child == avatarImageView) {
             final boolean hasTimer = timeItem != null && timeItem.getVisibility() == VISIBLE;
             final boolean hasCommunity = communityItem != null && communityItem.getVisibility() == VISIBLE;
@@ -698,15 +814,49 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         subtitleTextView.setTag(subtitle);
     }
 
+    /*
+     * In the iOS-like header the pill is smaller than the bar's 46dp circles on a screen narrower
+     * than an iPhone's (ActionBar.getIosHeaderScale), and the name and the status in it with it,
+     * as they are in the pill on iOS.
+     */
+    private float iosTextScale = 1f;
+
+    private void updateIosTextScale() {
+        final float scale = iosHeader && actionBar != null ? actionBar.getIosHeaderScale() : 1f;
+        if (!glassMode || scale == iosTextScale) {
+            return;
+        }
+        iosTextScale = scale;
+        titleTextView.setTextSizePx(Math.round(dpf2(17.5f) * scale));
+        if (subtitleTextView != null) {
+            subtitleTextView.setTextSizePx(Math.round(dpf2(13.5f) * scale));
+        }
+        iosStatusBudget = -1;
+    }
+
+    /** A height in the bar, nearer its middle by the iOS-like header's scale. */
+    private int iosY(int y) {
+        if (iosTextScale == 1f) {
+            return y;
+        }
+        final float middle = ActionBar.getCurrentActionBarHeight() / 2f + (occupyStatusBar ? AndroidUtilities.statusBarHeight : 0);
+        return Math.round(middle + (y - middle) * iosTextScale);
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        updateIosTextScale();
         final int width = MeasureSpec.getSize(widthMeasureSpec);
         final int availableWidth = width - dp((avatarImageView.getVisibility() == VISIBLE ? avatarSizeInDp + 12 : 0) + 16);
         final int avatarSize = ChatHeaderUiHelper.getAvatarSizePx(avatarSizeInDp);
         avatarImageView.measure(MeasureSpec.makeMeasureSpec(avatarSize, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(avatarSize, MeasureSpec.EXACTLY));
-        titleTextView.measure(MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(24 + 8), MeasureSpec.AT_MOST));
+        // In the iOS-like header a long name is cut inside the pill, with its badges after it
+        final int titleWidth = iosHeader ? Math.min(availableWidth, (int) Math.ceil(iosContentWidth())) : availableWidth;
+        titleTextView.measure(MeasureSpec.makeMeasureSpec(titleWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(24 + 8), MeasureSpec.AT_MOST));
         if (subtitleTextView != null) {
-            subtitleTextView.measure(MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.AT_MOST));
+            // In the iOS-like header the pill keeps its width: a longer status is cut inside it
+            final int subtitleWidth = iosHeader ? Math.min(availableWidth, (int) Math.ceil(iosContentWidth())) : availableWidth;
+            subtitleTextView.measure(MeasureSpec.makeMeasureSpec(subtitleWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.AT_MOST));
         } else if (animatedSubtitleTextView != null) {
             animatedSubtitleTextView.measure(MeasureSpec.makeMeasureSpec(availableWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.AT_MOST));
         }
@@ -743,7 +893,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         titleTextLargerCopyView = new SimpleTextView(getContext());
         this.titleTextLargerCopyView.set(titleTextLargerCopyView);
         ThemeBind.textColor(titleTextLargerCopyView, Theme.key_actionBarDefaultTitle, resourcesProvider);
-        titleTextLargerCopyView.setTextSizePx(dp(glassMode ? 17.5f : 18));
+        titleTextLargerCopyView.setTextSizePx((int) titleTextView.getPaint().getTextSize());
         titleTextLargerCopyView.setGravity(Gravity.LEFT);
         titleTextLargerCopyView.setTypeface(AndroidUtilities.bold());
         titleTextLargerCopyView.setLeftDrawableTopPadding(-dp(1.3f));
@@ -769,7 +919,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         this.subtitleTextLargerCopyView.set(subtitleTextLargerCopyView);
         ThemeBind.textColor(subtitleTextLargerCopyView, Theme.key_actionBarDefaultSubtitle, resourcesProvider);
         subtitleTextLargerCopyView.setTag(Theme.key_actionBarDefaultSubtitle);
-        subtitleTextLargerCopyView.setTextSizePx(dp(glassMode ? 13.5f : 14));
+        subtitleTextLargerCopyView.setTextSizePx(subtitleTextView != null ? (int) subtitleTextView.getPaint().getTextSize() : dp(glassMode ? 13.5f : 14));
         subtitleTextLargerCopyView.setGravity(Gravity.LEFT);
         if (subtitleTextView != null) {
             subtitleTextLargerCopyView.setText(subtitleTextView.getText());
@@ -804,6 +954,103 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         glassMode = true;
     }
 
+    // The iOS-like chat header: the avatar is at the end of the bar on its own glass, and the title
+    // and the status are centered in the pill
+    private boolean iosHeader;
+    // The pill is never narrower than this, or a short name with "online" shrank it to a stub;
+    // 34dp of it are the pill's own padding around the text
+    private static final int IOS_HEADER_MIN_WIDTH_DP = 184;
+    private static final int IOS_HEADER_PADDING_DP = 34;
+
+    public void setIosHeader(boolean value) {
+        if (iosHeader == value) {
+            return;
+        }
+        iosHeader = value;
+        iosStatusBudget = -1;
+        if (!avatarImageIsHidden) {
+            avatarImageView.setVisibility(value ? INVISIBLE : VISIBLE);
+        }
+        requestLayout();
+    }
+
+    public boolean isIosHeader() {
+        return iosHeader;
+    }
+
+    /*
+     * The pill keeps one width while the chat is open: a new status (online, last seen, typing...)
+     * resized it every time. The room for the status is measured once, for the longest statuses the
+     * chat can show; only a new name (or its badges) changes the width.
+     */
+    private float iosStatusBudget = -1;
+
+    private float iosStatusBudget() {
+        if (subtitleTextView == null || subtitleTextView.getVisibility() == GONE) {
+            // Comments and threads show only a title: no room for a status
+            return 0;
+        }
+        if (iosStatusBudget >= 0) {
+            return iosStatusBudget;
+        }
+        final TextPaint paint = subtitleTextView.getPaint();
+        final ArrayList<String> statuses = new ArrayList<>();
+        statuses.add(getString(R.string.WaitingForNetwork));
+        statuses.add(getString(R.string.Connecting));
+        statuses.add(getString(R.string.Updating));
+        // Only the statuses this chat can show: the pill wraps the name as on iOS, a bot's "bot" kept
+        // it as wide as "last seen yesterday at 23:59", close to the back button and the avatar
+        final TLRPC.Chat chat = parentFragment != null ? parentFragment.getCurrentChat() : null;
+        final TLRPC.User user = parentFragment != null ? parentFragment.getCurrentUser() : null;
+        final int[] actions;
+        if (chat != null && ChatObject.isChannelAndNotMegaGroup(chat)) {
+            statuses.add(LocaleController.formatPluralString("Subscribers", 999999));
+            actions = new int[0];
+        } else if (chat != null) {
+            statuses.add(String.format("%s, %s", LocaleController.formatPluralString("Members", 99999), LocaleController.formatPluralString("OnlineCount", 9999)));
+            actions = new int[]{R.string.Typing, R.string.RecordingAudio, R.string.RecordingRound, R.string.SendingPhoto, R.string.SendingVideoStatus, R.string.SendingFile};
+        } else if (user != null && user.bot) {
+            statuses.add(getString(R.string.Bot));
+            statuses.add(LocaleController.formatPluralStringComma("BotUsers", 9999999, ','));
+            actions = new int[]{R.string.Typing, R.string.SendingPhoto, R.string.SendingVideoStatus, R.string.SendingFile};
+        } else if (user != null && UserObject.isUserSelf(user)) {
+            statuses.add(getString(R.string.ChatYourSelf));
+            statuses.add(getString(R.string.SavedMessagesViewAsChatsHint));
+            actions = new int[0];
+        } else if (user != null && (UserObject.isReplyUser(user) || user.id == UserObject.VERIFY
+                || user.id == 333000 || user.id == 777000 || user.id == 42777 || MessagesController.isSupportUser(user))) {
+            // A status that never changes (saved messages, notifications, support): only the one shown
+            actions = new int[0];
+        } else {
+            statuses.add(getString(R.string.Online));
+            statuses.add(getString(R.string.Lately));
+            statuses.add(getString(R.string.WithinAWeek));
+            statuses.add(getString(R.string.WithinAMonth));
+            statuses.add(LocaleController.formatString(R.string.LastSeenFormatted, LocaleController.formatString(R.string.YesterdayAtFormatted, "23:59")));
+            actions = new int[]{R.string.Typing, R.string.RecordingAudio, R.string.RecordingRound, R.string.SendingPhoto, R.string.SendingVideoStatus, R.string.SendingFile};
+        }
+        float width = 0;
+        for (int i = 0; i < statuses.size(); i++) {
+            width = Math.max(width, paint.measureText(statuses.get(i)));
+        }
+        // Actions come with the typing animation before them
+        for (int action : actions) {
+            width = Math.max(width, paint.measureText(getString(action)) + dp(24));
+        }
+        // And whatever the chat shows now
+        width = Math.max(width, subtitleTextView.getExactWidth());
+        return iosStatusBudget = width;
+    }
+
+    /** The width of the pill's content in the iOS-like header: the name, the room for the status and the minimum. */
+    private float iosContentWidth() {
+        final float width = Math.max(Math.max(titleTextView.getExactWidth(), iosStatusBudget()), dp(IOS_HEADER_MIN_WIDTH_DP - IOS_HEADER_PADDING_DP));
+        // A name longer than the bar has room for: the pill is as wide as it can be, and the name is cut
+        // inside it, or the name ran out of the pill and the status was centered on the whole name
+        final int maxWidth = actionBar != null ? actionBar.getAvatarContainerMaxWidth() - dp(IOS_HEADER_PADDING_DP) : 0;
+        return maxWidth > 0 ? Math.min(width, maxWidth) : width;
+    }
+
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         final int actionBarHeight = ActionBar.getCurrentActionBarHeight();
@@ -829,20 +1076,33 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             subtitleTopDp = glassMode ? 23.66f : 24f;
             textLeftDp = glassMode ? 49.66f : 55f;
         }
-        final int subtitleTop = viewTop + dp(subtitleTopDp);
+        final int subtitleTop = iosY(viewTop + dp(subtitleTopDp));
 
         avatarImageView.layout(avatarOffsetX + avatarInset + leftPadding, avatarInset + viewTop, avatarOffsetX + avatarInset + leftPadding + avatarImageView.getMeasuredWidth(), avatarInset + viewTop + avatarImageView.getMeasuredHeight());
-        int l = leftPadding + (avatarImageView.getVisibility() == VISIBLE ? dp(textLeftDp) + textOffsetX : dp((glassMode ? 12 : 0) + avatarInset)) + rightAvatarPadding;
+        int l = leftPadding + (iosHeader ? dp(glassMode ? 13 : 1) : (avatarImageView.getVisibility() == VISIBLE ? dp(textLeftDp) + textOffsetX : dp((glassMode ? 12 : 0) + avatarInset))) + rightAvatarPadding;
+        // The iOS-like header centers the title and the status on each other; the pill wraps them
+        int titleLeft = l, subtitleLeft = l;
+        if (iosHeader) {
+            final float contentWidth = iosContentWidth();
+            final float titleWidth = Math.min(titleTextView.getExactWidth(), contentWidth);
+            // A status longer than the pill is cut to it, from the pill's start
+            final float subtitleWidth = subtitleTextView != null && subtitleTextView.getVisibility() != GONE ? Math.min(subtitleTextView.getExactWidth(), contentWidth) : 0;
+            titleLeft = l + (int) Math.max(0, (contentWidth - titleWidth) / 2f);
+            subtitleLeft = l + (int) Math.max(0, (contentWidth - subtitleWidth) / 2f);
+        }
         SimpleTextView titleTextLargerCopyView = this.titleTextLargerCopyView.get();
         if (getSubtitleTextView().getVisibility() != GONE) {
-            titleTextView.layout(l, viewTop + dp(1.66f) - titleTextView.getPaddingTop(), l + titleTextView.getMeasuredWidth(), viewTop + titleTextView.getTextHeight() + dp(1.66f) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
+            final int titleTop = iosY(viewTop + dp(1.66f));
+            titleTextView.layout(titleLeft, titleTop - titleTextView.getPaddingTop(), titleLeft + titleTextView.getMeasuredWidth(), titleTop + titleTextView.getTextHeight() - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
             if (titleTextLargerCopyView != null) {
-                titleTextLargerCopyView.layout(l, viewTop + dp(1.66f), l + titleTextLargerCopyView.getMeasuredWidth(), viewTop + titleTextLargerCopyView.getTextHeight() + dp(1.66f));
+                titleTextLargerCopyView.layout(titleLeft, titleTop, titleLeft + titleTextLargerCopyView.getMeasuredWidth(), titleTop + titleTextLargerCopyView.getTextHeight());
             }
         } else {
-            titleTextView.layout(l, viewTop + dp(11) - titleTextView.getPaddingTop(), l + titleTextView.getMeasuredWidth(), viewTop + titleTextView.getTextHeight() + dp(11) - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
+            final int titleTop = iosY(viewTop + dp(11));
+            titleTextView.layout(titleLeft, titleTop - titleTextView.getPaddingTop(), titleLeft + titleTextView.getMeasuredWidth(), titleTop + titleTextView.getTextHeight() - titleTextView.getPaddingTop() + titleTextView.getPaddingBottom());
             if (titleTextLargerCopyView != null) {
-                titleTextLargerCopyView.layout(l, viewTop + dp(10), l + titleTextLargerCopyView.getMeasuredWidth(), viewTop + titleTextLargerCopyView.getTextHeight() + dp(10));
+                final int copyTop = iosY(viewTop + dp(10));
+                titleTextLargerCopyView.layout(titleLeft, copyTop, titleLeft + titleTextLargerCopyView.getMeasuredWidth(), copyTop + titleTextLargerCopyView.getTextHeight());
             }
         }
         final float badgeSizeOffsetDp = avatarSizeInDp - 42f;
@@ -871,13 +1131,13 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             starFgItem.layout(starLeft, starTop, starLeft + starFgItem.getMeasuredWidth(), starTop + starFgItem.getMeasuredHeight());
         }
         if (subtitleTextView != null) {
-            subtitleTextView.layout(l, subtitleTop, l + subtitleTextView.getMeasuredWidth(), subtitleTop + subtitleTextView.getTextHeight());
+            subtitleTextView.layout(subtitleLeft, subtitleTop, subtitleLeft + subtitleTextView.getMeasuredWidth(), subtitleTop + subtitleTextView.getTextHeight());
         } else if (animatedSubtitleTextView != null) {
             animatedSubtitleTextView.layout(l, subtitleTop, l + animatedSubtitleTextView.getMeasuredWidth(), subtitleTop + animatedSubtitleTextView.getTextHeight());
         }
         SimpleTextView subtitleTextLargerCopyView = this.subtitleTextLargerCopyView.get();
         if (subtitleTextLargerCopyView != null) {
-            subtitleTextLargerCopyView.layout(l, subtitleTop, l + subtitleTextLargerCopyView.getMeasuredWidth(), subtitleTop + subtitleTextLargerCopyView.getTextHeight());
+            subtitleTextLargerCopyView.layout(subtitleLeft, subtitleTop, subtitleLeft + subtitleTextLargerCopyView.getMeasuredWidth(), subtitleTop + subtitleTextLargerCopyView.getTextHeight());
         }
     }
 
@@ -906,7 +1166,67 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     public void setCommunityItemVisible(boolean visible) {
         if (communityItem != null) {
             communityItem.setVisibility(visible && !avatarImageIsHidden ? VISIBLE : GONE);
+            invalidateIosAvatar();
         }
+    }
+
+    private void invalidateIosAvatar() {
+        if (iosHeader && actionBar != null && actionBar.getGlassEndView() != null) {
+            actionBar.getGlassEndView().invalidate();
+        }
+    }
+
+    /**
+     * Draws the avatar of the iOS-like header (at the end of the bar) with what sits on the avatar
+     * here: the arrow of the community the chat belongs to and the self-destruct timer, cut out of
+     * the picture as on this avatar, placed and scaled for the given size.
+     */
+    public void drawIosAvatar(Canvas canvas, ImageReceiver receiver, float size) {
+        final boolean hasTimer = timeItem != null && timeItem.getVisibility() == VISIBLE;
+        final boolean hasCommunity = communityItem != null && communityItem.getVisibility() == VISIBLE;
+        final float avatarSize = avatarImageView.getWidth() > 0 ? avatarImageView.getWidth() : dp(avatarSizeInDp) - 2;
+        final float scale = size / avatarSize;
+        if (hasTimer || hasCommunity) {
+            canvas.saveLayer(-dp(3), -dp(3), size + dp(3), size + dp(3), null);
+        }
+        receiver.setImageCoords(0, 0, size, size);
+        receiver.setRoundRadius((int) (size / 2));
+        receiver.draw(canvas);
+        if (hasTimer || hasCommunity) {
+            if (hasTimer) {
+                canvas.drawCircle(itemCenterX(timeItem) * scale, (itemCenterY(timeItem) - dpf2(0.33f)) * scale, dpf2(12f) * timeItem.getScaleX() * scale, Theme.PAINT_CLEAR);
+            }
+            if (hasCommunity) {
+                canvas.drawCircle(itemCenterX(communityItem) * scale, itemCenterY(communityItem) * scale, dpf2(7.66f) * communityItem.getScaleX() * scale, Theme.PAINT_CLEAR);
+            }
+            canvas.restore();
+            if (hasTimer) {
+                drawIosAvatarItem(canvas, timeItem, scale);
+            }
+            if (hasCommunity) {
+                drawIosAvatarItem(canvas, communityItem, scale);
+            }
+        }
+    }
+
+    private float itemCenterX(View item) {
+        return item.getLeft() + item.getWidth() / 2f - avatarImageView.getLeft();
+    }
+
+    private float itemCenterY(View item) {
+        return item.getTop() + item.getHeight() / 2f - avatarImageView.getTop();
+    }
+
+    private void drawIosAvatarItem(Canvas canvas, View item, float scale) {
+        final int restore = canvas.save();
+        canvas.scale(scale, scale);
+        canvas.translate(item.getLeft() - avatarImageView.getLeft(), item.getTop() - avatarImageView.getTop());
+        canvas.scale(item.getScaleX(), item.getScaleY(), item.getWidth() / 2f, item.getHeight() / 2f);
+        if (item.getAlpha() < 1f) {
+            canvas.saveLayerAlpha(0, 0, item.getWidth(), item.getHeight(), (int) (255 * item.getAlpha()));
+        }
+        item.draw(canvas);
+        canvas.restoreToCount(restore);
     }
 
 
@@ -918,6 +1238,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                 timeItem.setScaleX(factor * 0.85f);
                 timeItem.setScaleY(factor * 0.85f);
                 timeItem.setVisibility(factor > 0 ? VISIBLE : GONE);
+                invalidateIosAvatar();
             }
         }
     }
@@ -1288,6 +1609,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         }
 
         subtitleIsThinkingBot = false;
+        if (iosHeader && lastSubtitle == null) {
+            snapshotSubtitle();
+        }
         CharSequence printString = MessagesController.getInstance(currentAccount).getPrintingString(parentFragment.getDialogId(), parentFragment.getThreadId(), false);
         if (printString == null && UserObject.isBotForum(user)) {
             //if (BotForumHelper.getInstance(currentAccount).isThinking(user.id, (int) parentFragment.getTopicId())) {
@@ -1456,6 +1780,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (lastSubtitle == null) {
             if (subtitleTextView != null) {
                 subtitleTextView.setText(newSubtitle);
+                if (iosHeader) {
+                    slideSubtitle(newSubtitle);
+                }
                 if (overrideSubtitleColor == null) {
                     ThemeBind.textColor(subtitleTextView, lastSubtitleColorKey, resourcesProvider);
                     subtitleTextView.setTag(lastSubtitleColorKey);
@@ -1926,6 +2253,10 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (actionBar != null) {
             actionBar.checkAvatarContainerWidth(animated);
         }
+        if (iosHeader) {
+            // The name and the status are centered on each other in onLayout: a new text needs a new place
+            requestLayout();
+        }
     }
 
     public boolean hasVisibleAvatar() {
@@ -1934,6 +2265,11 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
 
     public int getVisualWidth() {
         float width = 0;
+
+        if (iosHeader) {
+            // One width for the whole visit (see iosStatusBudget)
+            return (int) (iosContentWidth() + dp(IOS_HEADER_PADDING_DP));
+        }
 
         if (titleTextView != null) {
             width = Math.max(width, titleTextView.getExactWidthIncludeDrawables());

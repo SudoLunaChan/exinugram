@@ -876,6 +876,62 @@ object ExInuConfig {
         iosGlassPreset = index
     }
 
+    // ---- Anime & Cute UI ----------------------------------------------------
+
+    /** Master switch for the ported profile redesign. */
+    @get:JvmStatic @set:JvmStatic
+    var animeProfileRedesign: Boolean
+        get() = getBoolean("animeProfileRedesign", false)
+        set(value) = setBoolean("animeProfileRedesign", value)
+
+    /** Liquid-glass materials over the redesigned profile header and action controls. */
+    @get:JvmStatic @set:JvmStatic
+    var animeLiquidGlassProfile: Boolean
+        get() = getBoolean("animeLiquidGlassProfile", false)
+        set(value) = setBoolean("animeLiquidGlassProfile", value)
+
+    /** Spherical gift bubbles orbiting the profile avatar. */
+    @get:JvmStatic @set:JvmStatic
+    var animeNftGiftBubbles: Boolean
+        get() = getBoolean("animeNftGiftBubbles", false)
+        set(value) = setBoolean("animeNftGiftBubbles", value)
+
+    /** Gift bubbles pulse and bounce with the currently playing music. */
+    @get:JvmStatic @set:JvmStatic
+    var animeMusicReactiveBubbles: Boolean
+        get() = getBoolean("animeMusicReactiveBubbles", false)
+        set(value) = setBoolean("animeMusicReactiveBubbles", value)
+
+    /** Music-reactive glow and pattern pulse behind the profile avatar. */
+    @get:JvmStatic @set:JvmStatic
+    var animeMusicReactiveBackground: Boolean
+        get() = getBoolean("animeMusicReactiveBackground", false)
+        set(value) = setBoolean("animeMusicReactiveBackground", value)
+
+    /** Reduce or disable orbit, bounce and particle motion. */
+    @get:JvmStatic @set:JvmStatic
+    var animeReducedMotion: Boolean
+        get() = getBoolean("animeReducedMotion", false)
+        set(value) = setBoolean("animeReducedMotion", value)
+
+    /** Refract the avatar and header through the gift bubbles on Android 13+. */
+    @get:JvmStatic @set:JvmStatic
+    var animeGiftRefraction: Boolean
+        get() = getBoolean("animeGiftRefraction", false)
+        set(value) = setBoolean("animeGiftRefraction", value)
+
+    /** iOS-style centered glass chat header with avatar at the end. */
+    @get:JvmStatic @set:JvmStatic
+    var animeIosChatHeader: Boolean
+        get() = getBoolean("animeIosChatHeader", false)
+        set(value) = setBoolean("animeIosChatHeader", value)
+
+    /** iOS-style split glass chat composer. */
+    @get:JvmStatic @set:JvmStatic
+    var animeIosChatComposer: Boolean
+        get() = getBoolean("animeIosChatComposer", false)
+        set(value) = setBoolean("animeIosChatComposer", value)
+
     /** Resets every iOS Experience setting to its default (all enabled). */
     @JvmStatic
     fun resetIosSettings() {

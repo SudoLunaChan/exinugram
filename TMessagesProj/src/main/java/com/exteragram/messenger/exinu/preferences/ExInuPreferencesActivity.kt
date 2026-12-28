@@ -37,7 +37,8 @@ class ExInuPreferencesActivity : ExInuHubActivity() {
         CHANNEL,
         HYPER_FAST,
         GLASS_TOUCH,
-        ENGINE_LOG
+        ENGINE_LOG,
+        HUB_ANIME
     }
 
     override fun getTitle(): String = getString(R.string.ExinuSettingsTitle)
@@ -132,6 +133,15 @@ class ExInuPreferencesActivity : ExInuHubActivity() {
                 linkAlias = "exinuCopyHub"
             )
         )
+        items.add(
+            uButton(
+                MainItem.HUB_ANIME,
+                getString(R.string.ExinuHubAnime),
+                R.drawable.msg_sticker,
+                subtext = getString(R.string.ExinuHubAnimeInfo),
+                linkAlias = "exinuAnimeHub"
+            )
+        )
 
         items.add(UItem.asHeader(getString(R.string.ExinuHubDiagnostics)))
         items.add(
@@ -209,6 +219,7 @@ class ExInuPreferencesActivity : ExInuHubActivity() {
             MainItem.HUB_SECURITY.ordinal + 1 -> presentFragment(ExInuSecurityHubActivity())
             MainItem.HUB_BADGE.ordinal + 1 -> presentFragment(ExInuBadgeHubActivity())
             MainItem.HUB_COPY.ordinal + 1 -> presentFragment(ExInuCopyProfileActivity())
+            MainItem.HUB_ANIME.ordinal + 1 -> presentFragment(ExInuAnimeCuteUiActivity())
             MainItem.DIAG_COMPAT.ordinal + 1 -> showLogDialog()
             MainItem.DIAG_LOG.ordinal + 1 -> showLogDialog()
             MainItem.DIAG_COPY.ordinal + 1 -> {

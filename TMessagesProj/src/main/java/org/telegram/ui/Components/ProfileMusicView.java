@@ -37,6 +37,9 @@ import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
+import com.exteragram.messenger.exinu.ExInuConfig;
+import com.exteragram.messenger.exinu.glass.ExInuProfileControlGlass;
+import com.exteragram.messenger.exinu.glass.ExInuProfileGlassTone;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 
@@ -49,6 +52,33 @@ public class ProfileMusicView extends View {
     private Text author, title;
     private ProfileMusicView trailingView;
     private ProfileMusicView leadingView;
+    private boolean paired;
+    private final ExInuProfileControlGlass pill = new ExInuProfileControlGlass();
+    private ExInuProfileControlGlass.Scene profileScene;
+
+    /** Liquid-glass profile pills share the profile's refraction scene. */
+    public void setProfileScene(ExInuProfileControlGlass.Scene scene) {
+        profileScene = scene;
+        if (trailingView != null) trailingView.setProfileScene(scene);
+        invalidate();
+    }
+
+    /** In the redesigned profile the music and balance pills share one centered row. */
+    public void setPaired(boolean paired) {
+        if (this.paired != paired) {
+            this.paired = paired;
+            invalidate();
+            if (trailingView != null) {
+                trailingView.paired = paired;
+                trailingView.invalidate();
+            }
+        }
+    }
+
+    /** Current visual height of the pill, in pixels. */
+    public float getMusicVisibility() {
+        return Utilities.clamp01(currentHeight / dp(21));
+    }
 
     // The two pills share a centered row and the same profile/blur animation state.
     public void setTrailingView(ProfileMusicView view) {
@@ -239,7 +269,7 @@ public class ProfileMusicView extends View {
     /** The pill on glass, see {@link ProfileButtonsGlass#actionsFactory}. */
     public void setGlassFactory(@Nullable BlurredBackgroundDrawableViewFactory factory) {
         if (trailingView != null) trailingView.setGlassFactory(factory);
-        glass = factory != null ? factory.create(this, ProfileButtonsGlass.NO_COLORS) : null;
+        glass = profileScene == null && factory != null ? factory.create(this, ProfileButtonsGlass.NO_COLORS) : null;
         glassRadius = 0;
         invalidate();
     }
@@ -259,7 +289,11 @@ public class ProfileMusicView extends View {
     public void updatePosition(float y, float newHeight) {
         if (trailingView != null) trailingView.updatePosition(y, newHeight);
         currentHeight = newHeight;
-        setTranslationY(y - dp(12));
+        if (profileScene != null) {
+            setTranslationY(y + currentHeight * .5f - dp(37) * .5f);
+        } else {
+            setTranslationY(y - dp(12));
+        }
         invalidate();
     }
 
@@ -292,6 +326,10 @@ public class ProfileMusicView extends View {
     }
 
     protected void drawContent(Canvas canvas, float alpha) {
+        if (profileScene != null) {
+            drawAnimatedBarsContent(canvas, alpha);
+            return;
+        }
         final float cy = getHeight() / 2f;
 
         final int iconSz = dp(13);
@@ -307,6 +345,29 @@ public class ProfileMusicView extends View {
         arrowPaint.setStrokeWidth(dpf2(1.16f));
         canvas.translate(dpf2(4.8f), cy);
         canvas.drawPath(arrowPath, arrowPaint);
+    }
+
+    /** Ported donor profile music integration: animated level bars on the glass pill. */
+    private void drawAnimatedBarsContent(Canvas canvas, float alpha) {
+        final float cy = getHeight() / 2f;
+        final float x = dpf2(2.1f);
+        final float t = (android.view.animation.AnimationUtils.currentAnimationTimeMillis() % 9000L) * (float) (Math.PI / 450);
+        final boolean moving = org.telegram.messenger.LiteMode.isEnabled(org.telegram.messenger.LiteMode.FLAG_PARTICLES)
+                && android.animation.ValueAnimator.areAnimatorsEnabled() && !ExInuConfig.getAnimeReducedMotion() && isShown();
+        iconPaint.setAntiAlias(true);
+        iconPaint.setStrokeCap(Paint.Cap.ROUND);
+        iconPaint.setStrokeWidth(dpf2(1.85f));
+        iconPaint.setAlpha(Math.round(alpha * 255));
+        for (int i = 0; i < 4; ++i) {
+            final float cx = x + i * dpf2(3);
+            final float h = dpf2(1.2f + (i == 1 ? 1.0f : 0f) + (moving ? 1.35f * (1f + (float) Math.sin(t + i * 1.8f)) : (3 - i) * .8f));
+            canvas.drawLine(cx, cy - h, cx, cy + h, iconPaint);
+        }
+        if (moving) postInvalidateDelayed(40);
+        canvas.translate(dp(17), 0);
+        author.draw(canvas, 0, cy, textColor, alpha);
+        canvas.translate(author.getWidth(), 0);
+        title.draw(canvas, 0, cy, textColor, .79f * alpha);
     }
 
     private boolean hasVisibleCompanion() {
@@ -336,25 +397,48 @@ public class ProfileMusicView extends View {
 
         float containerWidth;
         float left;
-        if (hasVisibleCompanion()) {
-            ProfileMusicView leading = leadingView != null ? leadingView : this;
-            ProfileMusicView trailing = trailingView != null ? trailingView : this;
-            // Reserve the balance first so long song titles cannot push it offscreen.
-            float trailingWidth = trailing.getPillWidth(maxWidth / 2f);
-            float leadingWidth = leading.getPillWidth(Math.max(0, maxWidth - trailingWidth - dp(6)));
-            left = (getWidth() - leadingWidth - dp(6) - trailingWidth) / 2f;
-            containerWidth = leadingView != null ? trailingWidth : leadingWidth;
-            if (leadingView != null) left += leadingWidth + dp(6);
+        final boolean glassProfile = profileScene != null;
+        final boolean balance = this instanceof ProfileBalanceView;
+        if (glassProfile) {
+            final float gap = dp(7);
+            containerWidth = Math.min(Math.min(getWidth() - padding * 2, dp(294)), Math.round(getWidth() * .72f));
+            containerWidth = getPillWidth(containerWidth);
+            left = (getWidth() - containerWidth) * .5f;
+            if (paired && (balance ? leadingView : trailingView) != null) {
+                final ProfileMusicView track = balance ? leadingView : this;
+                final ProfileMusicView wallet = balance ? this : trailingView;
+                final float available = Math.max(1f, getWidth() - dp(32) - gap);
+                final float rightWidth = wallet.getPillWidth(available * .43f);
+                final float leftWidth = track.getPillWidth(Math.min(available - rightWidth, getWidth() * .50f));
+                left = (getWidth() - leftWidth - rightWidth - gap) * .5f + (balance ? leftWidth + gap : 0);
+                containerWidth = balance ? rightWidth : leftWidth;
+            }
+            final float widthDp = getWidth() / AndroidUtilities.density;
+            final float half = dpf2(balance ? 10.5f : ExInuProfileGlassTone.musicDp(widthDp) * .5f) * alpha;
+            rect.set(left, getHeight() / 2f - half, left + containerWidth, getHeight() / 2f + half);
         } else {
-            containerWidth = getPillWidth(maxWidth);
-            left = (getWidth() - containerWidth) / 2f;
+            if (hasVisibleCompanion()) {
+                ProfileMusicView leading = leadingView != null ? leadingView : this;
+                ProfileMusicView trailing = trailingView != null ? trailingView : this;
+                // Reserve the balance first so long song titles cannot push it offscreen.
+                float trailingWidth = trailing.getPillWidth(maxWidth / 2f);
+                float leadingWidth = leading.getPillWidth(Math.max(0, maxWidth - trailingWidth - dp(6)));
+                left = (getWidth() - leadingWidth - dp(6) - trailingWidth) / 2f;
+                containerWidth = leadingView != null ? trailingWidth : leadingWidth;
+                if (leadingView != null) left += leadingWidth + dp(6);
+            } else {
+                containerWidth = getPillWidth(maxWidth);
+                left = (getWidth() - containerWidth) / 2f;
+            }
+            rect.set(left, dp(10), left + containerWidth, dp(10) + dp(17) * alpha);
         }
-
-        rect.set(left, dp(10), left + containerWidth, dp(10) + dp(17) * alpha);
         canvas.save();
         canvas.scale(scale, scale, rect.centerX(), getHeight() / 2f);
 
-        if (glass != null) {
+        if (glassProfile) {
+            pill.draw(canvas, profileScene, this, rect, alpha, textColor == Color.WHITE,
+                    Math.max(0f, (1f - scale) * 50f));
+        } else if (glass != null) {
             final float radius = rect.height() / 2f;
             if (glassRadius != radius) {
                 glassRadius = radius;
@@ -392,7 +476,7 @@ public class ProfileMusicView extends View {
 
         canvas.save();
         canvas.clipPath(clipPath);
-        canvas.translate(rect.left + dp(8), 0);
+        canvas.translate(glassProfile ? rect.left : rect.left + dp(8), 0);
         drawContent(canvas, alpha);
 
         canvas.restore();

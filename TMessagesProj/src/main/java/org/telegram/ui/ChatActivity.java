@@ -4151,7 +4151,7 @@ public class ChatActivity extends BaseFragment implements
         if (inPreviewMode) {
             actionBar.setBackButtonDrawable(null);
         } else {
-            actionBar.setBackButtonDrawable(new BackDrawable(isReport()));
+            actionBar.setBackButtonDrawable(exinuBackDrawable(isReport()));
         }
         updateFeedTabBackButton();
 
@@ -5078,10 +5078,12 @@ public class ChatActivity extends BaseFragment implements
             actionBar.setForcedMenuWidth(dp(46));
             actionBar.doNotDrawGlassMenu = true;
             avatarContainer.setActionBar(actionBar);
-        } else if (isComments) {
+        } else if (isComments && !canUseIosHeader()) {
             actionBar.setChatAvatarContainer(avatarContainer);
             actionBar.setForcedMenuMinWidth(dp(46));
             avatarContainer.setActionBar(actionBar);
+        } else {
+            setupIosHeader();
         }
 
         chatInputViewsContainer = new ChatInputViewsContainer(context);
@@ -5091,6 +5093,36 @@ public class ChatActivity extends BaseFragment implements
             glassBackgroundDrawableFactory.create(chatInputViewsContainer, blurredBackgroundColorProvider));
         chatInputViewsContainer.setUnderKeyboardBackgroundDrawable(
             glassBackgroundDrawableFactoryFrosted.create(chatInputViewsContainer, blurredBackgroundColorProvider));
+        chatInputViewsContainer.setExInuSegments(
+            () -> glassBackgroundDrawableFactory.create(chatInputViewsContainer, blurredBackgroundColorProvider),
+            new ChatInputViewsContainer.ExInuSegmentsProvider() {
+                @Override
+                public boolean getSegments(float[] out) {
+                    if (!com.exteragram.messenger.exinu.ExInuConfig.getAnimeIosChatComposer()) {
+                        return false;
+                    }
+                    if (chatActivityEnterView == null || chatActivityEnterView.getVisibility() != View.VISIBLE
+                            || chatActivityEnterView.getParent() != chatInputBubbleContainer
+                            || searchContainer != null && searchContainer.getVisibility() == View.VISIBLE
+                            || bottomOverlay != null && bottomOverlay.getVisibility() == View.VISIBLE
+                            || !chatActivityEnterView.exinuGetSegments(out)) {
+                        return false;
+                    }
+                    final float dx = chatInputBubbleContainer.getX() + chatActivityEnterView.getX();
+                    for (int i = 0; i < ChatInputViewsContainer.EXINU_SEGMENT_COUNT * 2; i += 2) {
+                        if (out[i] >= 0) {
+                            out[i] += dx;
+                            out[i + 1] += dx;
+                        }
+                    }
+                    return true;
+                }
+
+                @Override
+                public com.exteragram.messenger.exinu.glass.ExInuLiquidPressEffect getPress(int segment) {
+                    return chatActivityEnterView == null ? null : chatActivityEnterView.exinuGetPress(segment);
+                }
+            });
 
 
         chatInputBubbleContainer = chatInputViewsContainer.getInputIslandBubbleContainer();
@@ -8476,6 +8508,7 @@ public class ChatActivity extends BaseFragment implements
         checkSendButtonBlockedByTyping(false);
 
         chatInputBubbleContainer.addView(chatActivityEnterView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 7, 0, 7, 0));
+        chatActivityEnterView.setExInuSegmentsListener(chatInputViewsContainer::invalidate);
 
         int chatListIndex = contentView.indexOfChild(chatListView);
         chatListIndex = chatListIndex < 0 ? contentView.getChildCount() : (chatListIndex + 1);
@@ -32422,7 +32455,7 @@ public class ChatActivity extends BaseFragment implements
             mentionContainer.animate().alpha(chatActivityEnterView.isStickersExpanded() || isInPreviewMode() ? 0 : 1f).setInterpolator(CubicBezierInterpolator.DEFAULT).start();
         }
         if (actionBar != null) {
-            actionBar.setBackButtonDrawable(!value ? new BackDrawable(false) : null);
+            actionBar.setBackButtonDrawable(!value ? exinuBackDrawable(false) : null);
             if (headerItem != null) {
                 headerItem.setAlpha(!value ? 1.0f : 0.0f);
             }
@@ -32492,6 +32525,7 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        exinuUpdateBackCounter(false);
         ChatScreenshotExportBridge.onChatResumed(this);
         if (quickAttachOnResume != null) {
             Runnable action = quickAttachOnResume;
@@ -33212,9 +33246,9 @@ public class ChatActivity extends BaseFragment implements
 
         if (AndroidUtilities.isTablet()) {
             if (AndroidUtilities.isSmallTablet() && ApplicationLoader.applicationContext.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT) {
-                actionBar.setBackButtonDrawable(new BackDrawable(false));
+                actionBar.setBackButtonDrawable(exinuBackDrawable(false));
             } else {
-                actionBar.setBackButtonDrawable(new BackDrawable(parentLayout == null || parentLayout.getFragmentStack().isEmpty() || parentLayout.getFragmentStack().get(0) == ChatActivity.this || parentLayout.getFragmentStack().size() == 1));
+                actionBar.setBackButtonDrawable(exinuBackDrawable(parentLayout == null || parentLayout.getFragmentStack().isEmpty() || parentLayout.getFragmentStack().get(0) == ChatActivity.this || parentLayout.getFragmentStack().size() == 1));
             }
             updateFeedTabBackButton();
             return false;
@@ -46317,8 +46351,146 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void setInMenuMode(boolean value) {
         super.setInMenuMode(value);
+        if (value) {
+            // Without its menu the chat has no use for the header with the avatar at the end
+            disableIosHeader();
+        }
         if (actionBar != null) {
             actionBar.createMenu().setVisibility(inMenuMode ? View.GONE : View.VISIBLE);
+            if (!value && iosHeaderAvatar == null) {
+                // Opened in full from a preview, or presented: the header with the avatar at the end
+                setupIosHeader();
+            }
+            // Made visible above, the menu stays hidden behind the avatar
+            actionBar.updateGlassEndMenu();
+        }
+    }
+
+    /** ExInuGram: the back button is an iOS chevron when the iOS chat header is enabled. */
+    private BackDrawable exinuBackDrawable(boolean close) {
+        final BackDrawable drawable = new BackDrawable(close);
+        if (com.exteragram.messenger.exinu.ExInuConfig.getAnimeIosChatHeader()) {
+            drawable.setChevron(true);
+        }
+        return drawable;
+    }
+
+    /**
+     * ExInuGram: next to the back chevron, as on iOS, the unread messages of the other chats,
+     * leaving out muted and archived ones.
+     */
+    private void exinuUpdateBackCounter(boolean animated) {
+        if (actionBar == null || iosHeaderAvatar == null || inPreviewMode || isInsideContainer || inBubbleMode) {
+            return;
+        }
+        int count = 0;
+        final MessagesController controller = getMessagesController();
+        final ArrayList<TLRPC.Dialog> dialogs = controller.getAllDialogs();
+        for (int i = 0; i < dialogs.size(); i++) {
+            final TLRPC.Dialog dialog = dialogs.get(i);
+            if (dialog == null || dialog.id == dialog_id || dialog.folder_id != 0) {
+                continue;
+            }
+            final int unread = dialog.unread_count > 0 ? dialog.unread_count : dialog.unread_mark ? 1 : 0;
+            if (unread == 0 || controller.isDialogMuted(dialog.id, 0)) {
+                continue;
+            }
+            count += unread;
+        }
+        actionBar.setGlassBackCounter(count, animated);
+    }
+
+    /*
+     * The iOS-like chat header: the back button, the name and the status centered in a pill that
+     * wraps them, and the avatar on its own glass circle at the end. The chat's menu leaves the
+     * header (it comes back for search): its items are in the profile's menu, which runs them here.
+     */
+    private View iosHeaderAvatar;
+
+    private boolean canUseIosHeader() {
+        // Comments and reply threads too: they may have no menu, the end glass shows the avatar anyway
+        return com.exteragram.messenger.exinu.ExInuConfig.getAnimeIosChatHeader()
+            && avatarContainer != null && avatarContainer.getParent() == actionBar
+            && chatMode == 0 && !isReport() && startLoadFromDate == 0
+            && currentEncryptedChat == null && !inPreviewMode && !inBubbleMode && !isInsideContainer && !inMenuMode
+            && (currentUser != null || currentChat != null) && !UserObject.isReplyUser(currentUser)
+            && !ChatObject.isForum(currentChat);
+    }
+
+    private void setupIosHeader() {
+        if (!canUseIosHeader()) {
+            return;
+        }
+        actionBar.setChatAvatarContainer(avatarContainer);
+        avatarContainer.setActionBar(actionBar);
+        avatarContainer.setIosHeader(true);
+        final BackupImageView avatar = avatarContainer.getAvatarImageView();
+        final ImageReceiver receiver = avatar.getImageReceiver();
+        iosHeaderAvatar = new View(getContext()) {
+            @Override
+            protected void onDraw(Canvas canvas) {
+                // The pill's own avatar keeps loading (and updating) the picture, hidden; it is drawn
+                // here, with the community arrow and the timer that sat on it
+                avatarContainer.drawIosAvatar(canvas, receiver, getWidth());
+            }
+        };
+        receiver.setParentView(iosHeaderAvatar);
+        iosHeaderAvatar.setContentDescription(getString(R.string.AccDescrProfilePicture));
+        // As the avatar in the pill did: the profile, or the community the chat belongs to
+        iosHeaderAvatar.setOnClickListener(v -> avatar.performClick());
+        // Keep chat actions reachable directly, even before opening a profile.
+        iosHeaderAvatar.setOnLongClickListener(v -> {
+            if (headerItem == null || getParentActivity() == null) return false;
+            final ArrayList<ActionBarMenuItem.SubItemInfo> items = getHeaderMenuItemsForProfile();
+            if (items.isEmpty()) return false;
+            final CharSequence[] texts = new CharSequence[items.size()];
+            for (int i = 0; i < texts.length; ++i) texts[i] = items.get(i).text;
+            showDialog(new AlertDialog.Builder(getParentActivity(), themeDelegate)
+                .setItems(texts, (dialog, which) -> performHeaderMenuItem(items.get(which).id)).create());
+            return true;
+        });
+        actionBar.setGlassEndView(iosHeaderAvatar);
+        exinuUpdateBackCounter(false);
+        checkUi_topPanelLayoutWidth();
+    }
+
+    private void disableIosHeader() {
+        if (iosHeaderAvatar == null) {
+            return;
+        }
+        iosHeaderAvatar = null;
+        if (actionBar != null) {
+            actionBar.setGlassBackCounter(0, false);
+            actionBar.setGlassEndView(null);
+            actionBar.setChatAvatarContainer(null);
+        }
+        if (avatarContainer != null) {
+            avatarContainer.getAvatarImageView().getImageReceiver().setParentView(avatarContainer.getAvatarImageView());
+            avatarContainer.setIosHeader(false);
+        }
+        checkUi_topPanelLayoutWidth();
+    }
+
+    public boolean hasIosHeader() {
+        return iosHeaderAvatar != null;
+    }
+
+    /** The visible items of the chat's menu, for the profile's menu: id, icon and text of each. */
+    public ArrayList<ActionBarMenuItem.SubItemInfo> getHeaderMenuItemsForProfile() {
+        final ArrayList<ActionBarMenuItem.SubItemInfo> items = headerItem != null ? headerItem.getVisibleSubItemsInfo() : new ArrayList<>();
+        // The profile has its own call buttons
+        for (int i = items.size() - 1; i >= 0; i--) {
+            if (items.get(i).id == call || items.get(i).id == video_call) {
+                items.remove(i);
+            }
+        }
+        return items;
+    }
+
+    /** Runs an item of the chat's menu, picked in the profile's menu. */
+    public void performHeaderMenuItem(int id) {
+        if (actionBar != null && actionBar.getActionBarMenuOnItemClick() != null) {
+            actionBar.getActionBarMenuOnItemClick().onItemClick(id);
         }
     }
 
@@ -50467,7 +50639,10 @@ public class ChatActivity extends BaseFragment implements
                 * (1f - animatorSearchResultAsListVisibility.getFloatValue())
                 * (1f - getHashtagTabsShownT());
 
-            topPanelLayout.setPadding(dp(7) + (int) sideMenu, dp(7), dp(7), dp(7));
+            // under the iOS-like header the card lines up with its back button and avatar, as on iOS
+            final int iosMargin = actionBar != null ? actionBar.getIosHeaderMargin() : 0;
+            final int side = iosMargin > 0 ? iosMargin : dp(7);
+            topPanelLayout.setPadding(side + (int) sideMenu, dp(7), side, dp(7));
         }
     }
 

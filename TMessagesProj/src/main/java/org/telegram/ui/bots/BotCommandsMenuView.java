@@ -99,11 +99,39 @@ public class BotCommandsMenuView extends View implements Theme.Colorable {
         invalidate();
     }
 
+    private boolean exinuIosStyle;
+    private int exinuIosColor;
+
+    /** ExInu: accent pill with white text, for the menu's glass piece in the split composer. */
+    public void setExInuIosStyle(boolean style) {
+        if (this.exinuIosStyle != style) {
+            this.exinuIosStyle = style;
+            updateColors();
+            invalidate();
+        }
+    }
+
+    /** ExInu: pill color in the split composer (0 keeps the neutral glass tint). */
+    public void setExInuIosColor(int color) {
+        if (exinuIosColor != color) {
+            exinuIosColor = color;
+            updateColors();
+            invalidate();
+        }
+    }
+
+    /** ExInu: the pill's width as drawn, following the expand animation. */
+    public float getExInuVisualWidth() {
+        return AndroidUtilities.dp(40) + (menuTextWidth + AndroidUtilities.dp(4)) * CubicBezierInterpolator.DEFAULT.getInterpolation(expandProgress);
+    }
+
     @Override
     public void updateColors() {
         try {
-            paint.setColor(Theme.getColor(Theme.key_chat_messagePanelVoiceBackground));
-            int textColor = Theme.getColor(Theme.key_chat_messagePanelVoiceDuration);
+            paint.setColor(exinuIosStyle
+                ? (exinuIosColor != 0 ? exinuIosColor : Theme.multAlpha(Theme.getColor(Theme.key_glass_defaultIcon), 0.45f))
+                : Theme.getColor(Theme.key_chat_messagePanelVoiceBackground));
+            int textColor = exinuIosStyle ? 0xFFFFFFFF : Theme.getColor(Theme.key_chat_messagePanelVoiceDuration);
             backDrawable.setBackColor(textColor);
             backDrawable.setIconColor(textColor);
             if (webViewAnimation != null && (webViewAnimation != lastWebViewAnimation || textColor != lastWebViewAnimationColor)) {
@@ -127,6 +155,7 @@ public class BotCommandsMenuView extends View implements Theme.Colorable {
         colors.add(Theme.key_chat_messagePanelVoiceBackground);
         colors.add(Theme.key_chat_messagePanelVoiceDuration);
         colors.add(Theme.key_featuredStickers_addButtonPressed);
+        colors.add(Theme.key_glass_defaultIcon);
     }
 
     private int backgroundRippleColor;
