@@ -208,11 +208,12 @@ public class ProfileActionsView extends View {
         paint.setColor(Color.BLACK);
         paint.setAlpha(40);
 
-        material3 = ProfileUiHelper.isMaterial3Style();
-        xpadding = material3 ? ProfileUiHelper.getSidePadding() : dpf2(12);
-        ypadding = dpf2(12);
-        top = dpf2(8);
-        shaderPaint.setAntiAlias(material3);
+        final boolean redesign = ExInuConfig.getAnimeProfileRedesign() || ExInuConfig.getAnimeLiquidGlassProfile();
+        material3 = !redesign && ProfileUiHelper.isMaterial3Style();
+        xpadding = material3 ? ProfileUiHelper.getSidePadding() : (redesign ? dpf2(16) : dpf2(12));
+        ypadding = redesign ? dpf2(7) : dpf2(12);
+        top = redesign ? dpf2(13) : dpf2(8);
+        shaderPaint.setAntiAlias(redesign || material3);
         textPadding = dpf2(4);
 
         this.targetHeight = (int) (targetHeight - ypadding - top);
@@ -330,11 +331,11 @@ public class ProfileActionsView extends View {
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         final int width = MeasureSpec.getSize(widthMeasureSpec);
-        if (profileScene != null && !material3 && width > 0) {
+        if (profileScene != null && width > 0) {
             xpadding = Math.min(dpf2(44f), width * .10f);
             targetHeight = dp(18 + ExInuProfileGlassTone.actionDp(width / AndroidUtilities.density));
         }
-        setMeasuredDimension(width, MeasureSpec.makeMeasureSpec((int) (targetHeight + top + ypadding), MeasureSpec.EXACTLY));
+        setMeasuredDimension(width, Math.round(targetHeight + top + ypadding));
         measureActions();
     }
 
@@ -445,6 +446,7 @@ public class ProfileActionsView extends View {
         if (clipHeight >= 0f) {
             final float bottom = clipHeight - getY();
             if (bottom <= 0) {
+                hideUnusedGlass();
                 return;
             }
             canvas.clipRect(0f, 0f, getMeasuredWidth(), bottom);
@@ -453,6 +455,7 @@ public class ProfileActionsView extends View {
         float height = Math.max(0f, currentHeight - ypadding - top);
 
         if (height <= 0f) {
+            hideUnusedGlass();
             return;
         }
 
@@ -485,9 +488,13 @@ public class ProfileActionsView extends View {
         if (profileScene != null) {
             final float glassFraction = Utilities.clamp01(height / targetHeight);
             final float glassAlpha = Utilities.clamp01((glassFraction - 0.2f) / 0.8f);
-            if (glassAlpha <= 0f) return;
+            if (glassAlpha <= 0f) {
+                hideUnusedGlass();
+                return;
+            }
             drawnAlpha = glassAlpha;
             drawGlassButtons(canvas, r, glassAlpha);
+            hideUnusedGlass();
             final float glassTextAlpha = Utilities.clamp01((glassFraction - 0.4f) / 0.6f);
             if (glassTextAlpha > 0f) {
                 for (int i = 0; i < c; i++) {
@@ -855,16 +862,17 @@ public class ProfileActionsView extends View {
         if (action.stopDelay > 0 && System.currentTimeMillis() > action.stopDelay + action.startTime) {
             action.isLoading = false;
         }
+        final int loadingColor = glassDrawn ? Color.WHITE : color;
 
         if (action.isLoading) {
             if (action.loadingDrawable == null) {
                 action.loadingDrawable = new LoadingDrawable();
                 action.loadingDrawable.setCallback(this);
                 action.loadingDrawable.setColors(
-                        Theme.multAlpha(color, .1f),
-                        Theme.multAlpha(color, .3f),
-                        Theme.multAlpha(color, .35f),
-                        Theme.multAlpha(color, .8f)
+                        Theme.multAlpha(loadingColor, .1f),
+                        Theme.multAlpha(loadingColor, .3f),
+                        Theme.multAlpha(loadingColor, .35f),
+                        Theme.multAlpha(loadingColor, .8f)
                 );
                 action.loadingDrawable.setAppearByGradient(true);
                 action.loadingDrawable.strokePaint.setStrokeWidth(dpf2(1.25f));
@@ -880,27 +888,25 @@ public class ProfileActionsView extends View {
             if (glassDrawn) {
                 getCircle(glassRect, action);
                 action.loadingDrawable.setBounds(glassRect);
-                action.loadingDrawable.setRadii(Math.min(getRoundRadius(), glassRect.width() * .5f));
+                action.loadingDrawable.setRadii(getRoundRadius());
             } else {
                 action.loadingDrawable.setBounds(material3 ? action.containerInView : action.rect);
-            }
-            if (glassDrawn) {
-                // circle bounds and radius set above
-            } else if (material3) {
-                action.loadingDrawable.setRadii(action.containerRadiusInView);
-            } else if (isSegmentedMode()) {
-                float outerRadius = getRoundRadius();
-                float innerRadius = getInnerRoundRadius();
-                boolean isFirst = action.isDeleting ? action.wasFirst : action == firstAction;
-                boolean isLast = action.isDeleting ? action.wasLast : action == lastAction;
-                action.loadingDrawable.setRadii(
-                        isFirst ? outerRadius : innerRadius,
-                        isLast ? outerRadius : innerRadius,
-                        isLast ? outerRadius : innerRadius,
-                        isFirst ? outerRadius : innerRadius
-                );
-            } else {
-                action.loadingDrawable.setRadii(getRoundRadius());
+                if (material3) {
+                    action.loadingDrawable.setRadii(action.containerRadiusInView);
+                } else if (isSegmentedMode()) {
+                    float outerRadius = getRoundRadius();
+                    float innerRadius = getInnerRoundRadius();
+                    boolean isFirst = action.isDeleting ? action.wasFirst : action == firstAction;
+                    boolean isLast = action.isDeleting ? action.wasLast : action == lastAction;
+                    action.loadingDrawable.setRadii(
+                            isFirst ? outerRadius : innerRadius,
+                            isLast ? outerRadius : innerRadius,
+                            isLast ? outerRadius : innerRadius,
+                            isFirst ? outerRadius : innerRadius
+                    );
+                } else {
+                    action.loadingDrawable.setRadii(getRoundRadius());
+                }
             }
             action.loadingDrawable.setAlpha((int) (0xFF * alpha));
             action.loadingDrawable.draw(canvas);
@@ -910,6 +916,9 @@ public class ProfileActionsView extends View {
     public float getRoundRadius() {
         if (profileScene != null) {
             return dpf2(ExInuProfileGlassTone.actionDp(getMeasuredWidth() / AndroidUtilities.density) * .5f);
+        }
+        if (ExInuConfig.getAnimeProfileRedesign() || ExInuConfig.getAnimeLiquidGlassProfile()) {
+            return dpf2(16);
         }
         return dp(ExteraConfig.getSectionRadiusDp());
     }
@@ -1709,7 +1718,7 @@ public class ProfileActionsView extends View {
 
         @SuppressLint("UseCompatLoadingForDrawables")
         public void updateDrawable(@RawRes int animatedRes, @DrawableRes int filledRes, @DrawableRes int outlineRes) {
-            if (ExInuConfig.getAnimeProfileRedesign()) {
+            if (ExInuConfig.getAnimeProfileRedesign() || ExInuConfig.getAnimeLiquidGlassProfile()) {
                 if (filledRes == R.drawable.filled_profile_message_24 || outlineRes == R.drawable.outline_profile_message_24) {
                     filledRes = outlineRes = R.drawable.exinu_profile_message;
                     animatedRes = 0;

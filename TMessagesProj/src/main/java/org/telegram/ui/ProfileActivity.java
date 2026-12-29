@@ -1605,7 +1605,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 backgroundGradient = new RadialGradient(backgroundGradientX = gradientX, backgroundGradientY + backgroundGradientRadius / 2f, backgroundGradientRadius, new int[]{backgroundGradientColor2 = color2, backgroundGradientColor1 = color1}, new float[]{0, 1}, Shader.TileMode.CLAMP);
                 backgroundGradient.setLocalMatrix(backgroundGradientMatrix);
                 backgroundPaint.setShader(backgroundGradient);
-                backgroundPaint.setDither(true);
+                backgroundPaint.setDither(!exInuProfileDesignEnabled());
             }
         }
 
@@ -1734,7 +1734,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                 }
             }
-            if (y1 > 0) {
+            if (!exInuProfileDesignEnabled() && y1 > 0) {
                 var a = calculateHeaderExtraDiff() * (playProfileAnimation == 0 ? 1.0f : avatarAnimationProgress);
                 if (a > 0) {
                     paint.setColor(Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundGray), a));
@@ -4517,7 +4517,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             balanceView = new ProfileBalanceView(context, resourcesProvider);
             musicView.setTrailingView(balanceView);
             musicView.setKeepColorsOnPhoto(DebugConfig.getProfileColorDesign());
-            if (ExInuConfig.getAnimeLiquidGlassProfile()) {
+            if (exInuProfileDesignEnabled()) {
                 musicView.setProfileScene(exInuProfileScene);
             }
             if (buttonsGlass != null) {
@@ -4567,7 +4567,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             actionsView = new ProfileActionsView(context, exInuProfileActionsHeight(), resourcesProvider);
             actionsView.setKeepColorsOnPhoto(DebugConfig.getProfileColorDesign());
-            if (ExInuConfig.getAnimeLiquidGlassProfile()) {
+            if (exInuProfileDesignEnabled()) {
                 actionsView.setProfileScene(exInuProfileScene);
             }
             setActionsMode();
@@ -6133,7 +6133,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             avatarsViewPager.setChatInfo(chatInfo);
         }
         avatarContainer2.addView(avatarsViewPager);
-        avatarContainer2.addView(avatarsBlurView, LayoutHelper.createFrame(-1, ExInuConfig.getAnimeProfileRedesign() ? LayoutHelper.WRAP_CONTENT : 74 + 64));
+        avatarContainer2.addView(avatarsBlurView, LayoutHelper.createFrame(-1, exInuProfileDesignEnabled() ? LayoutHelper.WRAP_CONTENT : 74 + 64));
         avatarContainer2.addView(overlaysView);
         if (actionsView != null) {
             avatarContainer2.addView(actionsView, LayoutHelper.createFrame(-1, -1));
@@ -7051,22 +7051,22 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private int exInuProfileAvatarSize() {
         if (userId == 0) return 96;
-        if (ExInuConfig.getAnimeProfileRedesign()) return ExInuProfileGlassTone.avatarDp(exInuProfileWidthDp());
+        if (exInuProfileDesignEnabled()) return ExInuProfileGlassTone.avatarDp(exInuProfileWidthDp());
         return 96;
     }
 
     private float exInuProfileNameScale() {
-        if (!ExInuConfig.getAnimeProfileRedesign()) return 1.12f;
+        if (!exInuProfileDesignEnabled()) return 1.12f;
         return userId != 0 ? Math.min(1.6f, Math.max(1.39f, exInuProfileWidthDp() * .00385f)) : 1.12f;
     }
 
     private float exInuExpandedNameScale() {
-        if (!ExInuConfig.getAnimeProfileRedesign()) return 1.38f;
+        if (!exInuProfileDesignEnabled()) return 1.38f;
         return userId != 0 ? exInuProfileNameScale() : 1.38f;
     }
 
     private float exInuExpandedNameX() {
-        if (!ExInuConfig.getAnimeProfileRedesign()) {
+        if (!exInuProfileDesignEnabled()) {
             return AndroidUtilities.dpf2(18f) - ((FrameLayout.LayoutParams) nameTextView.getLayoutParams()).leftMargin;
         }
         final int width = listView.getMeasuredWidth();
@@ -7076,7 +7076,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private float exInuExpandedStatusX() {
-        if (!ExInuConfig.getAnimeProfileRedesign()) {
+        if (!exInuProfileDesignEnabled()) {
             return AndroidUtilities.dpf2(16) - ((FrameLayout.LayoutParams) onlineTextView.getLayoutParams()).leftMargin;
         }
         final int width = listView.getMeasuredWidth();
@@ -7090,21 +7090,21 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private int exInuProfileActionsHeight() {
-        return ExInuConfig.getAnimeProfileRedesign() ? dp(38 + ExInuProfileGlassTone.actionDp(exInuProfileWidthDp())) : ProfileUiHelper.getBandHeight();
+        return exInuProfileDesignEnabled() ? dp(38 + ExInuProfileGlassTone.actionDp(exInuProfileWidthDp())) : ProfileUiHelper.getBandHeight();
     }
 
     private int exInuProfileMusicHeight() {
-        return ExInuConfig.getAnimeProfileRedesign() ? dp(6 + ExInuProfileGlassTone.musicDp(exInuProfileWidthDp())) : dp(24);
+        return exInuProfileDesignEnabled() ? dp(6 + ExInuProfileGlassTone.musicDp(exInuProfileWidthDp())) : dp(24);
     }
 
     private int exInuPhotoFooterHeight() {
         final int actions = getActionsExtraHeight();
-        if (!ExInuConfig.getAnimeProfileRedesign()) return actions;
+        if (!exInuProfileDesignEnabled()) return actions;
         return actions > 0 && userId != 0 ? actions + dp(42) : actions;
     }
 
     private int exInuExpandedHeaderHeight() {
-        if (!ExInuConfig.getAnimeProfileRedesign()) return listView.getMeasuredWidth() + getActionsExtraHeight();
+        if (!exInuProfileDesignEnabled()) return listView.getMeasuredWidth() + getActionsExtraHeight();
         return listView.getMeasuredWidth() + exInuPhotoFooterHeight();
     }
 
@@ -7115,8 +7115,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private boolean exInuNeedsAvatarEffects() {
-        return ExInuConfig.getAnimeProfileRedesign()
-                || ExInuConfig.getAnimeLiquidGlassProfile()
+        return exInuProfileDesignEnabled()
                 || exInuNeedsGiftView();
     }
 
@@ -7146,7 +7145,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (getActionsExtraHeight() == 0) {
             return dp(168f);
         }
-        if (ExInuConfig.getAnimeProfileRedesign()) {
+        if (exInuProfileDesignEnabled()) {
             return dp(userId != 0 ? exInuProfileAvatarSize() + 60 : 152);
         }
         return dp(152f);
@@ -7158,7 +7157,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int getActionsExtraHeight(boolean withPills) {
         if (userId != 0 && imageUpdater != null && !myProfile)
             return 0;
-        if (ExInuConfig.getAnimeProfileRedesign()) {
+        if (exInuProfileDesignEnabled()) {
             return exInuProfileActionsHeight() + (hasMusic ? exInuProfileMusicHeight() : 0)
                     + (hasBalance && !hasMusic ? dp(28) : 0);
         }
@@ -7471,12 +7470,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         // Both text lines remain centred while the portrait expands.
         final float nameX = this.nameX;
         final float onlineX = this.onlineX;
-        final float kx = ExInuConfig.getAnimeProfileRedesign() ? 0f : dpf2(8);
+        final float kx = exInuProfileDesignEnabled() ? 0f : dpf2(8);
         final float ky = isPulledDown ? dpf2(8) : dpf2(-24);
 
         final float nameTextViewXEnd = exInuExpandedNameX();
         final float nameTextViewYEnd = newTop + extraHeight - exInuExpandedActionsInset()
-                - AndroidUtilities.dpf2(ExInuConfig.getAnimeProfileRedesign() ? 37f : 30f) - nameTextView.getBottom();
+                - AndroidUtilities.dpf2(exInuProfileDesignEnabled() ? 37f : 30f) - nameTextView.getBottom();
         final float nameTextViewCx = kx + nameX + (nameTextViewXEnd - nameX) / 2f;
         final float nameTextViewCy = ky + nameY + (nameTextViewYEnd - nameY) / 2f;
         final float nameTextViewX = (1 - value) * (1 - value) * nameX + 2 * (1 - value) * value * nameTextViewCx + value * value * nameTextViewXEnd;
@@ -7524,7 +7523,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         onlineTextView.setTextColor(ColorUtils.blendARGB(applyPeerColor(statusColor, true, online), 0xB3FFFFFF, value));
         if (extraHeight > getHeaderOnlyExtraHeight()) {
             nameTextView.setPivotY(AndroidUtilities.lerp(0, nameTextView.getMeasuredHeight(), value));
-            final float collapsedScale = ExInuConfig.getAnimeProfileRedesign()
+            final float collapsedScale = exInuProfileDesignEnabled()
                     ? AndroidUtilities.lerp(1f, exInuProfileNameScale(), diff)
                     : 1f + 0.12f * diff;
             nameTextView.setScaleX(AndroidUtilities.lerp(collapsedScale, exInuExpandedNameScale(), value));
@@ -9196,7 +9195,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             musicView.setGlassFactory(buttonsGlass.actionsFactory);
         }
         simpleActionBar.setButtonsGlass(buttonsGlass.headerFactory);
-        if (ExInuConfig.getAnimeLiquidGlassProfile()) {
+        if (exInuProfileDesignEnabled()) {
             simpleActionBar.setProfileScene(exInuProfileScene);
         }
         simpleActionBar.setMenuGlassStroke(false);
@@ -9963,7 +9962,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             additionalTranslationY = -(1.0f - avatarAnimationProgress) * dp(50);
                         }
                         nameTextView.setTranslationX(exInuExpandedNameX());
-                        nameTextView.setTranslationY(newTop + h - exInuExpandedActionsInset() - dpf2(ExInuConfig.getAnimeProfileRedesign() ? 37f : 30f) - nameTextView.getBottom() + additionalTranslationY);
+                        nameTextView.setTranslationY(newTop + h - exInuExpandedActionsInset() - dpf2(exInuProfileDesignEnabled() ? 37f : 30f) - nameTextView.getBottom() + additionalTranslationY);
                         onlineTextView.setTranslationX(getOnlineTextViewTranslationXWithOffsets(exInuExpandedStatusX(), 0));
                         onlineTextView.setTranslationY(getOnlineTextViewTranslationYWithOffsets(newTop + h - exInuExpandedActionsInset() - dpf2(10f) - onlineTextView.getBottom() + additionalTranslationY));
                         updateCollectibleHint();
@@ -10137,8 +10136,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     expandAnimator.addListener(resetListener);
                 }
                 final float avatarBottom = (float) Math.floor(endNameY) + (avatarContainer.getHeight() * avatarContainer.getScaleY() + dpf2(8)) * (openAnimationInProgress ? avatarAnimationProgress : diff);
-                final float targetNameY = avatarBottom + dp(1.3f) + dp(7) * diff + titleAnimationsYDiff * (1f - avatarAnimationProgress);
-                final float targetOnlineY = avatarBottom + dp(24) + (float) Math.floor(11 * AndroidUtilities.density) * diff;
+                final float targetNameY = avatarBottom + dp(1.3f) + dp(exInuProfileDesignEnabled() ? (userId != 0 ? 1 : 7) : 7) * diff + titleAnimationsYDiff * (1f - avatarAnimationProgress);
+                final float targetOnlineY = avatarBottom + dp(24) + (exInuProfileDesignEnabled() ? dp(userId != 0 ? 12 : 11) : (float) Math.floor(11 * AndroidUtilities.density)) * diff;
                 if (openAnimationInProgress) {
                     nameY = AndroidUtilities.lerp(previousChatAvatarTransition.getNameTranslationY(actionBar), targetNameY, avatarAnimationProgress);
                     onlineY = AndroidUtilities.lerp(previousChatAvatarTransition.getOnlineTranslationY(actionBar), targetOnlineY, avatarAnimationProgress);
@@ -10305,14 +10304,28 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void refreshNameAndOnlineYBasedOnExpand(float diff, float newTop) {
+        if (exInuProfileDesignEnabled()) {
+            float scale;
+            float expand = Math.max(0f, Math.min(1f, (extraHeight - getHeaderExtraHeight()) / Math.max(1f, exInuExpandedHeaderHeight() - newTop - getHeaderExtraHeight())));
+            if (extraHeight < getHeaderExtraHeight() && expand < 0.33f) {
+                scale = AndroidUtilities.lerp(24f, exInuProfileAvatarSize(), diff) / 42f;
+            } else {
+                scale = AndroidUtilities.lerp(exInuProfileAvatarSize() / 42f, 138f / 42f, Math.min(1f, expand * 3f));
+            }
+
+            float endNameY = (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0)
+                    + ActionBar.getCurrentActionBarHeight() / 2f * (1f + diff)
+                    - 21 * AndroidUtilities.density
+                    + actionBar.getTranslationY();
+
+            float avatarBottom = (float) Math.floor(endNameY) + (AndroidUtilities.dp(42) * scale + dpf2(8)) * diff;
+            nameY = avatarBottom + AndroidUtilities.dp(1.3f) + AndroidUtilities.dp(userId != 0 ? 1 : 7) * diff;
+            onlineY = avatarBottom + AndroidUtilities.dp(24) + AndroidUtilities.dp(userId != 0 ? 12 : 11) * diff;
+            return;
+        }
         float scale;
         float expand = Math.max(0f, Math.min(1f, (extraHeight - getHeaderExtraHeight()) / Math.max(1f, exInuExpandedHeaderHeight() - newTop - getHeaderExtraHeight())));
-        float sourceAvatarSizeDp;
-        if (ExInuConfig.getAnimeProfileRedesign()) {
-            sourceAvatarSizeDp = openAnimationInProgress ? previousChatAvatarTransition.getAvatarSizeDp() : exInuProfileAvatarSize();
-        } else {
-            sourceAvatarSizeDp = openAnimationInProgress ? previousChatAvatarTransition.getAvatarSizeDp() : 42f;
-        }
+        float sourceAvatarSizeDp = openAnimationInProgress ? previousChatAvatarTransition.getAvatarSizeDp() : 42f;
         if (extraHeight < getHeaderExtraHeight() && expand < 0.33f) {
             scale = (24 + (54f + (sourceAvatarSizeDp - 24)) * diff) / sourceAvatarSizeDp;
         } else {
@@ -10327,8 +10340,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     + actionBar.getTranslationY();
 
         float avatarBottom = (float) Math.floor(endNameY) + (AndroidUtilities.dp(sourceAvatarSizeDp) * scale + dpf2(8)) * diff;
-        nameY = avatarBottom + AndroidUtilities.dp(1.3f) + AndroidUtilities.dp(ExInuConfig.getAnimeProfileRedesign() && userId != 0 ? 1 : 7) * diff;
-        onlineY = avatarBottom + AndroidUtilities.dp(24) + (ExInuConfig.getAnimeProfileRedesign() ? AndroidUtilities.dp(userId != 0 ? 12 : 11) : (float) Math.floor(11 * AndroidUtilities.density) * diff);
+        nameY = avatarBottom + AndroidUtilities.dp(1.3f) + AndroidUtilities.dp(7) * diff;
+        onlineY = avatarBottom + AndroidUtilities.dp(24) + (float) Math.floor(11 * AndroidUtilities.density) * diff;
     }
 
     public RecyclerListView getListView() {
@@ -11429,10 +11442,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             if (playProfileAnimation != 2) {
                 int width = (int) Math.ceil(AndroidUtilities.displaySize.x - AndroidUtilities.dp(109 + 8) + 21 * AndroidUtilities.density);
-                float width2 = nameTextView.getPaint().measureText(nameTextView.getText().toString()) * 1.12f + nameTextView.getSideDrawablesSize();
+                float width2 = nameTextView.getPaint().measureText(nameTextView.getText().toString()) * exInuProfileNameScale() + nameTextView.getSideDrawablesSize();
                 FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) nameTextView.getLayoutParams();
                 if (width < width2) {
-                    layoutParams.width = (int) Math.ceil(width / 1.12f);
+                    layoutParams.width = (int) Math.ceil(width / exInuProfileNameScale());
                 } else {
                     layoutParams.width = LayoutHelper.WRAP_CONTENT;
                 }
@@ -11441,7 +11454,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 initialAnimationExtraHeight = getHeaderExtraHeight();
             } else {
                 FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) nameTextView.getLayoutParams();
-                layoutParams.width = (int) ((AndroidUtilities.displaySize.x - dp(32)) / 1.38f);
+                layoutParams.width = (int) ((AndroidUtilities.displaySize.x - dp(32)) / exInuExpandedNameScale());
                 nameTextView.setLayoutParams(layoutParams);
             }
             fragmentView.setBackgroundColor(0);
@@ -12824,7 +12837,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         final int bandHeight = exInuProfileActionsHeight();
         actionsView.isOpeningLayout = openAnimationInProgress;
 
-        if (ExInuConfig.getAnimeProfileRedesign()) {
+        if (exInuProfileDesignEnabled()) {
             final boolean photo = openAnimationInProgress && playProfileAnimation == 2 && avatarContainer != null;
             final float bottom = photo ? exInuExpandedHeaderHeight() : newTop + extraHeight;
             final float height = Math.max(0f, Math.min(bandHeight, bottom - newTop));
@@ -12864,7 +12877,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         final int newTop = ActionBar.getCurrentActionBarHeight() + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
         final int bandHeight = ProfileUiHelper.getBandHeight();
-        if (ExInuConfig.getAnimeProfileRedesign()) {
+        if (exInuProfileDesignEnabled()) {
             final boolean photo = openAnimationInProgress && playProfileAnimation == 2 && avatarContainer != null;
             final float bottom = photo ? exInuExpandedHeaderHeight() : newTop + extraHeight;
             final boolean paired = hasMusic && hasBalance;
@@ -14905,12 +14918,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 case VIEW_TYPE_EMPTY:
                 case VIEW_TYPE_EMPTY2: {
+                    final int height = viewType == VIEW_TYPE_EMPTY2 || !exInuProfileDesignEnabled() ? dp(12) : dp(6);
                     view = new View(mContext) {
                         @Override
                         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                             super.onMeasure(
                                 MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
-                                MeasureSpec.makeMeasureSpec(dp(12), MeasureSpec.EXACTLY)
+                                MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
                             );
                         }
                     };
@@ -14980,7 +14994,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 case VIEW_TYPE_LOCATION:
                     view = new ProfileLocationCell(mContext, resourcesProvider);
-                    ThemeBind.backgroundColor(view, Theme.key_windowBackgroundWhite, ProfileActivity.this.resourcesProvider);
+                    if (!exInuProfileDesignEnabled()) {
+                        ThemeBind.backgroundColor(view, Theme.key_windowBackgroundWhite, ProfileActivity.this.resourcesProvider);
+                    }
                     break;
                 case VIEW_TYPE_HOURS:
                     view = new ProfileHoursCell(mContext, resourcesProvider) {
@@ -14989,7 +15005,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             return dontApplyPeerColor(color, false);
                         }
                     };
-                    ThemeBind.backgroundColor(view, Theme.key_windowBackgroundWhite, ProfileActivity.this.resourcesProvider);
+                    if (!exInuProfileDesignEnabled()) {
+                        ThemeBind.backgroundColor(view, Theme.key_windowBackgroundWhite, ProfileActivity.this.resourcesProvider);
+                    }
                     break;
                 case VIEW_TYPE_VERSION:
                 default: {
@@ -15033,7 +15051,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 case VIEW_TYPE_PREMIUM_TEXT_CELL:
                 case VIEW_TYPE_STARS_TEXT_CELL:
                     view = new ProfilePremiumCell(mContext, viewType == VIEW_TYPE_PREMIUM_TEXT_CELL ? 0 : 1, resourcesProvider);
-                    ThemeBind.backgroundColor(view, Theme.key_windowBackgroundWhite, ProfileActivity.this.resourcesProvider);
+                    if (!exInuProfileDesignEnabled()) {
+                        ThemeBind.backgroundColor(view, Theme.key_windowBackgroundWhite, ProfileActivity.this.resourcesProvider);
+                    }
                     break;
                 case VIEW_TYPE_CHANNEL:
                     view = new ProfileChannelCell(ProfileActivity.this, resourcesProvider) {
@@ -15054,7 +15074,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     });
                     frameLayout.addView(button, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.FILL, 18, 14, 18, 14));
                     view = frameLayout;
-                    ThemeBind.backgroundColor(view, Theme.key_windowBackgroundWhite, ProfileActivity.this.resourcesProvider);
+                    if (!exInuProfileDesignEnabled()) {
+                        ThemeBind.backgroundColor(view, Theme.key_windowBackgroundWhite, ProfileActivity.this.resourcesProvider);
+                    }
                     break;
             }
             if (viewType != VIEW_TYPE_SHARED_MEDIA) {
