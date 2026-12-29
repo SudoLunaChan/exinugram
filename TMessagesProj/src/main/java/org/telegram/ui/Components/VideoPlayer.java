@@ -82,6 +82,7 @@ import androidx.media3.exoplayer.source.MergingMediaSource;
 import androidx.media3.exoplayer.source.SingleSampleMediaSource;
 
 import com.exteragram.messenger.ExteraConfig;
+import com.exteragram.messenger.exinu.profile.ExInuProfileMusicBeat;
 import com.exteragram.messenger.player.rhythm.RhythmTap;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -1997,6 +1998,7 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
 
     private class VisualizerBufferSink implements TeeAudioProcessor.AudioBufferSink {
 
+        private final ExInuProfileMusicBeat exInuMusicBeat = new ExInuProfileMusicBeat();
         private final int BUFFER_SIZE = 1024;
         private final int MAX_BUFFER_SIZE = BUFFER_SIZE * 8;
         FourierTransform.FFT fft = new FourierTransform.FFT(BUFFER_SIZE, 48000);
@@ -2011,7 +2013,7 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
 
         @Override
         public void flush(int sampleRateHz, int channelCount, int encoding) {
-
+            exInuMusicBeat.configure(sampleRateHz, channelCount, encoding);
         }
 
 
@@ -2028,6 +2030,15 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
                     audioVisualizerDelegate.onVisualizerUpdate(false, true, null);
                 }, 80);
                 return;
+            }
+
+            if (ExInuProfileMusicBeat.hasListeners()) {
+                final float beat = exInuMusicBeat.consume(buffer);
+                if (beat >= 0f) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (mixedPlayWhenReady) ExInuProfileMusicBeat.dispatch(beat);
+                    }, ExInuProfileMusicBeat.DISPATCH_DELAY_MS);
+                }
             }
 
             if (!audioVisualizerDelegate.needUpdate()) {

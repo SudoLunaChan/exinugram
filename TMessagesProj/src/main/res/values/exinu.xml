@@ -544,9 +544,9 @@
     </plurals>
 
     <!-- Anime & Cute UI -->
-    <string name="ExinuHubAnime">Anime &amp; Cute UI</string>
+    <string name="ExinuHubAnime">New Profile Design</string>
     <string name="ExinuHubAnimeInfo">Profile glass, gift bubbles, music reactions &amp; iOS chat</string>
-    <string name="ExinuAnimeTitle">Anime &amp; Cute UI</string>
+    <string name="ExinuAnimeTitle">New Profile Design</string>
     <string name="ExinuAnimeProfileSection">Profile</string>
     <string name="ExinuAnimeProfileRedesign">Profile redesign</string>
     <string name="ExinuAnimeProfileRedesignInfo">Master switch for the ported profile layout, circular actions and lowercase labels</string>
@@ -563,8 +563,6 @@
     <string name="ExinuAnimeGiftRefraction">Gift refraction</string>
     <string name="ExinuAnimeGiftRefractionInfo">Bend the avatar and header through gift bubbles on Android 13+</string>
     <string name="ExinuAnimeChatSection">Chat</string>
-    <string name="ExinuAnimeIosChatHeader">iOS chat header</string>
-    <string name="ExinuAnimeIosChatHeaderInfo">Centered glass title pill with the avatar at the end</string>
     <string name="ExinuAnimeIosChatComposer">iOS chat composer</string>
     <string name="ExinuAnimeIosChatComposerInfo">Split glass input field, attach button and circular send control</string>
 </resources>

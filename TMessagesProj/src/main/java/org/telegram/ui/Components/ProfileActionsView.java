@@ -322,9 +322,7 @@ public class ProfileActionsView extends View {
         for (int i = 0; i < actions.size(); i++) {
             Action action = actions.get(i);
             if (action.text != null) {
-                // from updateBounds
                 action.text.setMaxWidth(itemWidth - dp(2));
-                action.textScale = action.text.getLineCount() >= 3 ? 0.75f : action.text.getLineCount() >= 2 ? 0.85f : 1.0f;
             }
         }
     }
@@ -720,25 +718,6 @@ public class ProfileActionsView extends View {
 
     private void updateBounds(Action action) {
         final float cx = action.rect.centerX();
-        final float cy = action.rect.centerY();
-
-        if (glassDrawn) {
-            getCircle(glassRect, action);
-            final int drawableSize = Math.round(Math.min(dpf2(27f), glassRect.width() * .446f));
-            final float drawableR = drawableSize * .5f;
-            action.text.setMaxWidth(Math.max(1f, action.rect.width() - dp(2)));
-            final float captionHeight = Math.max(0f, action.rect.bottom - glassRect.bottom - dp(4));
-            action.textScale = Math.min(1f, captionHeight / Math.max(1f, action.text.getHeight()));
-            final float drawableTop = glassRect.centerY() - drawableR;
-            action.setBounds(
-                (int) (cx - drawableR),
-                (int) drawableTop,
-                (int) (cx + drawableR),
-                (int) (drawableTop + drawableSize)
-            );
-            return;
-        }
-
         if (material3) {
             final int iconSize = ProfileUiHelper.getIconSize();
             final float iconTop = top + (ProfileUiHelper.getContainerHeight() - iconSize) / 2f;
@@ -751,12 +730,13 @@ public class ProfileActionsView extends View {
             return;
         }
 
-        final int drawableSize = dp(24);
-        final float drawableR = drawableSize * 0.5f;
-
-//        action.text.setMaxWidth(action.rect.width() - dp(2));
-//        action.textScale = action.text.getLineCount() >= 3 ? 0.75f : action.text.getLineCount() >= 2 ? 0.85f : 1.0f;
-        final float drawableTop = Math.max(0, (targetHeight - action.text.getHeight() * action.textScale) / 3f + dpf2(2f));
+        getCircle(glassRect, action);
+        final int drawableSize = Math.round(Math.min(dpf2(glassDrawn ? 27f : 24f), glassRect.width() * .446f));
+        final float drawableR = drawableSize * .5f;
+        action.text.setMaxWidth(Math.max(1f, action.rect.width() - dp(2)));
+        final float captionHeight = !glassDrawn ? dp(17) : Math.max(0f, action.rect.bottom - glassRect.bottom - dp(4));
+        action.textScale = Math.min(1f, captionHeight / Math.max(1f, action.text.getHeight()));
+        final float drawableTop = glassRect.centerY() - drawableR - (glassDrawn ? 0 : dp(8));
         action.setBounds(
             (int) (cx - drawableR),
             (int) (drawableTop),
@@ -800,24 +780,17 @@ public class ProfileActionsView extends View {
 
         updateBounds(action);
 
-        final float textY;
-        if (glassDrawn) {
-            textY = glassRect.bottom + dp(4);
-            canvas.save();
-            canvas.scale(action.textScale, action.textScale, cx, textY);
-            action.text.draw(canvas, cx - action.text.getWidth() / 2f, textY, textColor, alpha);
-            canvas.restore();
-            if (action.press != null && action.press.isActive()) {
-                canvas.translate(glassRect.left, glassRect.top);
-                action.press.transform(canvas, glassRect.width(), glassRect.height());
-                canvas.translate(-glassRect.left, -glassRect.top);
-            }
-        } else {
-            textY = action.bounds.bottom + action.bounds.top - action.text.getHeight() * action.textScale / 2.0f - dp(6f);
-            canvas.save();
-            canvas.scale(action.textScale, action.textScale, cx, textY + action.text.getHeight() * action.textScale / 2.0f);
-            action.text.draw(canvas, cx - action.text.getWidth() / 2f, textY, textColor, alpha);
-            canvas.restore();
+        // Text.multiline() draws from the top of its layout, including for one-line captions.
+        final float textY = glassDrawn ? glassRect.bottom + dp(4) : glassRect.bottom - dp(21);
+        canvas.save();
+        canvas.scale(action.textScale, action.textScale, cx, textY);
+        action.text.draw(canvas, cx - action.text.getWidth() / 2f, textY, textColor, alpha);
+        canvas.restore();
+
+        if (glassDrawn && action.press != null && action.press.isActive()) {
+            canvas.translate(glassRect.left, glassRect.top);
+            action.press.transform(canvas, glassRect.width(), glassRect.height());
+            canvas.translate(-glassRect.left, -glassRect.top);
         }
 
         drawActionIcons(canvas, action, alpha, useFilledWhiteIcon);
@@ -1499,16 +1472,18 @@ public class ProfileActionsView extends View {
 
         public void setText(CharSequence cs) {
             title = cs;
+            final java.util.Locale locale = org.telegram.messenger.LocaleController.getInstance().getCurrentLocale();
+            if (cs instanceof String && locale != null && "en".equals(locale.getLanguage())) {
+                cs = cs.toString().toLowerCase(java.util.Locale.ENGLISH);
+            }
+            cs = mode == MODE_USER ? cs.toString().toLowerCase(java.util.Locale.getDefault()) : cs;
             if (material3) {
                 text = ProfileUiHelper.createLabel(cs);
                 labelFitWidth = -1;
                 return;
             }
-            if (ExInuConfig.getAnimeProfileRedesign() && cs instanceof String) {
-                cs = cs.toString().toLowerCase(java.util.Locale.getDefault());
-            }
-            this.text = new Text(cs, 11, AndroidUtilities.bold())
-                .multiline(3)
+            this.text = new Text(cs, 11)
+                .multiline(2)
                 .align(Layout.Alignment.ALIGN_CENTER);
         }
 

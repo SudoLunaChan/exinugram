@@ -1571,7 +1571,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     public void onSearchFieldVisibilityChanged(boolean visible) {
         isSearchFieldVisible = visible;
-        if (glassEndView != null) updateGlassEndMenu();
         checkMenuItemsWidth();
         if (searchVisibleAnimator != null) {
             searchVisibleAnimator.cancel();
@@ -1964,7 +1963,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
         int textLeft;
         if (backButtonImageView != null && backButtonImageView.getVisibility() != GONE) {
-            backButtonImageView.measure(MeasureSpec.makeMeasureSpec(dp(54) + glassBackCounterTouchExtra, MeasureSpec.EXACTLY), actionBarHeightSpec);
+            backButtonImageView.measure(MeasureSpec.makeMeasureSpec(dp(54), MeasureSpec.EXACTLY), actionBarHeightSpec);
             textLeft = getTitleLeft(true);
         } else {
             textLeft = getTitleLeft(false);
@@ -2099,10 +2098,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
         int textLeft;
         if (backButtonImageView != null && backButtonImageView.getVisibility() != GONE) {
-            final int backX = isIosCenteredPill()
-                ? iosHeaderSize(IOS_MARGIN) + iosHeaderSize(IOS_BUTTON) / 2 - dp(27)
-                : 0;
-            backButtonImageView.layout(backX, additionalTop, backX + backButtonImageView.getMeasuredWidth(), additionalTop + backButtonImageView.getMeasuredHeight());
+            backButtonImageView.layout(0, additionalTop, backButtonImageView.getMeasuredWidth(), additionalTop + backButtonImageView.getMeasuredHeight());
             textLeft = getTitleLeft(true);
         } else {
             textLeft = getTitleLeft(false);
@@ -2900,15 +2896,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     private boolean doNotDrawChild;
 
-    private float transitionBackAlpha = 1f;
-
-    public void setSkipDrawChildAlpha(float alpha) {
-        transitionBackAlpha = Math.max(0f, Math.min(1f, alpha));
-        invalidate();
-    }
-
     public void setSkipDrawChild(boolean skip) {
-        if (!skip) transitionBackAlpha = 1f;
         if (doNotDrawChild != skip) {
             doNotDrawChild = skip;
             invalidate();
@@ -2935,7 +2923,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             //visualWidth = Math.max(visualWidth, dp(168));
         }
 
-        final int width = Math.min(getAvatarContainerMaxWidth(), visualWidth);
+        final int width = Math.min(getMeasuredWidth() - dp(6 + 46 + 6 + 6 + 46 + 6), visualWidth);
         if (animated) {
             if (animatorAvatarContainerWidth.getToFactor() != width) {
                 animatorAvatarContainerWidth.animateTo(width);
@@ -2944,201 +2932,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             animatorAvatarContainerWidth.forceFactor(width);
         }
         animatorAvatarContainerHasAvatar.setValue(hasAvatar, animated);
-    }
-
-    private int glassBackCounterValue;
-    private String glassBackCounterText;
-    private float glassBackCounterWidth;
-    private int glassBackCounterTouchExtra;
-    private org.telegram.ui.Components.AnimatedFloat glassBackCounterProgress;
-    private TextPaint glassBackCounterTextPaint;
-    private Paint glassBackCounterPaint;
-
-    /** Shows count (0 hides it) in a badge on the back button's glass, which widens for it. */
-    public void setGlassBackCounter(int count, boolean animated) {
-        if (!glassMode) {
-            return;
-        }
-        if (glassBackCounterProgress == null) {
-            glassBackCounterProgress = new org.telegram.ui.Components.AnimatedFloat(this, 0, 320, CubicBezierInterpolator.EASE_OUT_QUINT);
-            glassBackCounterTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-            glassBackCounterTextPaint.setTypeface(AndroidUtilities.bold());
-            glassBackCounterTextPaint.setTextSize(dp(14));
-            glassBackCounterTextPaint.setTextAlign(Paint.Align.CENTER);
-            glassBackCounterPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        }
-        if (count > 0) {
-            // the text stays while the badge fades out
-            glassBackCounterText = count > 999 ? "999+" : String.valueOf(count);
-            glassBackCounterWidth = Math.max(dp(22), glassBackCounterTextPaint.measureText(glassBackCounterText) + dp(12));
-        }
-        glassBackCounterValue = count;
-        if (!animated) {
-            glassBackCounterProgress.set(count > 0, true);
-        }
-        // the back button takes the taps on the badge too
-        final int touchExtra = count > 0 ? (int) (glassBackCounterWidth - dp(4)) : 0;
-        if (touchExtra != glassBackCounterTouchExtra) {
-            glassBackCounterTouchExtra = touchExtra;
-            if (backButtonImageView != null) {
-                backButtonImageView.setPadding(dp(1), 0, touchExtra, 0);
-            }
-            // The chat's pill has less room beside the wider back glass, and its name is cut sooner
-            if (chatAvatarContainer != null) {
-                chatAvatarContainer.requestLayout();
-                checkAvatarContainerWidth(animated);
-            }
-            requestLayout();
-        }
-        invalidate();
-    }
-
-    private float glassBackCounterProgress() {
-        if (glassBackCounterProgress == null) {
-            return 0f;
-        }
-        return glassBackCounterProgress.set(glassBackCounterValue > 0) * (1f - getActionModeFactor());
-    }
-
-    // The iOS-like chat header: at the end, instead of the menu, a view (the avatar) on its own glass
-    // circle; the menu comes back only for search, its items live in the profile's menu
-    private View glassEndView;
-
-    /** Puts the view on a glass circle at the end of the bar and hides the menu outside search; null brings the menu back. */
-    public void setGlassEndView(View view) {
-        if (glassEndView == view) {
-            return;
-        }
-        if (glassEndView != null) {
-            removeView(glassEndView);
-        }
-        glassEndView = view;
-        if (view != null) {
-            // Nearly the whole circle, as on iOS: a 2dp rim of glass around it
-            final int size = iosHeaderSize(IOS_BUTTON) - dp(4);
-            final FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size, Gravity.RIGHT | Gravity.BOTTOM);
-            // Centered in the menu's glass circle: 6dp + 46dp / 2 from the end, mid-height of the bar
-            lp.rightMargin = iosHeaderSize(IOS_MARGIN) + dp(2);
-            lp.bottomMargin = (getCurrentActionBarHeight() - size) / 2;
-            addView(view, lp);
-        }
-        updateGlassEndMenu();
-        invalidate();
-    }
-
-    public View getGlassEndView() {
-        return glassEndView;
-    }
-
-    /** Shows or hides the menu for the end view; call it after making the menu visible. */
-    public void updateGlassEndMenu() {
-        if (menu != null && menu.getVisibility() != GONE) {
-            // Invisible, not gone: it keeps its place, and search opens in it as before
-            menu.setVisibility(glassEndView != null && !isSearchFieldVisible ? INVISIBLE : VISIBLE);
-        }
-    }
-
-    public int getAvatarContainerMaxWidth() {
-        final boolean hasBackButton = backButtonImageView != null && backButtonImageView.getVisibility() == View.VISIBLE;
-        final int backExtra = hasBackButton ? glassBackCounterTouchExtra : 0;
-        if (isIosCenteredPill()) {
-            // All the room between the back button with its badge and the avatar, less the gaps from them
-            return getMeasuredWidth() - 2 * (iosHeaderSize(IOS_MARGIN) + iosHeaderSize(IOS_BUTTON) + iosHeaderSize(IOS_GAP)) - backExtra;
-        }
-        return getMeasuredWidth() - dp(6 + 46 + 6 + 6 + 46 + 6) - backExtra;
-    }
-
-    /*
-     * In the iOS-like chat header (the avatar at the end) the title pill stays in the middle of the
-     * bar, as on iOS, and a long name leaves gaps to the back button and the avatar.
-     */
-    private boolean isIosCenteredPill() {
-        return glassMode && glassEndView != null && chatAvatarContainer != null;
-    }
-
-    /*
-     * The iOS-like chat header has iOS's sizes, measured on an iPhone 390pt wide: 44pt for the buttons
-     * and the pill, 16pt from the screen's edges, 13pt between them.
-     */
-    private static final float IOS_WIDTH = 390, IOS_BUTTON = 44, IOS_MARGIN = 16, IOS_GAP = 13;
-
-    private int iosHeaderSize(float pt) {
-        final int width = getMeasuredWidth() > 0 ? getMeasuredWidth() : AndroidUtilities.displaySize.x;
-        return Math.round(AndroidUtilities.dpf2(pt) * Math.min(1f, width / AndroidUtilities.dpf2(IOS_WIDTH)));
-    }
-
-    /** How much smaller than the bar's own (46dp) the iOS-like chat header's pill is, for the text in it. */
-    public float getIosHeaderScale() {
-        return iosHeaderSize(IOS_BUTTON) / (float) dp(46);
-    }
-
-    /** The iOS-like chat header's distance from the screen's edges, for the panels under it to line up; 0 without it. */
-    public int getIosHeaderMargin() {
-        return isIosCenteredPill() ? iosHeaderSize(IOS_MARGIN) : 0;
-    }
-
-    private void drawGlassBackCounter(Canvas canvas, float progressFactor) {
-        final float progress = glassBackCounterProgress == null ? 0f : glassBackCounterProgress.get() * (1f - getActionModeFactor());
-        if (progress <= 0f || glassBackCounterText == null || backButtonImageView == null) {
-            return;
-        }
-        final RectF r = chatBackBounds;
-        final float h = dp(22);
-        final float cx = r.right - dp(8) - glassBackCounterWidth / 2f;
-        final float cy = r.centerY();
-        final float alpha = Math.max(0f, Math.min(1f, progress)) * backButtonImageView.getAlpha() * progressFactor;
-        canvas.save();
-        canvas.scale(progress, progress, cx, cy);
-        glassBackCounterPaint.setColor(itemsColor);
-        glassBackCounterPaint.setAlpha((int) (Color.alpha(itemsColor) * alpha));
-        AndroidUtilities.rectTmp.set(cx - glassBackCounterWidth / 2f, cy - h / 2f, cx + glassBackCounterWidth / 2f, cy + h / 2f);
-        canvas.drawRoundRect(AndroidUtilities.rectTmp, h / 2f, h / 2f, glassBackCounterPaint);
-        glassBackCounterTextPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
-        glassBackCounterTextPaint.setAlpha((int) (255 * alpha));
-        canvas.drawText(glassBackCounterText, cx, cy - (glassBackCounterTextPaint.descent() + glassBackCounterTextPaint.ascent()) / 2f, glassBackCounterTextPaint);
-        canvas.restore();
-    }
-
-    private final RectF chatBackBounds = new RectF();
-
-    // Only a conversation with a detached end avatar uses these bounds.
-    private void drawChatHeader(Canvas canvas, float progress, int p, int s, int menuWidth, boolean hasBackButton) {
-        final int size = lerp(s, iosHeaderSize(IOS_BUTTON), progress);
-        final int margin = lerp(p, iosHeaderSize(IOS_MARGIN), progress);
-        final int centerY = getHeight() - extraHeight - getCurrentActionBarHeight() / 2;
-        final int y = centerY - size / 2 - p;
-        final int bottom = y + size + 2 * p;
-        final int gap = Math.round(iosHeaderSize(IOS_GAP) * progress);
-        final int counter = Math.round((glassBackCounterWidth - dp(4)) * glassBackCounterProgress() * progress);
-        final int endWidth = lerp(Math.max(s, menuWidth), size, progress);
-        final int minLeft = (hasBackButton ? margin + size + counter : margin) + gap - p;
-        final int maxRight = getWidth() - margin - endWidth - gap + p;
-        if (glassDrawable != null && drawGlassTitle && !glassOnlyBack) {
-            final int available = Math.max(0, maxRight - minLeft);
-            final int titleWidth = Math.max(0, (int) animatorAvatarContainerWidth.getFactor() + p * 2);
-            final int width = lerp(available, Math.min(available, titleWidth), progress);
-            final int left = Math.max(minLeft, Math.min(maxRight - width, (getWidth() - width) / 2));
-            final float tx = left - ((MarginLayoutParams) chatAvatarContainer.getLayoutParams()).leftMargin
-                    - chatAvatarContainer.getLeftPadding() + p + dp(3);
-            chatAvatarContainer.setTranslationX(tx);
-            chatAvatarContainer.setPivotX(chatAvatarContainer.getMeasuredWidth() * .5f - tx);
-            glassDrawable.setBounds(left, y, left + width, bottom);
-            if (!doNotDrawCenterGlass) glassDrawable.draw(canvas);
-        }
-        if (glassDrawableBack != null && hasBackButton) {
-            final int right = margin + size + counter;
-            glassDrawableBack.setBounds(margin - p, y, right + p, bottom);
-            glassDrawableBack.draw(canvas);
-            chatBackBounds.set(margin, y + p, right, bottom - p);
-            drawGlassBackCounter(canvas, progress);
-        }
-        if (glassDrawableMenu != null && !glassOnlyBack && !doNotDrawGlassMenu && !isMenuPillInOverlay()) {
-            glassDrawableMenu.setBounds(getWidth() - margin - endWidth - p, y, getWidth() - margin + p, bottom);
-            glassDrawableMenu.setAlpha(255);
-            glassDrawableMenu.draw(canvas);
-        }
-        glassEndView.setAlpha(progress);
-        glassEndView.setVisibility(progress > 0f && !isSearchFieldVisible ? VISIBLE : INVISIBLE);
     }
 
     private final FactorAnimator animatorAvatarContainerWidth = new FactorAnimator(0, this, CubicBezierInterpolator.EASE_OUT_QUINT, 380);
@@ -3266,9 +3059,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         final int t = getHeight() - extraHeight - (getCurrentActionBarHeight() + s) / 2 - p;
         final int b = t + s + p * 2;
 
-        if (isIosCenteredPill()) {
-            drawChatHeader(canvas, (1f - Math.max(searchFactor, searchFieldVisibleAlpha)) * (1f - actionModeFactor), p, s, menuWidth, hasBackButton);
-        } else {
         final boolean searchMorph = isGlassSearchMorph() && searchFieldVisibleAlpha > 0f;
         final float middlePillAlpha = glassOnlyBack ? 0f : (drawGlassMiddlePill || searchMorph ? 1f : Math.max(searchFactor, searchFieldVisibleAlpha));
         if (glassDrawable != null && middlePillAlpha > 0f && drawGlassTitle && centerTitleAndGlass && titleTextView[0] != null && titleTextView[0].getVisibility() == View.VISIBLE) {
@@ -3324,7 +3114,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             glassDrawableMenu.setAlpha(hasForcedMenuWidth ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
             glassDrawableMenu.draw(canvas);
         }
-        }
 
         if (blurredBackground && actionBarColor != Color.TRANSPARENT) {
             rectTmp.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
@@ -3338,12 +3127,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
         isAnimationsAllowed = true;
         if (doNotDrawChild) {
-            // the back button stays until the header of the next screen comes in over it
-            if (backButtonImageView != null && backButtonImageView.getVisibility() == VISIBLE && transitionBackAlpha < 1f) {
-                canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (255 * transitionBackAlpha));
-                drawChild(canvas, backButtonImageView, getDrawingTime());
-                canvas.restore();
-            }
             return;
         }
 

@@ -138,6 +138,7 @@ import com.exteragram.messenger.ExteraConfig;
 import com.exteragram.messenger.exinu.ExInuCopyProfile;
 import com.exteragram.messenger.exinu.ExInuConfig;
 import com.exteragram.messenger.exinu.glass.ExInuPreDraw;
+import com.exteragram.messenger.exinu.glass.ExInuProfileBackdrop;
 import com.exteragram.messenger.exinu.glass.ExInuProfileControlGlass;
 import com.exteragram.messenger.exinu.glass.ExInuProfileGlassTone;
 import com.exteragram.messenger.exinu.glass.ExInuSpringInterpolator;
@@ -356,6 +357,8 @@ import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProviderThemed;
+import org.telegram.utils.glass.fade.GlassFadeBlurredDrawable;
+import org.telegram.utils.glass.source.GlassSourceColor;
 import org.telegram.utils.glass.source.GlassSourceRenderNode;
 import org.telegram.ui.Components.chat.ViewPositionWatcher;
 import org.telegram.ui.Components.voip.VoIPHelper;
@@ -1364,6 +1367,90 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    /** The profile's colours on the whole screen and under the cards, see {@link ExInuProfileBackdrop}. */
+    private final ExInuProfileBackdrop backdrop = new ExInuProfileBackdrop();
+    /** How much of the screen's background is the profile's colours: the header's gradient progress, set as it draws. */
+    private float backdropProgress;
+    /** The colours' own progress, without the open/close transition's. */
+    private float backdropColorProgress;
+
+    private boolean exInuProfileDesignEnabled() {
+        return ExInuConfig.getAnimeProfileRedesign() || ExInuConfig.getAnimeLiquidGlassProfile();
+    }
+
+    private float getBackdropProgress() {
+        return exInuProfileDesignEnabled() && backdrop.isReady() ? backdropProgress : 0f;
+    }
+
+    /** New colours of the background: the screen and the cards of the lists draw it, not only the header. */
+    private void onBackdropChanged() {
+        if (fragmentView != null) {
+            fragmentView.invalidate();
+        }
+        invalidateLists(listView);
+        if (sharedMediaLayout != null && sharedMediaLayout.getParent() != listView) {
+            invalidateLists(sharedMediaLayout);
+        }
+        if (buttonsGlass != null) {
+            buttonsGlass.invalidateColoredSource();
+        }
+    }
+
+    private static void invalidateLists(View view) {
+        if (view instanceof RecyclerView) {
+            view.invalidate();
+        }
+        if (view instanceof ViewGroup) {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                invalidateLists(group.getChildAt(i));
+            }
+        }
+    }
+
+    private final GlassSourceColor headerFadeColor = new GlassSourceColor();
+    private GlassFadeBlurredDrawable headerBlurDrawable, headerFadeDrawable;
+
+    /** The header's blur fades into the colour at the top of the screen: the profile's colours, not the grey. */
+    private void updateHeaderFadeColor() {
+        if (!exInuProfileDesignEnabled()) {
+            return;
+        }
+        int color = getThemedColor(Theme.key_windowBackgroundGray);
+        final float colored = getBackdropProgress();
+        if (colored > 0f) {
+            color = ColorUtils.blendARGB(color, backdrop.getTopColor(), colored);
+        }
+        if (headerFadeColor.getColor() == color) {
+            return;
+        }
+        headerFadeColor.setColor(color);
+        for (GlassFadeBlurredDrawable drawable : new GlassFadeBlurredDrawable[]{headerBlurDrawable, headerFadeDrawable}) {
+            if (drawable != null) {
+                drawable.updateColors();
+                drawable.invalidateSelf();
+            }
+        }
+    }
+
+    /** A card of a list over the screen's background: white, or the background through the colour matrix. */
+    private void drawBackdropCard(Canvas canvas, View list, RectF rect, float topRadius, float bottomRadius, float alpha) {
+        RecyclerListView.drawBackgroundRect(canvas, rect, topRadius, bottomRadius, alpha, resourcesProvider);
+    }
+
+    private boolean channelLeadsProfile() {
+        return channelRow >= 0 && channelRow <= 1;
+    }
+
+    private void drawHeaderTail(Canvas canvas) {
+        if (!exInuProfileDesignEnabled() || topView == null || !topView.hasColorById || !backdrop.isReady()) return;
+        float height = ActionBar.getCurrentActionBarHeight() + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0)
+                + extraHeight + searchTransitionOffset;
+        height *= 1f - mediaHeaderAnimationProgress;
+        final float alpha = getBackdropProgress() * (1f - headerBlurFactor) * (1f - mediaHeaderAnimationProgress);
+        backdrop.drawHeaderTail(canvas, (int) height, dp(channelLeadsProfile() ? 120f : 72f), alpha);
+    }
+
     private class TopView extends FrameLayout {
 
         private int currentColor;
@@ -1393,6 +1480,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         private final AnimatedColor color2Animated = new AnimatedColor(this, 350, CubicBezierInterpolator.EASE_OUT_QUINT);
 
         private int backgroundGradientColor1, backgroundGradientColor2, backgroundGradientX;
+        public float backgroundGradientRadius, backgroundGradientY;
         public RadialGradient backgroundGradient;
         public final Matrix backgroundGradientMatrix = new Matrix();
         private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1500,15 +1588,25 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 buttonsGlass.setActionsBackdropColor(DebugConfig.getProfileColorDesign() ? ColorUtils.setAlphaComponent(getThemedColor(Theme.key_windowBackgroundGray), 0xFF) : 0);
             }
 
+            if (exInuProfileDesignEnabled() && fragmentView != null) {
+                // the same colours on the whole screen: the gradient's centre in the middle, the edge colour around
+                if (backdrop.update(fragmentView.getWidth(), fragmentView.getHeight(), color2, color1, Theme.isCurrentThemeDark())) {
+                    onBackdropChanged();
+                }
+            }
+
             int gradientX = getWidth() / 2;
             if (backgroundGradient == null || backgroundGradientColor1 != color1 || backgroundGradientColor2 != color2 || backgroundGradientX != gradientX) {
-                final float radius = dp(96) * 2;
-                backgroundGradient = new RadialGradient(backgroundGradientX = gradientX, radius / 2f, radius, new int[]{backgroundGradientColor2 = color2, backgroundGradientColor1 = color1}, new float[]{0, 1}, Shader.TileMode.CLAMP);
+                backgroundGradientRadius = dp(96) * 2;
+                backgroundGradientY = (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0)
+                        + ActionBar.getCurrentActionBarHeight()
+                        - 21 * AndroidUtilities.density
+                        + actionBar.getTranslationY();
+                backgroundGradient = new RadialGradient(backgroundGradientX = gradientX, backgroundGradientY + backgroundGradientRadius / 2f, backgroundGradientRadius, new int[]{backgroundGradientColor2 = color2, backgroundGradientColor1 = color1}, new float[]{0, 1}, Shader.TileMode.CLAMP);
+                backgroundGradient.setLocalMatrix(backgroundGradientMatrix);
                 backgroundPaint.setShader(backgroundGradient);
                 backgroundPaint.setDither(true);
             }
-            backgroundGradientMatrix.setTranslate(0f, avatarY + dp(100) * avatarScale / 2f - dp(96));
-            backgroundGradient.setLocalMatrix(backgroundGradientMatrix);
         }
 
         private final Paint exInuAmbientPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1530,7 +1628,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         protected void onDraw(Canvas canvas) {
-            if (capturing || !(ExInuConfig.getAnimeProfileRedesign() || ExInuConfig.getAnimeLiquidGlassProfile())) {
+            if (capturing || !exInuProfileDesignEnabled()) {
                 drawHeaderContent(canvas);
             } else {
                 exInuProfileScene.paintBase(canvas, this, this::drawHeaderContent);
@@ -1551,18 +1649,46 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (fading) {
                 canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), y1, (int) (0xFF * (1f - headerBlurFactor)));
             }
+            // the colours of the whole screen, also with the header collapsed over the media (a gift worn from them)
+            updateBackgroundPaint();
+            final float colorProgress = hasColorAnimated.set(hasColorById);
+            final float progressToGradient = (playProfileAnimation == 0 ? 1f : avatarAnimationProgress) * colorProgress;
+            if (backdropColorProgress != colorProgress) {
+                if (sharedMediaLayout != null) {
+                    sharedMediaLayout.invalidatePagesBackground();
+                }
+                if (fragmentView != null) {
+                    fragmentView.invalidate();
+                }
+            }
+            backdropColorProgress = colorProgress;
+            backdropProgress = progressToGradient;
             if (y1 != 0) {
                 paint.setColor(currentColor);
-                updateBackgroundPaint();
-                final float progressToGradient = (playProfileAnimation == 0 ? 1f : avatarAnimationProgress) * hasColorAnimated.set(hasColorById);
                 if (progressToGradient < 1) {
+                    // the header's colour (faded in by the transition already) only where the profile's colours aren't
+                    final float transition = playProfileAnimation == 0 ? 1f : avatarAnimationProgress;
+                    final float colored = transition > 0 ? progressToGradient / transition : 0f;
+                    final float under = Utilities.clamp01((1f - colored) / (1f - progressToGradient));
+                    if (under < 1f) {
+                        paint.setAlpha(Math.round(paint.getAlpha() * under));
+                    }
                     canvas.drawRect(0, 0, getMeasuredWidth(), y1, paint);
                 }
                 if (progressToGradient > 0) {
-                    backgroundPaint.setAlpha((int) (0xFF * progressToGradient));
-                    canvas.drawRect(0, 0, getMeasuredWidth(), y1, backgroundPaint);
-                    drawMusicLighting(canvas, getMeasuredWidth(), y1);
+                    if (exInuProfileDesignEnabled() && backdrop.isReady()) {
+                        // the screen's background under the header too, the rows scroll under it
+                        canvas.save();
+                        canvas.clipRect(0, 0, getMeasuredWidth(), y1);
+                        backdrop.draw(canvas, progressToGradient);
+                        canvas.restore();
+                    } else {
+                        backgroundPaint.setAlpha((int) (0xFF * progressToGradient));
+                        canvas.drawRect(0, 0, getMeasuredWidth(), y1, backgroundPaint);
+                    }
                 }
+                // The animated shade belongs to the background, below the photograph.
+                if (progressToGradient > 0f) drawMusicLighting(canvas, getMeasuredWidth(), y1);
                 if (hasEmoji && !capturing) {
                     final float loadedScale = emojiLoadedT.set(isEmojiLoaded());
                     boolean shoudIgnore = openAnimationInProgress && playProfileAnimation == 2;
@@ -1595,8 +1721,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 // the pages reach up past their top by their overscan, the gap is only above it
                 final float mediaTop = listView.getY() + sharedMediaLayout.getY() - pagesOverscanTop;
                 if (mediaTop > y1) {
-                    gapPaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
-                    canvas.drawRect(0, y1, getMeasuredWidth(), Math.min(v, mediaTop), gapPaint);
+                    final float colored = getBackdropProgress();
+                    if (colored < 1f) {
+                        gapPaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
+                        canvas.drawRect(0, y1, getMeasuredWidth(), Math.min(v, mediaTop), gapPaint);
+                    }
+                    if (colored > 0f) {
+                        canvas.save();
+                        canvas.clipRect(0, y1, getMeasuredWidth(), Math.min(v, mediaTop));
+                        backdrop.draw(canvas, colored);
+                        canvas.restore();
+                    }
                 }
             }
             if (y1 > 0) {
@@ -1643,6 +1778,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         private final GradientDrawable topOverlayGradient;
         private final GradientDrawable bottomOverlayGradient;
+        private final GradientDrawable profileFade = new GradientDrawable();
+        private int lastProfileTint;
         private final ProfilePhotoFade photoFade = new ProfilePhotoFade();
         private final ValueAnimator animator;
         private final float[] animatorValues = new float[]{0f, 1f};
@@ -1781,9 +1918,21 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
 
             topOverlayGradient.draw(canvas);
-            bottomOverlayGradient.draw(canvas);
             canvas.drawRect(topOverlayRect, backgroundPaint);
-            canvas.drawRect(bottomOverlayRect, backgroundPaint);
+            if (exInuProfileDesignEnabled() && topView != null && topView.hasColorById && backdrop.isReady()) {
+                final int tint = ColorUtils.blendARGB(topView.color2, topView.color1, .32f) | 0xFF000000;
+                if (lastProfileTint != tint) {
+                    lastProfileTint = tint;
+                    profileFade.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
+                    profileFade.setColors(new int[] { tint & 0x00FFFFFF, tint, tint, tint });
+                }
+                profileFade.setBounds(0, getHeight() - exInuPhotoFooterHeight() - dp(82), getWidth(), getHeight());
+                profileFade.setAlpha(bottomOverlayGradient.getAlpha());
+                profileFade.draw(canvas);
+            } else {
+                bottomOverlayGradient.draw(canvas);
+                canvas.drawRect(bottomOverlayRect, backgroundPaint);
+            }
             if (DebugConfig.getProfileColorDesign()) {
                 photoFade.draw(canvas, getWidth(), getHeight(), (int) getActionsExtraHeight(), getThemedColor(Theme.key_windowBackgroundGray), alpha);
             }
@@ -3540,6 +3689,22 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             private boolean ignoreLayout;
             private Paint grayPaint = new Paint();
 
+            /**
+             * The screen's background, drawn here only, once, under everything (the list, the media's pages and their
+             * placeholders have none of their own): the profile's colours (a low-res picture of their gradient) or the
+             * plain gray, the one going into the other as the colours come, all of it faded in and out by the
+             * open/close transition (the previous screen shows through).
+             */
+            private void drawScreenBackground(Canvas canvas) {
+                final float transition = playProfileAnimation == 0 ? 1f : avatarAnimationProgress;
+                if (transition <= 0f) {
+                    return;
+                }
+                grayPaint.setColor(Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundGray), transition));
+                canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), grayPaint);
+                drawHeaderTail(canvas);
+            }
+
             @Override
             public boolean hasOverlappingRendering() {
                 return false;
@@ -3812,7 +3977,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             @Override
             protected void dispatchDraw(Canvas canvas) {
-                if (headerBlurFactor > 0) {
+                if (exInuProfileDesignEnabled()) {
+                    drawScreenBackground(canvas);
+                } else if (headerBlurFactor > 0) {
                     // the colored header fades out: the rows go under the header, on the screen's background
                     grayPaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
                     canvas.drawRect(0, 0, getMeasuredWidth(), getHeaderBarHeight(), grayPaint);
@@ -3966,6 +4133,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 checkPagesVisibleOverscan();
                 updateHeaderBlurHeight();
                 updateHeaderBlurViews();
+                // the colours come in with the open animation
+                updateHeaderButtonsColors();
                 return true;
             };
 
@@ -4015,8 +4184,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             bottomButtonContainer = new FrameLayout[2];
             bottomButton = new ButtonWithCounterView[2];
+            bottomButtonGlass = new Button2[2];
             for (int a = 0; a < 2; ++a) {
-                Button2 button2 = new Button2(context);
+                Button2 button2 = bottomButtonGlass[a] = new Button2(context);
                 BlurredBackgroundDrawable drawable = getBaseSimpleGlass().factory.create(button2, new BlurredBackgroundColorProviderThemed(resourcesProvider, Theme.key_windowBackgroundWhite));
                 drawable.setPadding(dp(8));
                 drawable.setRadius(dp(22));
@@ -4726,11 +4896,23 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 updateBottomButtonY();
             }
         };
-        listView.setSections();
-        listView.applyPaddingToSections = false;
-        // the rows above the list's top go under the header's blur, with their cards
-        listView.setSectionsOverscanTop(AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight());
-        ThemeBind.backgroundColor(listView, Theme.key_windowBackgroundGray, resourcesProvider);
+        if (exInuProfileDesignEnabled()) {
+            listView.setLegacySections(false);
+            listView.setSections(dp(16), dp(24), false);
+            listView.applyPaddingToSections = false;
+            // the rows above the list's top go under the header's blur, with their cards
+            listView.setSectionsOverscanTop(AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight());
+            // no background of its own: the screen's is drawn under it, see drawScreenBackground
+            // the cards: white, or the background through a colour matrix
+            listView.setSectionsBackgroundDrawer((canvas, rect, topRadius, bottomRadius, alpha) ->
+                drawBackdropCard(canvas, listView, rect, topRadius, bottomRadius, alpha));
+        } else {
+            listView.setSections();
+            listView.applyPaddingToSections = false;
+            // the rows above the list's top go under the header's blur, with their cards
+            listView.setSectionsOverscanTop(AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight());
+            ThemeBind.backgroundColor(listView, Theme.key_windowBackgroundGray, resourcesProvider);
+        }
         listView.setVerticalScrollBarEnabled(false);
         final IBlur3Capture listViewCapture = new ViewGroupPartRenderer(listView, (ViewGroup) fragmentView, (canvas, child, drawingTime) -> {
             if (child == sharedMediaLayout) {
@@ -6195,7 +6377,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (exInuAvatarEffectsLayout != null) {
                 exInuAvatarEffectsLayout.setGlassBackdrop(sample -> {
                     sample.drawColor(getThemedColor(Theme.key_windowBackgroundGray));
-                    exInuProfileScene.drawBase(sample);
+                    if (!exInuProfileScene.drawBase(sample) && backdrop.isReady() && backdropProgress > 0f) {
+                        backdrop.draw(sample, backdropProgress);
+                    }
                 });
                 exInuAvatarEffectsLayout.setGiftsView(currentAccount, orbit, avatarGooey, avatarContainer, storyView, topView, this::exInuOnMusicPlaying);
             }
@@ -6488,6 +6672,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         // only the images of the header: its texts (the name, the status) and buttons are over the glass, not under it
         iBlur3Capture = (c, p) -> {
             final ViewGroup root = (ViewGroup) fragmentView;
+            final float colored = getBackdropProgress();
+            if (colored > 0f) {
+                c.drawColor(getThemedColor(Theme.key_windowBackgroundGray));
+                drawHeaderTail(c);
+            }
             // over the media only they are under the glass: the rows above them would show through the pages' overscan
             final float mediaProgress = sharedMediaLayout != null && sharedMediaLayout.getParent() == listView ? mediaHeaderAnimationProgress : 0f;
             if (mediaProgress < 1f) {
@@ -6501,9 +6690,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (mediaProgress > 0f) {
                 // going over to the media: the rows above them fade into the background of the pages
                 final float mediaTop = mediaProgress < 1f ? listView.getY() + sharedMediaLayout.getY() : Float.MAX_VALUE;
-                captureFillPaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
-                captureFillPaint.setAlpha((int) (255 * mediaProgress));
-                c.drawRect(p.left, p.top, p.right, Math.min(p.bottom, mediaTop), captureFillPaint);
+                if (colored > 0f) {
+                    c.save();
+                    c.clipRect(p.left, p.top, p.right, Math.min(p.bottom, mediaTop));
+                    backdrop.draw(c, mediaProgress);
+                    c.restore();
+                }
+                if (colored < 1f) {
+                    captureFillPaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
+                    captureFillPaint.setAlpha((int) (255 * mediaProgress * (1f - colored)));
+                    c.drawRect(p.left, p.top, p.right, Math.min(p.bottom, mediaTop), captureFillPaint);
+                }
             }
             sharedMediaLayout.capturePages(c, p, root);
             captureHeaderImage(avatarGooey, c, p, root);
@@ -6606,30 +6803,93 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final BlurredBackgroundColorProvider headerButtonsGlassColors = new BlurredBackgroundColorProvider() {
         @Override
         public int getShadowColor() {
-            return Theme.multAlpha(headerMenuGlassColors.getShadowColor(), getHeaderSimpleFactor());
+            return Theme.multAlpha(headerMenuGlassColors.getShadowColor(), getHeaderButtonsSimpleFactor());
         }
 
         @Override
         public int getBackgroundColor() {
             // the profile's color of the buttons is their source's, see buttonsGlass
-            return Theme.multAlpha(headerMenuGlassColors.getBackgroundColor(), getHeaderSimpleFactor());
+            return Theme.multAlpha(headerMenuGlassColors.getBackgroundColor(), getHeaderButtonsSimpleFactor());
         }
 
         @Override
         public int getStrokeColorTop() {
-            return ColorUtils.blendARGB(0x20FFFFFF, headerMenuGlassColors.getStrokeColorTop(), getHeaderSimpleFactor());
+            return ColorUtils.blendARGB(0x20FFFFFF, headerMenuGlassColors.getStrokeColorTop(), getHeaderButtonsSimpleFactor());
         }
 
         @Override
         public int getStrokeColorBottom() {
-            return ColorUtils.blendARGB(0x14FFFFFF, headerMenuGlassColors.getStrokeColorBottom(), getHeaderSimpleFactor());
+            return ColorUtils.blendARGB(0x14FFFFFF, headerMenuGlassColors.getStrokeColorBottom(), getHeaderButtonsSimpleFactor());
         }
 
         @Override
         public int getStrokeColorFull() {
-            return Theme.multAlpha(headerMenuGlassColors.getStrokeColorFull(), getHeaderSimpleFactor());
+            return Theme.multAlpha(headerMenuGlassColors.getStrokeColorFull(), getHeaderButtonsSimpleFactor());
         }
     };
+
+    /** The glass of the media's tabs: no tint over the profile's colours, the simple screens' tint over the grey. */
+    private final BlurredBackgroundProvider tabsGlassColors = new BlurredBackgroundProvider() {
+        private BlurredBackgroundProvider base() {
+            if (tabsGlassBase == null) {
+                tabsGlassBase = BlurredBackgroundProviderImpl.simpleActionBar(resourcesProvider);
+            }
+            return tabsGlassBase;
+        }
+
+        @Override
+        public int getShadowColor() {
+            return Theme.multAlpha(base().getShadowColor(), 1f - getBackdropProgress());
+        }
+
+        @Override
+        public int getBackgroundColor() {
+            return Theme.multAlpha(base().getBackgroundColor(), 1f - getBackdropProgress());
+        }
+
+        @Override
+        public int getStrokeColorTop() {
+            return ColorUtils.blendARGB(base().getStrokeColorTop(), 0x20FFFFFF, getBackdropProgress());
+        }
+
+        @Override
+        public int getStrokeColorBottom() {
+            return ColorUtils.blendARGB(base().getStrokeColorBottom(), 0x14FFFFFF, getBackdropProgress());
+        }
+
+        @Override
+        public float getStrokeWidthTop() {
+            return base().getStrokeWidthTop();
+        }
+
+        @Override
+        public float getStrokeWidthBottom() {
+            return base().getStrokeWidthBottom();
+        }
+
+        @Override
+        public float getShadowRadius() {
+            return base().getShadowRadius();
+        }
+
+        @Override
+        public float getShadowDx() {
+            return base().getShadowDx();
+        }
+
+        @Override
+        public float getShadowDy() {
+            return base().getShadowDy();
+        }
+    };
+    private BlurredBackgroundProvider tabsGlassBase;
+    /** The pills around the post buttons over the media. */
+    private Button2[] bottomButtonGlass;
+
+    /** The header's buttons stay of the cards' colour over the profile's colours, the simple glass is over the grey only. */
+    private float getHeaderButtonsSimpleFactor() {
+        return getHeaderSimpleFactor() * (1f - getBackdropProgress());
+    }
 
     /** 0 over the profile's own header (colored, the photo), 1 where the header is the glass of the simple screens. */
     private float getHeaderSimpleFactor() {
@@ -6658,7 +6918,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             return;
         }
         if (buttonsGlass != null) {
-            buttonsGlass.setSimpleProgress(getHeaderSimpleFactor());
+            buttonsGlass.setSimpleProgress(getHeaderButtonsSimpleFactor());
+            buttonsGlass.setColoredProgress(getBackdropProgress());
         }
         exInuProfileScene.setSimple(getHeaderSimpleFactor());
         exInuProfileScene.setDarkInk(AndroidUtilities.computePerceivedBrightness(profileIconsColor) < .5f);
@@ -6721,6 +6982,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (headerBlurView == null || headerFadeView == null) {
             return;
         }
+        updateHeaderFadeColor();
         final boolean media = sharedMediaLayout != null && sharedMediaLayout.getParent() == listView && sharedMediaLayout.isAttachedToWindow();
         final float alpha = Math.max(Math.min(headerBlurFactor, headerRowsProgress), mediaHeaderAnimationProgress);
         headerBlurView.setAlpha(media ? 0 : alpha);
@@ -8905,6 +9167,23 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private void setupHeaderGlass() {
         final BaseFragmentSimpleGlass glass = getBaseSimpleGlass();
         buttonsGlass = new ProfileButtonsGlass(glassEngine, glass);
+        if (exInuProfileDesignEnabled()) {
+            // the buttons over the colours are of the cards' colour: the same bitmap
+            buttonsGlass.setColoredSource(backdrop.getSectionsSource());
+        }
+        buttonsGlass.setColoredProgress(getBackdropProgress());
+        // the media's tabs too, and the pills of the buttons over the media
+        if (exInuProfileDesignEnabled()) {
+            sharedMediaLayout.setTabsGlass(buttonsGlass.tabsFactory, tabsGlassColors);
+        }
+        if (exInuProfileDesignEnabled() && bottomButtonGlass != null) {
+            for (Button2 button2 : bottomButtonGlass) {
+                final BlurredBackgroundDrawable drawable = buttonsGlass.tabsFactory.create(button2, tabsGlassColors);
+                drawable.setPadding(dp(8));
+                drawable.setRadius(dp(22));
+                button2.setBackground(drawable);
+            }
+        }
         if (topView != null) {
             buttonsGlass.setButtonColor(topView.btnColor, topView.hasColorById);
         }
@@ -8932,10 +9211,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         headerFadeView = new View(getContext());
         headerFadeView.setAlpha(0);
         sharedMediaLayout.addPagesOverlay(headerFadeView, 0);
-        headerFadeView.setBackground(glass.createActionBarFadeDrawable(headerFadeView));
+        headerFadeColor.setColor(getThemedColor(Theme.key_windowBackgroundGray));
+        headerFadeDrawable = (GlassFadeBlurredDrawable) glass.createActionBarFadeDrawable(headerFadeView);
+        if (exInuProfileDesignEnabled()) {
+            headerFadeDrawable.setOverlayColorSource(headerFadeColor);
+        }
+        headerFadeView.setBackground(headerFadeDrawable);
         // the progressive blur of the simple screens over the rows, under the name and the buttons
         headerBlurView = new View(getContext());
-        headerBlurView.setBackground(glass.createActionBarFadeDrawable(headerBlurView));
+        headerBlurDrawable = (GlassFadeBlurredDrawable) glass.createActionBarFadeDrawable(headerBlurView);
+        if (exInuProfileDesignEnabled()) {
+            headerBlurDrawable.setOverlayColorSource(headerFadeColor);
+        }
+        headerBlurView.setBackground(headerBlurDrawable);
         contentView.addView(headerBlurView, contentView.indexOfChild(avatarContainer2), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.TOP));
         glassEngine.addScrolledView(listView);
         sharedMediaLayout.setPagesGlassEngine(glassEngine);
@@ -8957,13 +9245,28 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         // the list starts under the header: the tabs go up into the glass header's extra height, 7dp under its buttons
         final int tabsTop = SharedMediaLayout.getPagesTabsTop(headerHeight) - headerHeight;
         pagesOverscanTop = headerHeight + tabsTop + BaseFragmentSimpleGlass.getOverscan(statusBar);
+        if (exInuProfileDesignEnabled()) {
+            sharedMediaLayout.setPagesBackground(new SharedMediaLayout.PagesBackground() {
+                @Override
+                public float getProgress() {
+                    // the colour's progress: the pages fade with the list in a transition, as the rest of the screen
+                    return backdrop.isReady() ? backdropColorProgress : 0f;
+                }
+
+                @Override
+                public void drawCard(Canvas canvas, View list, RectF rect, float topRadius, float bottomRadius, float alpha) {
+                    drawBackdropCard(canvas, list, rect, topRadius, bottomRadius, alpha);
+                }
+            });
+        }
         sharedMediaLayout.setPagesInsets(tabsTop,
             pagesOverscanTop,
             BaseFragmentSimpleGlass.getOverscan(navigationBarHeight),
             navigationBarHeight + additionNavigationBarHeight + MainTabsUiHelper.getFloatingTabsPadding(hasMainTabs));
-        // the blur fades out towards its bottom: the subtitle at the bottom of the header row is above the fade, and
-        // over the media the tabs and the player are on the blur; both blurs are the same, they take each other's place
-        headerBlurBaseHeight = headerHeight + dp(44);
+        // the blur of the header as on the other simple screens; over the media their tabs and the player are on it too
+        // (as on the media screen), both blurs are the same, they take each other's place. The old design: the blur
+        // also under the subtitle at the bottom of the header row, the player alone joins it over the media
+        headerBlurBaseHeight = exInuProfileDesignEnabled() ? headerHeight : headerHeight + dp(44);
         updateHeaderBlurHeight();
         checkPagesVisibleOverscan();
     }
@@ -8978,11 +9281,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (sharedMediaLayout == null || headerBlurBaseHeight == 0) {
             return;
         }
-        final int shift = sharedMediaLayout.getTopPanelShift();
         int extra = 0;
-        if (shift > 0 && sharedMediaLayout.isAttachedToWindow()) {
-            // by the scroll: the whole player at the top, nothing once the media are its height below it
-            extra = sharedMediaLayout.getParent() == listView ? Math.max(0, shift - Math.max(0, (int) sharedMediaLayout.getY())) : shift;
+        if (sharedMediaLayout.isAttachedToWindow()) {
+            // by the scroll: all of it with the media at the top, nothing once the media are that far below it
+            final int full = (exInuProfileDesignEnabled() ? dp(44) : 0) + Math.max(0, sharedMediaLayout.getTopPanelShift());
+            extra = sharedMediaLayout.getParent() == listView ? Math.max(0, full - Math.max(0, (int) sharedMediaLayout.getY())) : full;
         }
         final int height = headerBlurBaseHeight + extra;
         setHeaderBlurHeight(headerBlurView, height);
@@ -9923,6 +10226,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             overlaysView.requestLayout();
         }
         if (topView != null) {
+            topView.backgroundGradientMatrix.setTranslate(0f, avatarY - topView.backgroundGradientY);
+            if (topView.backgroundGradient != null) {
+                topView.backgroundGradient.setLocalMatrix(topView.backgroundGradientMatrix);
+            }
             topView.invalidate();
         }
         updateEmojiStatusEffectPosition();
@@ -17255,6 +17562,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         if (actionBar != null && actionBar.isActionModeShowed()) {
             color = getThemedColor(Theme.key_actionBarActionModeDefault);
+        } else if (exInuProfileDesignEnabled() && topView != null && AndroidUtilities.computePerceivedBrightness(topView.color2) < .7f && getBackdropProgress() > 0.5f) {
+            // the status bar over the profile's colours is white, as the texts over them
+            return false;
         } else if (mediaHeaderVisible || headerBlurFactor > 0.5f) {
             color = getThemedColor(Theme.key_windowBackgroundWhite);
         } else if (peerColor != null) {

@@ -2415,6 +2415,9 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     onReorderingChanged();
                 }
             };
+            if (tabsGlassFactory != null) {
+                giftsContainer.setButtonGlass(tabsGlassFactory, tabsGlassColors);
+            }
             updateGiftsPaddingTop();
 
             boolean isSelfStories = dialog_id == UserConfig.getInstance(profileActivity.getCurrentAccount()).getClientUserId();
@@ -3509,8 +3512,11 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
                 @Override
                 protected void onDraw(Canvas canvas) {
-                    backgroundPaint.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
-                    canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), backgroundPaint);
+                    // a host drawing the screen's background itself: the placeholders only
+                    if (pagesBackground == null) {
+                        backgroundPaint.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
+                        canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), backgroundPaint);
+                    }
                     super.onDraw(canvas);
                 }
             };
@@ -11930,6 +11936,84 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
     /* Pages under the glass of the host */
 
+    /**
+     * The host's own background under the pages, e.g. the profile's colours on the whole screen: the pages' gray goes out
+     * as it comes, the cards of their lists are drawn by the host.
+     */
+    public interface PagesBackground {
+        /** 0: the pages' own background, 1: the host's. */
+        float getProgress();
+
+        /** A card of a list of the pages, in the list's coordinates. */
+        void drawCard(Canvas canvas, View list, RectF rect, float topRadius, float bottomRadius, float alpha);
+    }
+
+    private PagesBackground pagesBackground;
+
+    /** The tabs' texts take the colours of the provider again. */
+    public void updateTabsColors() {
+        if (scrollSlidingTextTabStrip != null) {
+            scrollSlidingTextTabStrip.updateColors();
+        }
+        // the player above the tabs: its colours and its glass (the spans of its title keep the colour they were made with)
+        if (fragmentContextView != null) {
+            fragmentContextView.updateColors();
+        }
+        if (topPanelLayout != null) {
+            topPanelLayout.invalidate();
+        }
+    }
+
+    /** Another glass under the tabs, e.g. of the colours of a profile's cards. */
+    public void setTabsGlass(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundProvider colors) {
+        if (scrollSlidingTextTabStrip == null || customTabs()) {
+            return;
+        }
+        final BlurredBackgroundDrawable background = factory.create(scrollSlidingTextTabStrip, colors);
+        background.setRadius(dp(18));
+        background.setPadding(dp(6.666f));
+        scrollSlidingTextTabStrip.setBlurredBackground(background);
+        scrollSlidingTextTabStrip.invalidate();
+        if (topPanelLayout != null) {
+            // the player above the tabs is on the same glass
+            final BlurredBackgroundDrawable panelBackground = factory.create(topPanelLayout, colors);
+            panelBackground.setRadius(dp(24));
+            panelBackground.setPadding(dp(7));
+            topPanelLayout.setBlurredBackground(panelBackground);
+            topPanelLayout.invalidate();
+        }
+        tabsGlassFactory = factory;
+        tabsGlassColors = colors;
+        if (giftsContainer != null) {
+            giftsContainer.setButtonGlass(factory, colors);
+        }
+    }
+
+    private BlurredBackgroundDrawableViewFactory tabsGlassFactory;
+    private BlurredBackgroundProvider tabsGlassColors;
+
+    /** The host's background changed its progress: the pages draw the gray going out over it themselves. */
+    public void invalidatePagesBackground() {
+        for (MediaPage page : mediaPages) {
+            if (page != null) {
+                page.invalidate();
+                if (page.progressView != null) {
+                    page.progressView.invalidate();
+                }
+            }
+        }
+    }
+
+    public void setPagesBackground(PagesBackground background) {
+        pagesBackground = background;
+        for (MediaPage page : mediaPages) {
+            if (page != null) {
+                updatePageBackground(page);
+                page.invalidate();
+            }
+        }
+    }
+
     /** The host draws its glass over the pages: they draw their own background and their lists overscan this layout. */
     private boolean pagesFullscreen;
     private int pagesTabsTop;
@@ -12002,8 +12086,8 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
     /** The pages over the host's header: the top of this layout is not the top of a card. */
     @Override
-    public boolean hasSectionContentAboveTop() {
-        return pagesFullscreen && pagesVisibleOverscanTop > 0;
+    public int getSectionContentAboveTop() {
+        return pagesFullscreen ? Math.min(pagesVisibleOverscanTop, pagesOverscanTop) : 0;
     }
 
     private @Nullable GlassEngine pagesGlassEngine;
@@ -12085,10 +12169,22 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
      */
     private void updatePageBackground(MediaPage page) {
         final boolean sections = page.listView.hasSections();
-        if (sections) {
-            page.listView.setSectionsDrawBackground(pagesFullscreen);
+        if (pagesBackground != null) {
+            // the page's gray going out over the host's background, the cards from the host
+            if (sections) {
+                page.listView.setSectionsDrawBackground(false);
+                final RecyclerListView listView = page.listView;
+                listView.setSectionsBackgroundDrawer((canvas, rect, topRadius, bottomRadius, alpha) ->
+                    pagesBackground.drawCard(canvas, listView, rect, topRadius, bottomRadius, alpha));
+            }
+            // the host draws the screen's background under the pages: none of their own
+            page.setDrawPageBackground(false);
+        } else {
+            if (sections) {
+                page.listView.setSectionsDrawBackground(pagesFullscreen);
+            }
+            page.setDrawPageBackground(pagesFullscreen && !sections && page.selectedType != TAB_POLL);
         }
-        page.setDrawPageBackground(pagesFullscreen && !sections && page.selectedType != TAB_POLL);
         if (page.selectedType == TAB_POLL) {
             final Drawable wallpaper = PreviewView.getBackgroundDrawable(
                 page.wallpaper != null ? page.wallpaper : page.getBackground(),

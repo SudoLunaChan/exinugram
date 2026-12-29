@@ -107,6 +107,7 @@ import org.telegram.ui.Components.ViewPagerFixed;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProviderThemed;
+import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.PeerColorActivity;
 import org.telegram.ui.ProfileActivity;
@@ -138,6 +139,18 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
     private final FrameLayout buttonContainer;
     private final CharSequence sendGiftsToFriendsText, addGiftsText;
     private final ButtonWithCounterView button;
+    private ProfileActivity.Button2 button2;
+
+    /** The send button on another glass, e.g. the one of the media's tabs: the pill around the button. */
+    public void setButtonGlass(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundProvider colors) {
+        if (button2 == null) {
+            return;
+        }
+        final BlurredBackgroundDrawable drawable = factory.create(button2, colors);
+        drawable.setPadding(dp(8));
+        drawable.setRadius(dp(22));
+        button2.setBackground(drawable);
+    }
     private int buttonContainerHeightDp;
 
     private final LinearLayout checkboxLayout;
@@ -1233,10 +1246,12 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
         addView(viewPager, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
 
         tabsView = viewPager.createTabsView(true, 10);
+        // the content's keys, not the glass tabs' ones: these tabs are right on the profile's background (light over its
+        // colours); the chip is a tint of the selected text
         tabsView.setColors(
             Theme.key_profile_tabSelectedLine,
             Theme.key_windowBackgroundWhiteBlackText,
-            Theme.key_profile_tabText,
+            Theme.key_windowBackgroundWhiteGrayText2,
             Theme.key_profile_tabSelector,
             Theme.key_actionBarDefault
         );
@@ -1350,7 +1365,7 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
 //        tabsView.setBackgroundColor(backgroundColor);
         addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 42, Gravity.TOP));
 
-        ProfileActivity.Button2 button2 = new ProfileActivity.Button2(context);
+        final ProfileActivity.Button2 button2 = this.button2 = new ProfileActivity.Button2(context);
         BlurredBackgroundDrawable drawable = buttonGlassFactory.create(button2, new BlurredBackgroundColorProviderThemed(resourcesProvider, Theme.key_windowBackgroundWhite));
         drawable.setPadding(dp(8));
         drawable.setRadius(dp(22));

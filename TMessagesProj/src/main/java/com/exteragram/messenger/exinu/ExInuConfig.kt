@@ -920,12 +920,6 @@ object ExInuConfig {
         get() = getBoolean("animeGiftRefraction", false)
         set(value) = setBoolean("animeGiftRefraction", value)
 
-    /** iOS-style centered glass chat header with avatar at the end. */
-    @get:JvmStatic @set:JvmStatic
-    var animeIosChatHeader: Boolean
-        get() = getBoolean("animeIosChatHeader", false)
-        set(value) = setBoolean("animeIosChatHeader", value)
-
     /** iOS-style split glass chat composer. */
     @get:JvmStatic @set:JvmStatic
     var animeIosChatComposer: Boolean

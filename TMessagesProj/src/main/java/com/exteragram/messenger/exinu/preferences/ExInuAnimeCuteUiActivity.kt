@@ -26,7 +26,6 @@ class ExInuAnimeCuteUiActivity : ExInuHubActivity() {
         MUSIC_REACTIVE_BACKGROUND,
         REDUCED_MOTION,
         GIFT_REFRACTION,
-        IOS_CHAT_HEADER,
         IOS_CHAT_COMPOSER
     }
 
@@ -69,7 +68,6 @@ class ExInuAnimeCuteUiActivity : ExInuHubActivity() {
         items.add(chk(AnimeItem.GIFT_REFRACTION, R.string.ExinuAnimeGiftRefraction, ExInuConfig.animeGiftRefraction, "exinuAnimeGiftRefraction", R.string.ExinuAnimeGiftRefractionInfo))
 
         items.add(UItem.asHeader(getString(R.string.ExinuAnimeChatSection)))
-        items.add(chk(AnimeItem.IOS_CHAT_HEADER, R.string.ExinuAnimeIosChatHeader, ExInuConfig.animeIosChatHeader, "exinuAnimeIosChatHeader", R.string.ExinuAnimeIosChatHeaderInfo))
         items.add(chk(AnimeItem.IOS_CHAT_COMPOSER, R.string.ExinuAnimeIosChatComposer, ExInuConfig.animeIosChatComposer, "exinuAnimeIosChatComposer", R.string.ExinuAnimeIosChatComposerInfo))
     }
 
@@ -86,7 +84,6 @@ class ExInuAnimeCuteUiActivity : ExInuHubActivity() {
                 AnimeItem.MUSIC_REACTIVE_BACKGROUND.ordinal + 1 -> ExInuConfig.animeMusicReactiveBackground = value
                 AnimeItem.REDUCED_MOTION.ordinal + 1 -> ExInuConfig.animeReducedMotion = value
                 AnimeItem.GIFT_REFRACTION.ordinal + 1 -> ExInuConfig.animeGiftRefraction = value
-                AnimeItem.IOS_CHAT_HEADER.ordinal + 1 -> ExInuConfig.animeIosChatHeader = value
                 AnimeItem.IOS_CHAT_COMPOSER.ordinal + 1 -> ExInuConfig.animeIosChatComposer = value
             }
         }

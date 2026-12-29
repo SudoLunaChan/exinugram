@@ -9597,7 +9597,8 @@ public class ChatActivityEnterView extends FrameLayout implements
             layoutParams.rightMargin = Math.max(layoutParams.rightMargin, Math.max(0, doneButton.width() - dp(DEFAULT_HEIGHT)));
         }
         if (exinuSplit()) {
-            layoutParams.rightMargin = dp(12);
+            // the emoji button is at the field's right end in the split input, typing or not
+            layoutParams.rightMargin = Math.max(layoutParams.rightMargin, dp(50));
         }
         if (oldRightMargin != layoutParams.rightMargin) {
             messageEditText.setLayoutParams(layoutParams);
@@ -10880,7 +10881,8 @@ public class ChatActivityEnterView extends FrameLayout implements
             openKeyboard();
             if (messageEditText != null) {
                 FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) messageEditText.getLayoutParams();
-                layoutParams.rightMargin = dp(4);
+                // the emoji button stays at the field's right end in the split input
+                layoutParams.rightMargin = exinuSplit() ? dp(50) : dp(4);
                 messageEditText.setLayoutParams(layoutParams);
             }
             if (recordedAudioPanel != null) {
@@ -17038,7 +17040,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (messageEditText != null) {
             final ViewGroup.MarginLayoutParams textLp = (ViewGroup.MarginLayoutParams) messageEditText.getLayoutParams();
             textLp.leftMargin = textLeft;
-            textLp.rightMargin = dp(12);
+            textLp.rightMargin = Math.max(textLp.rightMargin, dp(50));
         }
         if (richDraftPreview != null) {
             ((ViewGroup.MarginLayoutParams) richDraftPreview.getLayoutParams()).leftMargin = textLeft - dp(8);

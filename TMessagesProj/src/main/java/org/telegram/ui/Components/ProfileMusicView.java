@@ -14,11 +14,8 @@ import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.view.MotionEvent;
 import android.view.View;
@@ -46,24 +43,11 @@ import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 public class ProfileMusicView extends View {
 
     private final Theme.ResourcesProvider resourcesProvider;
-    private final PorterDuffColorFilter filterColorWhite = new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN);
-    private final PorterDuffColorFilter filterColorBlack = new PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN);
 
     private Text author, title;
-    private ProfileMusicView trailingView;
-    private ProfileMusicView leadingView;
+    private ProfileMusicView trailingView, leadingView;
     private boolean paired;
-    private final ExInuProfileControlGlass pill = new ExInuProfileControlGlass();
-    private ExInuProfileControlGlass.Scene profileScene;
 
-    /** Liquid-glass profile pills share the profile's refraction scene. */
-    public void setProfileScene(ExInuProfileControlGlass.Scene scene) {
-        profileScene = scene;
-        if (trailingView != null) trailingView.setProfileScene(scene);
-        invalidate();
-    }
-
-    /** In the redesigned profile the music and balance pills share one centered row. */
     public void setPaired(boolean paired) {
         if (this.paired != paired) {
             this.paired = paired;
@@ -74,24 +58,30 @@ public class ProfileMusicView extends View {
             }
         }
     }
+    private final ExInuProfileControlGlass pill = new ExInuProfileControlGlass();
+    private ExInuProfileControlGlass.Scene profileScene;
+
+    /** Liquid-glass profile pills share the profile's refraction scene. */
+    public void setProfileScene(ExInuProfileControlGlass.Scene scene) {
+        profileScene = scene;
+        if (trailingView != null) trailingView.setProfileScene(scene);
+        invalidate();
+    }
 
     /** Current visual height of the pill, in pixels. */
     public float getMusicVisibility() {
         return Utilities.clamp01(currentHeight / dp(21));
     }
 
-    // The two pills share a centered row and the same profile/blur animation state.
+    // The stacked music and balance pills share tint and fade but have separate positions.
     public void setTrailingView(ProfileMusicView view) {
         trailingView = view;
-        view.leadingView = this;
+        if (view != null) view.leadingView = this;
         invalidate();
         view.invalidate();
     }
 
     private final Paint iconPaint = new Paint();
-    private final Paint arrowPaint = new Paint();
-    private final Path arrowPath = new Path();
-    private final Drawable icon;
 
     private final RectF rect = new RectF();
 
@@ -111,17 +101,8 @@ public class ProfileMusicView extends View {
         super(context);
         this.resourcesProvider = resourcesProvider;
 
-        icon = context.getResources().getDrawable(R.drawable.files_music).mutate();
-
-        arrowPaint.setStyle(Paint.Style.STROKE);
-        arrowPaint.setStrokeCap(Paint.Cap.ROUND);
-        arrowPaint.setStrokeJoin(Paint.Join.ROUND);
-        arrowPath.moveTo(0, -dpf2(3.33f));
-        arrowPath.lineTo(dpf2(3.16f), 0);
-        arrowPath.lineTo(0, dpf2(3.33f));
-
         setColor(null);
-        setText("Author", " - Title");
+        setText("", "");
     }
 
     @Override
@@ -170,11 +151,10 @@ public class ProfileMusicView extends View {
     }
 
     private void checkTextColor() {
-        final boolean useBlackText = parentExpanded < 0.8f && isButtonColorLight();
+        final boolean useBlackText = parentExpanded < .8f &&
+                (hasColorById ? isButtonColorLight() : !Theme.isCurrentThemeDark());
         textColor = useBlackText ? Color.BLACK : Color.WHITE;
-        icon.setColorFilter(useBlackText ? filterColorBlack : filterColorWhite);
         iconPaint.setColor(textColor);
-        arrowPaint.setColor(Theme.multAlpha(textColor, 0.85f));
         invalidate();
     }
 
@@ -200,21 +180,11 @@ public class ProfileMusicView extends View {
 
 
     public void setMusicDocument(TLRPC.Document document) {
-        CharSequence author = getAuthor(document);
-        CharSequence title = getTitle(document);
-        if (TextUtils.isEmpty(author)) {
-            if (TextUtils.isEmpty(title)) {
-                author = getString(R.string.AudioUnknownArtist);
-                title = " - " + getString(R.string.AudioUnknownTitle);
-            } else {
-                author = "";
-            }
-        } else if (!TextUtils.isEmpty(title)) {
-            title = " - " + title;
-        } else {
-            title = "";
-        }
-        setText(author, title);
+        final CharSequence artist = getAuthor(document);
+        final CharSequence song = getTitle(document);
+        final boolean named = !TextUtils.isEmpty(song);
+        final CharSequence first = named ? song : !TextUtils.isEmpty(artist) ? artist : getString(R.string.AudioUnknownTitle);
+        setText(first, named && !TextUtils.isEmpty(artist) ? " – " + artist : "");
     }
 
     public static CharSequence getTitle(TLRPC.Document document) {
@@ -255,8 +225,9 @@ public class ProfileMusicView extends View {
     }
 
     public void setText(CharSequence author, CharSequence title) {
-        this.author = new Text(author, 11, AndroidUtilities.bold());
-        this.title = new Text(title, 11);
+        this.author = new Text(author, 12, AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
+        this.title = new Text(title, 12);
+        invalidate();
 
         setContentDescription(getString(R.string.AccDescrProfileMusic) + " " + author + " — " + title);
     }
@@ -270,7 +241,7 @@ public class ProfileMusicView extends View {
     public void setGlassFactory(@Nullable BlurredBackgroundDrawableViewFactory factory) {
         if (trailingView != null) trailingView.setGlassFactory(factory);
         glass = profileScene == null && factory != null ? factory.create(this, ProfileButtonsGlass.NO_COLORS) : null;
-        glassRadius = 0;
+        glassRadius = -1;
         invalidate();
     }
 
@@ -287,20 +258,16 @@ public class ProfileMusicView extends View {
     }
 
     public void updatePosition(float y, float newHeight) {
-        if (trailingView != null) trailingView.updatePosition(y, newHeight);
-        currentHeight = newHeight;
-        if (profileScene != null) {
-            setTranslationY(y + currentHeight * .5f - dp(37) * .5f);
-        } else {
-            setTranslationY(y - dp(12));
-        }
+        currentHeight = Math.max(0f, newHeight);
+        setTranslationY(y + currentHeight * .5f - dp(37) * .5f);
         invalidate();
     }
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
         final float alpha = Utilities.clamp01((currentHeight) / dp(21));
-        if (alpha <= 0) return false;
+        if (alpha <= 0 || getAlpha() <= 0f) return false;
+        final boolean wasPressed = bounce.isPressed();
         if (event.getAction() == MotionEvent.ACTION_DOWN) {
             bounce.setPressed(rect.contains(event.getX(), event.getY()));
         } else if (event.getAction() == MotionEvent.ACTION_MOVE && bounce.isPressed()) {
@@ -310,45 +277,25 @@ public class ProfileMusicView extends View {
         } else if (event.getAction() == MotionEvent.ACTION_CANCEL) {
             bounce.setPressed(false);
         } else if (event.getAction() == MotionEvent.ACTION_UP) {
-            if (bounce.isPressed()) {
+            if (bounce.isPressed() && rect.contains(event.getX(), event.getY())) {
                 performClick();
             }
             bounce.setPressed(false);
         }
-        return bounce.isPressed();
+        return wasPressed || bounce.isPressed();
     }
 
     protected float getContentWidth(float maxWidth) {
-        final float textWidth = Math.max(0, maxWidth - dp(16) - dp(16.6f) - dp(8));
-        this.author.ellipsize(textWidth / 2f);
-        this.title.ellipsize(Math.max(0, textWidth - this.author.getWidth()));
-        return dp(16.6f) + this.author.getWidth() + this.title.getWidth() + dp(8);
+        final float textWidth = Math.max(0f, maxWidth - dp(16 + 17));
+        author.ellipsize(-1);
+        title.ellipsize(-1);
+        final float reserved = Math.min(textWidth * .38f, title.getWidth());
+        author.ellipsize(textWidth - reserved);
+        title.ellipsize(Math.max(0f, textWidth - author.getWidth()));
+        return dp(17) + author.getWidth() + title.getWidth();
     }
 
     protected void drawContent(Canvas canvas, float alpha) {
-        if (profileScene != null) {
-            drawAnimatedBarsContent(canvas, alpha);
-            return;
-        }
-        final float cy = getHeight() / 2f;
-
-        final int iconSz = dp(13);
-        icon.setBounds(0, (int) cy - iconSz / 2, iconSz, (int) cy + iconSz / 2);
-        icon.draw(canvas);
-
-        canvas.translate(dp(16.6f), 0);
-        this.author.draw(canvas, 0, cy, textColor, alpha);
-        canvas.translate(this.author.getWidth(), 0);
-        this.title.draw(canvas, 0, cy, textColor, 0.85f * alpha);
-        canvas.translate(this.title.getWidth(), 0);
-
-        arrowPaint.setStrokeWidth(dpf2(1.16f));
-        canvas.translate(dpf2(4.8f), cy);
-        canvas.drawPath(arrowPath, arrowPaint);
-    }
-
-    /** Ported donor profile music integration: animated level bars on the glass pill. */
-    private void drawAnimatedBarsContent(Canvas canvas, float alpha) {
         final float cy = getHeight() / 2f;
         final float x = dpf2(2.1f);
         final float t = (android.view.animation.AnimationUtils.currentAnimationTimeMillis() % 9000L) * (float) (Math.PI / 450);
@@ -370,13 +317,8 @@ public class ProfileMusicView extends View {
         title.draw(canvas, 0, cy, textColor, .79f * alpha);
     }
 
-    private boolean hasVisibleCompanion() {
-        ProfileMusicView companion = trailingView != null ? trailingView : leadingView;
-        return companion != null && companion.getVisibility() == VISIBLE;
-    }
-
     private float getPillWidth(float maxWidth) {
-        return dp(16) + getContentWidth(maxWidth);
+        return Math.min(maxWidth, dp(16) + getContentWidth(maxWidth));
     }
 
     @Override
@@ -393,53 +335,43 @@ public class ProfileMusicView extends View {
         }
 
         final int padding = dp(12);
-        final int maxWidth = getWidth() - padding * 2;
+        final int maxWidth = Math.max(1, Math.min(Math.min(getWidth() - padding * 2, dp(294)), Math.round(getWidth() * .72f)));
 
-        float containerWidth;
-        float left;
-        final boolean glassProfile = profileScene != null;
         final boolean balance = this instanceof ProfileBalanceView;
-        if (glassProfile) {
+        final boolean strip = profileScene == null && !balance;
+        float width = getPillWidth(maxWidth);
+        float left = (getWidth() - width) * .5f;
+        float contentLeft = left;
+        if (paired && (balance ? leadingView : trailingView) != null) {
+            final ProfileMusicView track = balance ? leadingView : this;
+            final ProfileMusicView wallet = balance ? this : trailingView;
             final float gap = dp(7);
-            containerWidth = Math.min(Math.min(getWidth() - padding * 2, dp(294)), Math.round(getWidth() * .72f));
-            containerWidth = getPillWidth(containerWidth);
-            left = (getWidth() - containerWidth) * .5f;
-            if (paired && (balance ? leadingView : trailingView) != null) {
-                final ProfileMusicView track = balance ? leadingView : this;
-                final ProfileMusicView wallet = balance ? this : trailingView;
-                final float available = Math.max(1f, getWidth() - dp(32) - gap);
-                final float rightWidth = wallet.getPillWidth(available * .43f);
-                final float leftWidth = track.getPillWidth(Math.min(available - rightWidth, getWidth() * .50f));
-                left = (getWidth() - leftWidth - rightWidth - gap) * .5f + (balance ? leftWidth + gap : 0);
-                containerWidth = balance ? rightWidth : leftWidth;
-            }
-            final float widthDp = getWidth() / AndroidUtilities.density;
-            final float half = dpf2(balance ? 10.5f : ExInuProfileGlassTone.musicDp(widthDp) * .5f) * alpha;
-            rect.set(left, getHeight() / 2f - half, left + containerWidth, getHeight() / 2f + half);
-        } else {
-            if (hasVisibleCompanion()) {
-                ProfileMusicView leading = leadingView != null ? leadingView : this;
-                ProfileMusicView trailing = trailingView != null ? trailingView : this;
-                // Reserve the balance first so long song titles cannot push it offscreen.
-                float trailingWidth = trailing.getPillWidth(maxWidth / 2f);
-                float leadingWidth = leading.getPillWidth(Math.max(0, maxWidth - trailingWidth - dp(6)));
-                left = (getWidth() - leadingWidth - dp(6) - trailingWidth) / 2f;
-                containerWidth = leadingView != null ? trailingWidth : leadingWidth;
-                if (leadingView != null) left += leadingWidth + dp(6);
-            } else {
-                containerWidth = getPillWidth(maxWidth);
-                left = (getWidth() - containerWidth) / 2f;
-            }
-            rect.set(left, dp(10), left + containerWidth, dp(10) + dp(17) * alpha);
+            final float available = Math.max(1f, getWidth() - dp(32) - gap);
+            final float rightWidth = wallet.getPillWidth(available * .43f);
+            final float leftWidth = track.getPillWidth(Math.min(available - rightWidth, getWidth() * .50f));
+            left = (getWidth() - leftWidth - rightWidth - gap) * .5f + (balance ? leftWidth + gap : 0);
+            width = balance ? rightWidth : leftWidth;
+            contentLeft = left;
+        } else if (strip) {
+            width = getWidth();
+            left = 0;
+        } else if (balance && profileScene == null && parentExpanded > 0) {
+            width = getPillWidth(Math.min(getWidth() * .44f, maxWidth));
+            left = (getWidth() - width) * .5f * (1f - parentExpanded) + (getWidth() - dp(16) - width) * parentExpanded;
+            contentLeft = left;
         }
+        final float widthDp = getWidth() / AndroidUtilities.density;
+        final float half = dpf2(strip ? 12f : balance ? 10.5f : ExInuProfileGlassTone.musicDp(widthDp) * .5f) * alpha;
+        rect.set(left, getHeight() / 2f - half, left + width, getHeight() / 2f + half);
+        final float rounding = strip ? 0f : half;
         canvas.save();
         canvas.scale(scale, scale, rect.centerX(), getHeight() / 2f);
 
-        if (glassProfile) {
+        if (profileScene != null) {
             pill.draw(canvas, profileScene, this, rect, alpha, textColor == Color.WHITE,
                     Math.max(0f, (1f - scale) * 50f));
         } else if (glass != null) {
-            final float radius = rect.height() / 2f;
+            final float radius = rounding;
             if (glassRadius != radius) {
                 glassRadius = radius;
                 glass.setRadius(radius);
@@ -452,7 +384,7 @@ public class ProfileMusicView extends View {
             backgroundPaint.setShadowLayer(0, 0, 0, 0);
             int wasAlpha = backgroundPaint.getAlpha();
             backgroundPaint.setAlpha((int) (wasAlpha * alpha * bgAlpha));
-            canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, backgroundPaint);
+            canvas.drawRoundRect(rect, rounding, rounding, backgroundPaint);
             backgroundPaint.setAlpha(wasAlpha);
             if (hasColorById && buttonColor != 0) {
                 if (radialGradient == null || radialGradientWidth != rect.width()) {
@@ -467,16 +399,16 @@ public class ProfileMusicView extends View {
                 matrix.setTranslate(rect.left, rect.top);
                 radialGradient.setLocalMatrix(matrix);
                 shaderPaint.setAlpha((int) (0xFF * alpha));
-                canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, shaderPaint);
+                canvas.drawRoundRect(rect, rounding, rounding, shaderPaint);
             }
         }
 
         clipPath.rewind();
-        clipPath.addRoundRect(rect, rect.height() / 2f, rect.height() / 2f, Path.Direction.CW);
+        clipPath.addRoundRect(rect, rounding, rounding, Path.Direction.CW);
 
         canvas.save();
         canvas.clipPath(clipPath);
-        canvas.translate(glassProfile ? rect.left : rect.left + dp(8), 0);
+        canvas.translate(contentLeft + dp(8), 0);
         drawContent(canvas, alpha);
 
         canvas.restore();
