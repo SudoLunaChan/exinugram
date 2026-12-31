@@ -25,6 +25,9 @@ gradle.ext.configuredBuildPython = configuredBuildPython
 
 include ':TMessagesProj'
 include ':baselineprofile'
+include ':TMessagesProj_LiquidGlass'
+include ':TMessagesProj_Modules:glasmio-glass'
+include ':TMessagesProj_Modules:glasmio-ui'
 def jlatexmathDir = file('TMessagesProj/lib/jlatexmath/jlatexmath')
 if (!jlatexmathDir.exists()) {
     throw new GradleException(

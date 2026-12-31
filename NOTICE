@@ -14,3 +14,9 @@ Cherrygram
 - https://github.com/arsLan4k1390/Cherrygram
 - Licensed under the GNU GPL v3 or later, with the additional terms in ADDITIONAL_TERMS.md.
 - ExInuGram credits Cherrygram in the app name/version header, settings hub, bubble settings screen and source headers.
+
+Glassgram Liquid Glass
+- Liquid Glass modules extracted verbatim from Glassgram v1.21.3.
+- https://github.com/shashachkaaa/Glassgram
+- Licensed under the GNU GPL v3 or later; see third_party/glassgram/LICENSE.
+- Glasmio 0.1.6 components and notices are preserved under TMessagesProj_Modules/glasmio-*/src/main/resources/META-INF.

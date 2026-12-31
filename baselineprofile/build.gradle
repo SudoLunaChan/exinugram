@@ -24,7 +24,11 @@ def enabledSingleAbiFlavors = requestedSingleAbiFlavors ?: defaultAbiFlavors
 
 android {
     namespace = 'com.exteragram.messenger.baselineprofile'
-    compileSdkVersion 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

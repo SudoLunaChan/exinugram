@@ -42,9 +42,9 @@ Add under `Settings → Secrets and variables → Actions`:
 
 On a capable Linux/macOS machine (not the phone environment):
 
-- JDK 17
-- Android SDK platform `37.0`, build-tools `36.0.0`, NDK `29.0.14206865`, CMake `4.0.3`
-  (the build accepts `4.0.0+`)
+- JDK 21
+- Android SDK platform `37.2`, build-tools `36.0.0`, NDK `29.0.14206865` and `27.2.12479018`,
+  CMake `4.0.3` (the build accepts `4.0.0+`)
 - Python 3.11 (required by the full flavor / exteraGram Python tooling)
 - Git submodules initialized:
   ```bash
@@ -71,7 +71,7 @@ Outputs are written under `TMessagesProj/build/outputs/apk/` with names such as
 
 ## Build notes
 
-- Gradle wrapper: 9.4.1, AGP 9.1.1, Kotlin 2.3.20, compileSdk 37, targetSdk 36, minSdk 24.
+- Gradle wrapper: 9.9.2, AGP 9.5.2, Kotlin 2.4.21, compileSdk 37.2, targetSdk 36, minSdk 24.
 - `lite` keeps exteraGram's plugin system but excludes the embedded full-plugin runtime; `full`
   also builds the Python SDK and needs Python 3.11.
 - `arm64` is the fastest CI target and the default development target; `afat` targets

@@ -1,0 +1,40 @@
+// Glasmio 0.1.6, prepared with Glassgram v1.21.3 patches. Sources are already in src/main.
+apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+android {
+    namespace 'io.github.neoruaa.glasmio.ui'
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
+    defaultConfig {
+        minSdk 31
+    }
+    buildFeatures {
+        compose true
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
+    }
+}
+
+dependencies {
+    api platform('androidx.compose:compose-bom:2026.09.00')
+    api 'androidx.compose.ui:ui'
+    api 'androidx.compose.foundation:foundation:1.12.1'
+    api 'androidx.compose.material3:material3:1.4.0'
+    // the glass renderer of the same release, from source with glassGram's softer refraction
+    api project(':TMessagesProj_Modules:glasmio-glass')
+    implementation 'androidx.activity:activity-compose:1.13.0'
+    implementation 'sh.calvin.reorderable:reorderable:3.1.0'
+}
