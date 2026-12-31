@@ -8,16 +8,15 @@ buildscript {
         classpath 'com.android.tools.build:gradle:9.5.2'
         classpath 'com.google.gms:google-services:4.6.0'
         classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.8'
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21"
+        classpath "org.jetbrains.kotlin:kotlin-serialization:2.4.21"
+        classpath "org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.4.21"
     }
 }
 plugins {
     id("com.chaquo.python") version "17.2.0" apply false
     id("com.google.devtools.ksp") version '2.3.14' apply false
     id 'androidx.baselineprofile' version '1.5.0' apply false
-    // Align AGP built-in Kotlin to 2.4.21 (Compose 1.13 / glasmio metadata).
-    id 'org.jetbrains.kotlin.android' version '2.4.21' apply false
-    id 'org.jetbrains.kotlin.plugin.serialization' version '2.4.21' apply false
-    id 'org.jetbrains.kotlin.plugin.compose' version '2.4.21' apply false
 }
 repositories {
     google()
